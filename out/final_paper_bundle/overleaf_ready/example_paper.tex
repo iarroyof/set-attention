@@ -742,7 +742,16 @@ language-model matrix uses the local candidate fiber and candidate-gather
 scoring, whereas the repaired LCA diagnostic uses the global candidate fiber
 and dense scoring.  We state four compact results here and give complete
 proofs, code correspondence, and legacy-label disposition in
-Appendix~\ref{sec:theory}.  These statements are structural or conditional;
+Appendix~\ref{sec:theory}.  That appendix also proves the structural lemmas
+on which these results rest and adds three statements that the experiments
+use directly: two-candidate routing identities
+(Proposition~\ref{prop:two-candidate-identities}), which reduce the three
+routing diagnostics of Figure~\ref{fig:sd-group-routing-diagnostics} to one
+number per head; a bandwidth-invariance corollary for dense router scoring
+(Corollary~\ref{cor:dense-router-bandwidth-invariance}); and a refined
+peak-memory count (Proposition~\ref{prop:refined-memory-law}) whose
+prediction the measured matrix follows to within $0.015$
+(Table~\ref{tab:vram-quadratic-law}).  These statements are structural or conditional;
 they do not assert a PPL win, token-attention equivalence, subquadratic
 complexity, or an intrinsic out-of-memory theorem.
 
@@ -756,6 +765,14 @@ For two histories $x,x'$ with the same current token and position at $t$, the ac
 Thus every dependence of the logits on $x_{<t}$ factors through the routed span $W_o r_t$.  Span differences in the kernel of $W_{\rm lm}W_o$ up to an all-classes logit shift are not observable from softmax probabilities alone.
 \end{theorem}
 
+In words: the anchor $h_t^{(0)}$ knows only the current token and position,
+so whatever the model has learned about the past must arrive through the
+routed span.  This is what licenses the route-removal ablations of
+Section~\ref{sec:results-group-diagnostics}: zeroing one group's route
+removes exactly that group's share of the contextual path and nothing else,
+and zeroing the whole span leaves a token-and-position predictor
+(Theorem~\ref{thm:contextual-path-factorization}).
+
 \begin{theorem}[Direct-sum multigroup routing capacity]
 \label{thm:main-multigroup-routing-capacity}
 Let $\mathcal G$ be the set of resolution groups, $\mathcal U_g$ the routing heads in group $g$, $H_g=|\mathcal U_g|$, and $\mathcal C_t^g$ the group endpoint fiber.  If $\widehat\Pi_t$ is the routing matrix over the tagged disjoint union $\bigsqcup_g(\{g\}\times\mathcal C_t^g)$, then
@@ -766,6 +783,15 @@ Let $\mathcal G$ be the set of resolution groups, $\mathcal U_g$ the routing hea
 \end{equation}
 The admissible assignment space is the product of group-local simplices.  Finite-temperature dot-product routers parameterize smooth subsets of this space; boundary Dirac laws are limiting cases, not generally finite-temperature realizations.
 \end{theorem}
+
+In words: because each group owns its atoms and its heads, a mixed row
+cannot route ``across'' resolutions; its routing matrix is block diagonal,
+and its rank is the sum of the group ranks.  Under the local fiber every
+interior group fiber has two atoms (Lemma~\ref{prop:empty-strict-past-fibers}),
+so the ceilings are $2$ for b0 and b100 and $4$ for every mixed row
+(Corollary~\ref{cor:topology-limited-routing-capacity}): the uniform
+endpoints are structurally different from the mixed rows, but the theorem
+cannot distinguish b25 from b50 or b75.
 
 \begin{theorem}[Exact-dense pairwise-score coefficients]
 \label{thm:main-exact-dense-memory-coefficient}
@@ -796,10 +822,30 @@ has score count $BL\sum_gH_g|\mathcal C_t^g|$ up to boundary variation and is
 linear in $L$ when the local fiber size is bounded.
 \end{theorem}
 
+In words: moving one head from the fine bank ($M_{\mathrm f}\approx L$ atoms)
+to the coarse bank ($M_{\mathrm c}\approx L/2$ atoms) replaces an $L^2$ score
+block by an $L^2/4$ block, so the set-score count falls linearly in the
+coarse-head fraction with slope $3/4$; the dense-router count, which is
+linear rather than quadratic in the bank size, falls with slope $1/2$.  The
+theorem is a count, not a memory model, but the measured peak VRAM of the
+registered matrix follows its quadratic coefficient to within $0.015$ for
+every row (Table~\ref{tab:vram-quadratic-law}); the small excess is the
+share of bias and mask tensors that the backend stores alongside the scores
+(Proposition~\ref{prop:refined-memory-law}).
+
 \begin{theorem}[Conditional interior allocation]
 \label{thm:main-conditional-interior-allocation}
 Let $n$ be the number of coarse heads, $A(n)=(H-n)M_f^2+nM_c^2$, and $E(n)$ an abstract validation or approximation error under a fixed control tuple.  If $M_c<M_f$, then $A(n)$ strictly decreases with $n$.  If the marginal gains $G(n)=E(n-1)-E(n)$ are nonincreasing with $G(1)>0$ and $G(H)<0$, then $E$ has an interior minimizer.  A mixed allocation is Pareto-better than all-fine exactly when it has no larger error and strictly smaller score memory.  The premises are conditional and must be established empirically for any specific task.
 \end{theorem}
+
+In words: memory always falls as heads move to the coarse bank, so the only
+question is whether quality has an interior optimum; it does whenever the
+first coarse head helps, the last fine head is still needed, and the
+marginal gains shrink monotonically in between.  These premises are
+checkable from the matrix --- they hold on eight of the ten token-comparable
+islands, where b25 is indeed the minimizer, and fail on L1024/B4, where b0 is
+the best set row (Proposition~\ref{prop:matrix-regularities}) --- but the
+theorem does not say which interior row wins.
 \section{Results}
 \label{sec:results}
 
@@ -1140,6 +1186,13 @@ empirical counterpart of
 Theorem~\ref{thm:main-exact-dense-memory-coefficient}: the theorem explains why blur can
 reduce the exact-dense score coefficient; the matrix shows where that
 coefficient reduction remains useful rather than merely destructive.
+The coefficient is not only qualitative.  Fitting peak VRAM as $c+aL+bL^2$
+within each batch island gives quadratic coefficients of $1.01$, $0.82$,
+$0.64$, $0.45$, and $0.25$ times the token row's for b0 through b100,
+against the predicted $1$, $0.81$, $0.63$, $0.44$, and $0.25$
+(Table~\ref{tab:vram-quadratic-law}); the constant and linear terms are
+nearly row-independent, so the whole blur path differs from token attention
+in the quadratic term alone.
 
 The most concrete capacity result is $L=4096$/B4.  Under the registered exact
 dense implementation, token attention, b0, and b25 have no endpoint-valid
@@ -1178,6 +1231,17 @@ but secondary.  Adding coarse heads usually leaves the fine path concentrated,
 while the coarse path becomes slightly more concentrated as it receives more
 heads.  The labels ``fine'' and ``coarse'' therefore correspond to learned
 routing behavior, not only to the registered $(w,s)$ metadata.
+Because every interior fiber holds exactly two atoms under the local recipe,
+the three diagnostics are functions of a single number per head, the
+routing mass placed on the newer of the two atoms
+(Proposition~\ref{prop:two-candidate-identities}).  Inverting the effective
+range gives that mass directly.  The fine router puts $0.63$--$0.69$ on the
+newer atom in b0 but $0.83$--$0.88$ in every mixed row, whereas the coarse
+router of b25 sits at $0.50$--$0.51$ --- within $0.01$ of the uniform
+two-atom average --- in every island, and moves toward selection only as
+more heads become coarse (Proposition~\ref{prop:matrix-regularities}).  The
+mixed rows therefore pair a sharper fine router with a coarse router that is
+close to a fixed average of its two atoms.
 
 \begin{figure*}[t]
 \centering
@@ -1670,7 +1734,14 @@ its endpoint standard deviation of $0.028$ is pure oscillation phase), while
 the set row's best-of-trajectory accuracy varies more across seeds
 ($0.916$--$0.932$).  Three
 caveats stand: the $L=4096$ gap is wider under the reliable estimator than
-at $L=2048$; the oscillation itself is only partly explained --- a cosine
+at $L=2048$; the oscillation has a measured account but no derivation: its troughs are
+swings of the decision boundary on this near-threshold task (at a trough one
+class is classified almost perfectly while the other collapses, and across
+all logged endpoints the overall accuracy tracks the smaller class-conditional
+accuracy at $+0.74$), they coincide with high-training-loss stretches of the
+data sequence (correlations of $-0.6$ to $-0.9$ between the preceding
+500-update training loss and validation accuracy under the dropout-free
+protocol), a cosine
 learning-rate-decay control at $L=2048$ neither
 damped it nor changed the endpoint, ruling out the constant learning rate as
 the cause, and a seed-swap control shows the trough positions track the
@@ -2660,1308 +2731,1370 @@ the matched token and SKA memory paths are validated.
 \newpage
 \appendix
 \onecolumn
-\section{Formal Definitions Supporting the Model Overview}
+\section{Implementation-Level Definitions for the Executed Model}
 \label{sec:model-objects}
 
-We now give implementation-level definitions for the model summarized in
-Section~\ref{sec:model-overview}.  This appendix fixes the finite-set,
-probability, and operator objects used in Appendix~\ref{sec:theory}; active
-claims concern the exact-dense branch and the routing recipe declared for each
-experiment.  Descriptions of inactive backend families are retained only for
-code correspondence and are not evidence for the reported results.
+This appendix fixes, at the level of the implementation, every object that
+the theory in Appendix~\ref{sec:theory} manipulates: token states, the two
+atom banks, the pooling rule, the set-processing stacks, the routers, the
+\texttt{anchor\_span} readout, and the diagnostics that the experiments log.
+Section~\ref{sec:executed-model} already gives the same computation in
+compact form; here we spell out the constants, the tensor shapes, and the
+conventions that a reader needs in order to follow the proofs and to
+reproduce the diagnostics from the code.  Everything below describes the
+active branch --- exact dense set attention, separate fine and coarse groups,
+token MLP disabled, trained anchor disabled, \texttt{anchor\_span} output.
+Inactive code paths (sparse local-band, landmark, and Nystr\"om set backends,
+the legacy direct-residual output policies) are not described as models here;
+they appear only in the code-correspondence table of
+Appendix~\ref{sec:mrp6-code-correspondence} so that a reader of the source can
+locate them.
+
+\paragraph{Conventions.}
+Token positions are indexed from zero, $t\in\{0,\ldots,L-1\}$, matching the
+main text and the code; the model at position $t$ predicts $x_{t+1}$.  A
+\emph{group} $g\in\mathcal G$ is one atom resolution with its own bank,
+pooler, set stack, and router; the active rows use $\mathcal G=\{\mathrm f,
+\mathrm c\}$ (fine and coarse), and the uniform endpoints b0 and b100 keep a
+single group.  We suppress the batch index whenever a statement concerns one
+sequence; batched tensors are written with their full shape in brackets, for
+example $[B,H_g,M_g,M_g]$.  For a finite set $A$, $\Delta(A)$ denotes the
+probability simplex on $A$, that is, the set of nonnegative functions on $A$
+that sum to one, and $\delta_a\in\Delta(A)$ is the point mass at $a$.  The
+operator norm of a linear map $W$ is $\|W\|_{\mathrm{op}}=\sup_{\|v\|_2=1}
+\|Wv\|_2$.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\subsection{Basic Notation}
+\subsection{Dimensions and Hyperparameters}
 \label{sec:basic-notation}
 
-\paragraph{Sequence, representation, and capacity parameters.}
-Let:
-\begin{itemize}
-    \item $B \in \mathbb{N}$ denote the batch size,
-    \item $L \in \mathbb{N}$ denote the token sequence length,
-    \item $L_{\max}\in\mathbb N$ denote the maximum sequence length supported by the positional embedding table,
-    \item $D \in \mathbb{N}$ denote the token/state embedding dimension,
-    \item $K \in \mathbb N$ denote the number of set-attention blocks,
-    \item $H_r \in \mathbb{N}$ denote the number of \emph{routing heads},
-    \item $d_r = D/H_r$ denote the dimension per routing head,
-    \item $H_a \in \mathbb{N}$ denote the number of \emph{set-attention heads},
-    \item $d_a = D/H_a$ denote the dimension per set-attention head,
-    \item $d_{\mathrm{ff}} \in \mathbb{N}$ denote the hidden width of the set-level feedforward network,
-    \item $V_{\mathrm{vocab}} \in \mathbb{N}$ denote the vocabulary size.
-\end{itemize}
+\paragraph{Sequence and model dimensions.}
+$B$ is the native training batch size, $L$ the sequence length, $D$ the model
+width, $K$ the number of set-attention blocks per group, $H$ the total number
+of routing heads, and $V_{\mathrm{vocab}}$ the vocabulary size.  The registered
+configuration has $D=384$, $d_{\mathrm{ff}}=1536$, $K=6$, and $H=8$.
 
-\begin{remark}[Router heads vs. set-attention heads]
-\label{rem:head-notation}
-The routing mechanism and the set-attention stack are distinct architectural modules. Accordingly, we use different symbols for their head counts: $H_r$ for routing heads, and $H_a$ for set-attention heads. This distinction is necessary in Section~\ref{sec:theory}, where routing-head capacity and set-attention stability play different theoretical roles.
-\end{remark}
-
-\paragraph{Batch-level vs. single-sample notation.}
-Unless stated otherwise, bold uppercase symbols such as $\mathbf{X}^{(0)}$,
-$\mathbf{S}^{(0)}$, and $\mathbf{Z}$ denote batched tensors. When the batch
-index is suppressed for a fixed sample, we reuse the same base symbol without
-boldface, for example $X^{(0)}\in\mathbb R^{L\times D}$ and
-$S^{(0)}\in\mathbb R^{M\times D}$. This convention is used throughout
-Sections~\ref{sec:model-objects} and~\ref{sec:theory}.
-
-\paragraph{Finite-index and probability notation.}
-We write
-\[
-[L]:=\{1,\dots,L\}
-\]
-for the token-position index set. For any finite set $A$, let
-\[
-\Delta(A)
-:=
-\left\{
-p:A\to[0,1]:
-\sum_{a\in A} p(a)=1
-\right\}
-\]
-denote the probability simplex on $A$. We use $\delta_a$ for the Dirac mass
-concentrated at $a\in A$.
-For a linear map $A$, its operator norm is
-\[
-\|A\|_{\mathrm{op}}:=\sup_{\|v\|_2=1}\|Av\|_2.
-\]
-We write $\mathbf I_D$ for the $D\times D$ identity matrix.
-
-\paragraph{Bank construction parameters.}
-Let:
-\begin{itemize}
-    \item $w \in \mathbb{N}$ denote the window size (number of tokens per set),
-    \item $s \in \mathbb{N}$ denote the stride (spacing between consecutive set starts).
-\end{itemize}
-We assume throughout that
+\paragraph{Group dimensions.}
+Group $g$ owns the routing heads $\mathcal U_g\subseteq\{1,\ldots,H\}$, with
+$H_g=|\mathcal U_g|$ and $\bigsqcup_g\mathcal U_g=\{1,\ldots,H\}$.  Its stream
+width is
 \begin{equation}
-\label{eq:ws-order}
-1 \le s \le w \le L.
+\label{eq:group-width}
+D_g=\frac{D_{\mathrm{set}}H_g}{H},
 \end{equation}
+so that the concatenation of all group streams has width $D_{\mathrm{set}}$;
+in every active row $D_{\mathrm{set}}=D$, hence $D_g=48H_g$.  The set stack of
+group $g$ uses $H_g$ attention heads of width $d_a=D_g/H_g=D/H=48$, and its
+router uses one projection of width $d_{\phi,g}$ per routing head.  This
+identification of set-attention heads with routing heads inside a group is an
+implementation choice; it is what makes the score counts of
+Appendix~\ref{sec:theory} depend on $H_g$.  The blur allocation b$q$ assigns
+$H_{\mathrm c}=8q/100$ heads to the coarse group: $(H_{\mathrm f},H_{\mathrm
+c})$ is $(8,0)$, $(6,2)$, $(4,4)$, $(2,6)$, and $(0,8)$ for b0, b25, b50, b75,
+and b100.
 
-\paragraph{Pooling parameters.}
-Let:
-\begin{itemize}
-    \item $\tau_{\mathrm{pool}} > 0$ denote the pooling temperature,
-    \item $q \in (0,1)$ denote the trimming quantile,
-    \item $\alpha > 0$ denote the trimming sharpness parameter.
-\end{itemize}
+\paragraph{Bank parameters.}
+Group $g$ has a window $w_g$ (tokens per atom) and a stride $s_g$ (spacing
+between consecutive atom starts), with $1\le s_g\le w_g\le L$.  The active
+banks are $(w_{\mathrm f},s_{\mathrm f})=(2,1)$ and $(w_{\mathrm c},s_{\mathrm
+c})=(4,2)$.
 
-\paragraph{Routing parameters.}
-Let:
-\begin{itemize}
-    \item $\tau_r > 0$ denote the routing temperature,
-    \item $\tau_{\min} > 0$ denote the enforced minimum routing temperature,
-    \item $k \in \mathbb{N} \cup \{\infty\}$ denote the optional top-$k$ routing restriction.
-\end{itemize}
-The implementation clamps the routing temperature below by $\tau_{\min}$; mathematically, this means that all realized routing distributions are evaluated at an effective temperature satisfying
-\begin{equation}
-\label{eq:tau-clamp}
-\tau_r^{\mathrm{eff}} \ge \tau_{\min}.
-\end{equation}
-In our current experiments, the routing configurations used for the main paper satisfy $H_r>1$, use a fixed finite routing top-$k$ configuration, and pooling is not head-aware. The routing top-$k$ value was not swept as an experimental control.
+\paragraph{Pooling and routing hyperparameters.}
+The pooling rule uses a temperature $\tau_{\mathrm{pool}}>0$, a trimming
+quantile $q\in(0,1)$, and a trimming sharpness $\alpha>0$.  The router uses a
+temperature $\tau_r>0$, a floor $\tau_{\min}>0$ below which the temperature is
+clamped, so that every realized routing law is evaluated at
+$\tau_{r,\mathrm{eff}}=\max\{\tau_r,\tau_{\min}\}$, and an optional top-$k$
+restriction $k\in\mathbb N\cup\{\infty\}$.  Under the local candidate fiber
+the configured $k=16$ is nonbinding because a fiber never holds more than two
+atoms (Lemma~\ref{prop:empty-strict-past-fibers}); $k$ is a binding control
+only in the LCA bandwidth study (Table~\ref{tab:lca-topk-bandwidth}).
 
-\paragraph{Embedding matrices.}
-The token embedding matrix is
-\begin{equation}
-\label{eq:token-embedding}
-\mathbf{E} \in \mathbb{R}^{V_{\mathrm{vocab}} \times D}
-\end{equation}
-and the positional embedding matrix is
-\begin{equation}
-\label{eq:pos-embedding}
-\mathbf{P} \in \mathbb{R}^{L_{\max} \times D},
-\end{equation}
-where positional embeddings are learned absolute embeddings.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Token States and the Thin Anchor}
+\label{sec:token-states}
 
-\paragraph{Input token sequence.}
-An input token sequence is
-\begin{equation}
-\label{eq:input-sequence}
-\mathbf{x}=(x_1,\dots,x_L)\in\{1,\dots,V_{\mathrm{vocab}}\}^L.
-\end{equation}
-
-\paragraph{Initial token states.}
-For a fixed sample, the embedded token representation is
+The embedding matrix $\mathbf E\in\mathbb R^{V_{\mathrm{vocab}}\times D}$ and
+the learned absolute positional matrix $\mathbf P\in\mathbb R^{L_{\max}\times
+D}$ produce, for an input sequence $x_0,\ldots,x_{L-1}$, the token states
 \begin{equation}
 \label{eq:sample-token-state}
-h_t^{(0)}=e(x_t)+p_t,
-\qquad t\in[L],
+h_t^{(0)}=e(x_t)+p_t,\qquad t=0,\ldots,L-1,
 \end{equation}
-where $e(\cdot)$ denotes the learned token embedding and $p_t$ the learned positional embedding. Batched token representations collect these states as
-\begin{equation}
-\label{eq:token-states}
-\mathbf{X}^{(0)}\in\mathbb{R}^{B\times L\times D},
-\end{equation}
-with $\mathbf X^{(0)}_{b,t,:}=h_{b,t}^{(0)}$.
-
-\paragraph{Loss and perplexity.}
-The training objective is the standard autoregressive cross-entropy loss. For a batch, let
-\begin{equation}
-\label{eq:loss}
-\mathcal{L}\in\mathbb{R}
-\end{equation}
-denote the batch-averaged loss, and define validation perplexity by
-\begin{equation}
-\label{eq:perplexity}
-\operatorname{PPL}=\exp(\mathcal{L}_{\mathrm{val}}).
-\end{equation}
+where $e(x_t)$ is row $x_t$ of $\mathbf E$ and $p_t$ is row $t$ of $\mathbf P$.
+We call $h_t^{(0)}$ the \emph{thin anchor}: it depends on the current token
+and its position only.  The implementation can insert a token MLP between the
+embedding and the banks, but every active row disables it, so the state that
+enters pooling, the router queries, and the residual addition is exactly
+$h_t^{(0)}$.  This is the fact that makes the contextual-path factorization
+(Theorem~\ref{thm:contextual-path-factorization}) an exact identity rather
+than an approximation.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\subsection{Bank Topology as a Hypergraph Incidence Structure}
+\subsection{Banks and Candidate Fibers}
 \label{sec:bank-topology}
 
-The set bank is a deterministic family of overlapping local subsets of token positions. This family is the primary finite-set object underlying the model. For the autoregressive paper mode, we use the strict-past construction: partial trailing windows are dropped, and token-to-set candidates are determined by set endpoints rather than by membership.
-
-\paragraph{Number of sets.}
-Given $L$, $w$, and $s$, the number of sets is
+\paragraph{Atoms.}
+For group $g$, the strict-past bank drops partial trailing windows and
+contains
 \begin{equation}
 \label{eq:num-sets}
-M=\left\lfloor\frac{L-w}{s}\right\rfloor+1.
+M_g(L)=
+\begin{cases}
+0,& L<w_g,\\
+\left\lfloor\dfrac{L-w_g}{s_g}\right\rfloor+1,& L\ge w_g,
+\end{cases}
 \end{equation}
-
-\paragraph{Set family.}
-For each set index $m\in\{1,\dots,M\}$, define its start position
-\begin{equation}
-\label{eq:set-start}
-a_m=1+(m-1)s
-\end{equation}
-and endpoint
-\begin{equation}
-\label{eq:set-endpoint}
-e_m=a_m+w-1.
-\end{equation}
-The corresponding active token subset is
+atoms.  Atom $m\in\{0,\ldots,M_g(L)-1\}$ covers the token positions
 \begin{equation}
 \label{eq:set-definition}
-S_m=\{\,t\in[L]: a_m\le t\le e_m\,\}\subseteq[L].
+S_m^g=\{a_m^g,\ldots,e_m^g\},\qquad a_m^g=ms_g,\qquad e_m^g=a_m^g+w_g-1,
 \end{equation}
-Thus the bank is the finite set family
-\begin{equation}
-\label{eq:set-family}
-\mathcal{S}=\{S_1,\dots,S_M\}\subseteq 2^{[L]}.
-\end{equation}
+so every atom has exactly $w_g$ members and consecutive atoms overlap by
+$w_g-s_g$ positions.  For the fine bank the atoms are the $L-1$ adjacent
+token pairs; for the coarse bank they are the $\lfloor(L-4)/2\rfloor+1$
+windows of four tokens starting at even positions.  We write $\mathcal S^g=
+\{S_0^g,\ldots,S_{M_g-1}^g\}$ for the bank and call the pair $([L],\mathcal
+S^g)$ its \emph{bank topology}: a finite hypergraph whose vertices are token
+positions and whose hyperedges are atoms, equivalently the incidence matrix
+$\mathbf A^g\in\{0,1\}^{L\times M_g}$ with $A^g_{t,m}=\mathbbm 1\{t\in
+S_m^g\}$.  ``Topology'' is used only in this combinatorial sense.
 
-\paragraph{Trailing tokens and early positions.}
-Dropping partial trailing windows means that every active set has cardinality $w$. For arbitrary $(L,w,s)$, membership in the active set family need not cover a final suffix if the last endpoint is less than $L$. Conversely, under strict-past endpoint routing, early token positions can have no available set endpoint. In that case the routed context is zero and the direct token residual carries the position.
-
-\begin{definition}[Bank topology]
-\label{def:bank-topology}
-The \emph{bank topology} induced by $(L,w,s)$ is the finite hypergraph
-\begin{equation}
-\label{eq:bank-topology}
-\mathcal{H}_{L,w,s}=([L],\mathcal S),
-\qquad
-[L]=\{1,\dots,L\},
-\end{equation}
-whose vertex set is the token-position index set and whose hyperedges are the sets in $\mathcal S$.
-
-Equivalently, this hypergraph is represented by its incidence matrix
-\begin{equation}
-\label{eq:incidence-matrix}
-\mathbf A\in\{0,1\}^{L\times M},
-\end{equation}
-with entries
-\begin{equation}
-\label{eq:incidence-entry}
-A_{t,m}=\mathbbm{1}_{S_m}(t)=
-\begin{cases}
-1,& t\in S_m,\\
-0,& t\notin S_m.
-\end{cases}
-\end{equation}
-\end{definition}
-
-\begin{remark}[Meaning of ``topology'']
-\label{rem:topology-meaning}
-In this paper, ``topology'' does not refer to a topological space in the sense of open sets. It refers instead to the finite bank structure $\mathcal H_{L,w,s}$ together with the active candidate rule. In strict-past mode, routing support is determined by endpoints; in the named noncausal mode, it is determined by membership. This structure determines routing support, candidate multiplicity, and the topology-induced feasible region analyzed in Section~\ref{sec:theory}.
-\end{remark}
-
-\begin{definition}[Candidate family and candidate count]
-\label{def:candidate-family}
-For each token position $t\in [L]$, define its strict-past \emph{candidate family}
+\paragraph{Candidate fibers.}
+The \emph{candidate fiber} of position $t$ in group $g$ is the set of atoms
+that the router of $t$ is allowed to score.  Two fibers are executed.  The
+\emph{endpoint-window} (local) fiber used by every registered language-model
+row is
 \begin{equation}
 \label{eq:candidate-family}
-\mathcal C_t=\{m\in\{1,\dots,M\}: t-w<e_m\le t\},
+\mathcal C_t^g=\{m:\ t-w_g<e_m^g\le t\},\qquad c_t^g=|\mathcal C_t^g|;
 \end{equation}
-and its \emph{candidate count}
+it admits an atom only if the atom is sealed (its last token is at or before
+$t$) and its endpoint lies within the last $w_g$ positions.  The
+\emph{all-past} (global) fiber used by the LCA diagnostic and the WikiText-2
+reverse bridge is
 \begin{equation}
-\label{eq:candidate-count}
-C_t=|\mathcal C_t|.
+\label{eq:all-past-family}
+\mathcal C_t^{g,\mathrm{all}}=\{m:\ e_m^g\le t\};
 \end{equation}
-The mean candidate count is
-\begin{equation}
-\label{eq:mean-candidate-count}
-\bar C=\frac{1}{L}\sum_{t=1}^L C_t.
-\end{equation}
-\end{definition}
-
-The legacy noncausal mode uses the membership candidate family
-\begin{equation}
-\label{eq:noncausal-candidate-family}
-\mathcal C_t^{\mathrm{nc}}=\{m\in\{1,\dots,M\}:t\in S_m\}=\{m:A_{t,m}=1\}.
-\end{equation}
-Unless explicitly stated otherwise, the autoregressive experiments and diagnostics in this paper use the strict-past endpoint family \eqref{eq:candidate-family}.
-
-\begin{proposition}[Empty strict-past fibers and singleton token limit]
-\label{prop:legacy-empty-strict-past-fibers}
-Assume the strict-past endpoint bank above with $L\ge w\ge1$ and endpoints
-$e_m=w+(m-1)s$ in 1-indexed notation. Then
-\[
-C_t=0 \quad\Longleftrightarrow\quad t< w .
-\]
-Consequently, exactly $w-1$ token positions have an empty strict-past
-candidate fiber, and a uniformly sampled token position satisfies
-\begin{equation}
-\label{eq:empty-fiber-probability}
-\mathbb P(C_t=0)=\frac{w-1}{L}.
-\end{equation}
-In the singleton calibration limit $w=1,s=1$, we have $M=L$, $C_t=1$ for
-every $t\in[L]$, and therefore $\mathbb P(C_t=0)=0$.
-\end{proposition}
-
-\begin{proof}
-The earliest sealed endpoint is $e_1=w$. If $t<w$, no endpoint can satisfy
-$e_m\le t$, hence $\mathcal C_t=\varnothing$. If $t\ge w$, endpoint $e_1=w$
-satisfies $t-w<w\le t$, so $1\in\mathcal C_t$ and $C_t>0$. This proves the
-equivalence and the count of empty positions. Dividing by $L$ gives
-\eqref{eq:empty-fiber-probability}. When $w=1,s=1$, the starts are
-$a_m=m$, the endpoints are $e_m=m$, and $M=L$. For each token $t$, the
-candidate condition becomes $t-1<e_m\le t$, which selects exactly
-$e_m=t$.
-\end{proof}
-
-\paragraph{Residual policy for calibration.}
-Proposition~\ref{prop:legacy-empty-strict-past-fibers} motivates separating the
-ordinary residual architecture from calibration experiments. The default
-\texttt{direct} policy uses
-\[
-\mathbf z_t=\mathbf X^{(0)}_{t,:}+\mathbf r_t,
-\]
-which is the architecture used by the main causal runs. The calibrated
-\texttt{empty\_only} policy uses
-\[
-\mathbf z_t=
-\begin{cases}
-\mathbf X^{(0)}_{t,:},& C_t=0,\\
-\mathbf r_t,& C_t>0.
-\end{cases}
-\]
-Thus early strict-past tokens with no sealed endpoint still have a valid
-language-model state, while tokens with nonempty set support are evaluated
-through the set-routed path without an extra direct token skip. In the
-$w=1,s=1$ singleton limit, the empty case never occurs, so
-\texttt{empty\_only} coincides with the no-final-residual routed policy.
-This makes it the appropriate named mode for empirical convergence tests as
-$M/L\to1$ without introducing a residual advantage that is absent from the
-matched token-attention baseline.
-
-\begin{proposition}[Interior candidate count]
-\label{prop:legacy-interior-candidate-count}
-For strict-past interior token positions $t$ sufficiently far from sequence boundaries and after warmup, $C_t$ is the number of stride-spaced endpoints in the interval $(t-w,t]$.
-Consequently, for sequences with $L\gg w$,
-\begin{equation}
-\label{eq:mean-candidate-approx}
-\bar C\approx\frac{w}{s}.
-\end{equation}
-\end{proposition}
-
-\begin{proof}
-A set endpoint contributes to the strict-past candidate family if and only if
-\[
-t-w<e_m\le t.
-\]
-Substituting $e_m=w+(m-1)s$ gives a length-$w$ interval of admissible set endpoints on a stride-$s$ grid:
-\[
-\frac{t-w-w}{s}< m-1\le \frac{t-w}{s}.
-\]
-Thus the exact count can differ by one depending on integer alignment, but is on the order of $w/s$. Averaging over tokens and noting that warmup and boundary effects are negligible when $L\gg w$ gives $\bar C\approx w/s$.
-\end{proof}
+it admits every sealed atom.  Both fibers are causal.  The fiber is a
+reachability control: it decides which atoms \emph{can} receive routing mass,
+not how much mass they receive.  Lemma~\ref{prop:empty-strict-past-fibers}
+shows that the local fiber is empty for the first $w_g-1$ positions and holds
+exactly two atoms at every interior position of the active banks.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\subsection{Pooling Operator as Probability Aggregation on Finite Sets}
+\subsection{Pooling as Probability Aggregation on an Atom}
 \label{sec:pooling-operator}
 
-Each set $S_m$ is aggregated into a single embedding by constructing a probability measure on the finite set $S_m$ and taking the expectation of the token-state function under that measure.
+Each atom is summarized by one vector, obtained as the expectation of the
+token-state function under a probability measure on the atom.  The measure is
+the \emph{soft-trimmed Boltzmann} rule, whose ingredients we define in the
+order in which the code computes them.  Fix a group $g$ and an atom $S_m^g$.
 
-\paragraph{Token-state function on a set.}
-For each batch element (suppressed when unambiguous) and each set $S_m$, define the token-state function
-\begin{equation}
-\label{eq:set-token-function}
-\mathbf X^{(m)}:S_m\to\mathbb R^D,
-\qquad
-t\mapsto \mathbf X_{t,:}.
-\end{equation}
-
-\paragraph{Uniform set mean.}
-Define the set mean embedding by
-\begin{equation}
-\label{eq:set-mean}
-\boldsymbol\mu_m=\frac{1}{|S_m|}\sum_{t\in S_m}\mathbf X_{t,:}
-\in\mathbb R^D.
-\end{equation}
-
-\paragraph{Normalized squared deviations.}
-For each $t\in S_m$, define
+\paragraph{Uniform mean and normalized deviations.}
+The atom mean is $\boldsymbol\mu_m^g=|S_m^g|^{-1}\sum_{j\in S_m^g}h_j^{(0)}$,
+and each member's deviation from it is
 \begin{equation}
 \label{eq:normalized-deviation}
-\delta_{t,m}=\frac{\|\mathbf X_{t,:}-\boldsymbol\mu_m\|_2^2}{D}\in\mathbb R_{\ge 0}.
+\delta_{j,m}^g=\frac{\|h_j^{(0)}-\boldsymbol\mu_m^g\|_2^2}{D}\ge0 .
 \end{equation}
-These deviations define the energy-like quantities used in the Boltzmann pooling rule.
+The deviation plays the role of an energy: members far from the atom mean are
+penalized.
 
-\paragraph{Quantile threshold and soft trimming gate.}
-Let
-\begin{equation}
-\label{eq:trimming-threshold}
-\theta_m=\operatorname{Quantile}_q\bigl(\{\delta_{t,m}:t\in S_m\}\bigr).
-\end{equation}
-During backpropagation, $\theta_m$ is treated as gradient-detached. Define the sigmoid gate
-\begin{equation}
-\label{eq:sigmoid}
-\sigma(u)=\frac{1}{1+e^{-u}},
-\end{equation}
-and the soft trimming factor
+\paragraph{Quantile threshold and trimming gate.}
+Let $\theta_m^g=\operatorname{Quantile}_q(\{\delta_{j,m}^g:j\in S_m^g\})$,
+treated as a constant in backpropagation, and let $\sigma(u)=1/(1+e^{-u})$.
+The trimming gate
 \begin{equation}
 \label{eq:trimming-gate}
-r^{\mathrm{trim}}_{t,m}=\sigma\bigl(\alpha(\theta_m-\delta_{t,m})\bigr)\in(0,1).
+r^{\mathrm{trim},g}_{j,m}=\sigma\!\bigl(\alpha(\theta_m^g-\delta_{j,m}^g)\bigr)\in(0,1)
 \end{equation}
+is close to one for members below the quantile and decays smoothly for
+outliers; because it is a sigmoid rather than a hard cut, every member keeps a
+strictly positive weight.
 
-\paragraph{Pooling logits and probability mass function.}
-Define the pooling logits by
-\begin{equation}
-\label{eq:pooling-logits}
-\ell^{\mathrm{pool}}_{t,m}=-\frac{\delta_{t,m}}{\tau_{\mathrm{pool}}}+\log(r^{\mathrm{trim}}_{t,m}+\varepsilon_0),
-\qquad
-\varepsilon_0=10^{-8}.
-\end{equation}
-Then define the pooling weights
+\paragraph{Pooling weights and pooled atom.}
+The pooling logits and weights are
 \begin{equation}
 \label{eq:pooling-weights}
-\omega_{t,m}=\frac{\exp(\ell^{\mathrm{pool}}_{t,m})}{\sum_{u\in S_m}\exp(\ell^{\mathrm{pool}}_{u,m})},
-\qquad t\in S_m.
+\ell^{\mathrm{pool},g}_{j,m}=-\frac{\delta_{j,m}^g}{\tau_{\mathrm{pool}}}
++\log\bigl(r^{\mathrm{trim},g}_{j,m}+\varepsilon_0\bigr),\qquad
+\omega_{j,m}^g=\frac{\exp(\ell^{\mathrm{pool},g}_{j,m})}
+{\sum_{u\in S_m^g}\exp(\ell^{\mathrm{pool},g}_{u,m})},\qquad
+\varepsilon_0=10^{-8},
 \end{equation}
-These weights define a probability measure
-\begin{equation}
-\label{eq:pooling-pmf}
-\mathbb P_m\in\Delta(S_m),
-\qquad
-\mathbb P_m(\{t\})=\omega_{t,m}.
-\end{equation}
-
-\begin{remark}[Strict support vs. effective support]
-\label{rem:support-vs-effective-support}
-Because the implemented pooling rule uses a smooth softmax and a smooth sigmoid gate, the strict support of $\mathbb P_m$ is typically all of $S_m$. For this reason, the more informative notion of concentration is not strict support but \emph{effective support}, introduced later in Section~\ref{sec:theory} through the inverse participation ratio.
-\end{remark}
-
-\paragraph{Pooled set embedding as expectation.}
-The pooled embedding for set $S_m$ is the expectation of the token-state function under $\mathbb P_m$:
+so that $\omega^g_{\cdot,m}\in\Delta(S_m^g)$, and the pooled atom is the
+expectation
 \begin{equation}
 \label{eq:pooled-embedding}
-s_m^{(0)}
-=
-\mathbb E_{\mathbb P_m}[\mathbf X^{(m)}]
-=
-\sum_{t\in S_m}\omega_{t,m}\mathbf X_{t,:}
-\in\mathbb R^D.
+z_m^{0,g}=\sum_{j\in S_m^g}\omega_{j,m}^g\,h_j^{(0)}\in\mathbb R^{D}.
 \end{equation}
+Equivalently, $\omega^g_{\cdot,m}$ is the Boltzmann factor $\exp(-\delta/
+\tau_{\mathrm{pool}})$ multiplied by the trimming gate and renormalized; the
+pure Boltzmann law is recovered only when the gate is constant on the atom.
+The pooled atoms are then projected to the group width $D_g$ before entering
+the set stack; we keep the symbol $z_m^{0,g}$ for the projected state because
+the projection is a fixed linear map.
 
-\paragraph{Set-state tensor.}
-Collecting all pooled set embeddings yields the set-state tensor
-\begin{equation}
-\label{eq:set-states}
-\mathbf S^{(0)}\in\mathbb R^{B\times M\times D},
-\qquad
-\mathbf S^{(0)}_{b,m,:}=s_{b,m}^{(0)}.
-\end{equation}
-We use $\mathbf S^{(0)}$ as the canonical notation for post-pooling, pre-set-processing states, since this aligns cleanly with the later gradient diagnostics and theoretical objects.
+\begin{remark}[Strict support versus effective support]
+\label{rem:support-vs-effective-support}
+Because both the softmax and the gate are smooth, the strict support of
+$\omega^g_{\cdot,m}$ is all of $S_m^g$.  The informative notion of
+concentration is therefore the \emph{effective support} $n_{\mathrm{eff}}=
+1/\sum_j(\omega_{j,m}^g)^2$, the inverse participation ratio, whose exact
+range is given in Proposition~\ref{prop:effective-support-bounds}.
+\end{remark}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\subsection{Set-Processing Stack}
+\subsection{Group-Local Set-Processing Stacks}
 \label{sec:set-processing}
 
-The pooled set states are processed by a stack of $K$ set-attention blocks.
-
-\paragraph{Set-state recursion.}
-Let
-\begin{equation}
-\label{eq:set-state-levels}
-\mathbf S^{(\ell)}\in\mathbb R^{B\times M\times D},
-\qquad
-\ell\in\{0,1,\dots,K\},
-\end{equation}
-with $\mathbf S^{(0)}$ from \eqref{eq:set-states}. Each block computes
+Each group processes its pooled atoms $\mathbf Z^{0,g}\in\mathbb R^{B\times
+M_g\times D_g}$ with a stack of $K$ pre-norm blocks,
 \begin{align}
 \label{eq:block-attention}
-\mathbf S^{(\ell+1/2)} &= \mathbf S^{(\ell)} + \operatorname{Dropout}\Bigl(\operatorname{SetAttention}(\operatorname{LayerNorm}(\mathbf S^{(\ell)}))\Bigr),\\
+\mathbf Z^{(\ell+1/2),g}&=\mathbf Z^{(\ell),g}
++\operatorname{Dropout}\bigl(\operatorname{SetAttention}_g(\operatorname{LayerNorm}(\mathbf Z^{(\ell),g}))\bigr),\\
 \label{eq:block-ffn}
-\mathbf S^{(\ell+1)} &= \mathbf S^{(\ell+1/2)} + \operatorname{Dropout}\Bigl(\operatorname{FFN}(\operatorname{LayerNorm}(\mathbf S^{(\ell+1/2)}))\Bigr).
+\mathbf Z^{(\ell+1),g}&=\mathbf Z^{(\ell+1/2),g}
++\operatorname{Dropout}\bigl(\operatorname{FFN}(\operatorname{LayerNorm}(\mathbf Z^{(\ell+1/2),g}))\bigr),
 \end{align}
+for $\ell=0,\ldots,K-1$, with $\operatorname{FFN}(z)=W_2\operatorname{GELU}(W_1z)$,
+$W_1\in\mathbb R^{d_{\mathrm{ff}}\times D_g}$, $W_2\in\mathbb R^{D_g\times
+d_{\mathrm{ff}}}$.  The output $z_m^{K,g}$ is the \emph{processed atom}.  We
+write $\Phi_g$ for the whole stack, $z^{K,g}=\Phi_g(z^{0,g})$.
 
-\paragraph{Causal set mask.}
-For autoregressive language modeling, set attention uses a causal mask
-\begin{equation}
-\label{eq:causal-mask}
-\mathbf C\in\{0,1\}^{M\times M},
-\qquad
-C_{i,j}=
-\begin{cases}
-1,& i\ge j,\\
-0,& i<j.
-\end{cases}
-\end{equation}
-Thus set $i$ may attend only to itself and preceding sets.
-
-\paragraph{Multi-head set attention.}
-Within each block, set attention is standard multi-head self-attention with $H_a$ heads. For each attention head $h\in\{1,\dots,H_a\}$,
-\begin{align}
-\label{eq:qkv-projections}
-\mathbf Q^{(h)} &= \mathbf S\mathbf W_Q^{(h)} \in \mathbb R^{M\times d_a},
-&\mathbf W_Q^{(h)}\in\mathbb R^{D\times d_a},\\
-\mathbf K^{(h)} &= \mathbf S\mathbf W_K^{(h)} \in \mathbb R^{M\times d_a},
-&\mathbf W_K^{(h)}\in\mathbb R^{D\times d_a},\\
-\mathbf V^{(h)} &= \mathbf S\mathbf W_V^{(h)} \in \mathbb R^{M\times d_a},
-&\mathbf W_V^{(h)}\in\mathbb R^{D\times d_a}.
-\end{align}
-The implemented score matrix is
+\paragraph{Exact dense set attention.}
+Inside a block, $\operatorname{SetAttention}_g$ is multi-head attention among
+the atoms of the group.  For head $h\in\{1,\ldots,H_g\}$, with projections
+$\mathbf Q^{(h)},\mathbf K^{(h)},\mathbf V^{(h)}\in\mathbb R^{M_g\times d_a}$,
+the score matrix is
 \begin{equation}
 \label{eq:attention-scores}
-\widetilde{\mathbf A}^{(h)} \in \mathbb R^{M\times M}
-=
-\frac{\mathbf Q^{(h)}(\mathbf K^{(h)})^\top}{\sqrt{d_a}}
-\;+\;\mathbf G
-\;+\;\mathbf B^{(h)}
-\;+\;(\mathbf 1_{M\times M}-\mathbf C)(-\infty),
+\widetilde{\mathbf A}^{(h,g)}=\frac{\mathbf Q^{(h)}(\mathbf K^{(h)})^\top}{\sqrt{d_a}}
++\mathbf G^{g}+\mathbf B^{(h,g)}+\mathbf M^{g},
 \end{equation}
-where $\mathbf G\in\mathbb R^{M\times M}$ denotes the geometry bias, $\mathbf
-B^{(h)}\in\mathbb R^{M\times M}$ denotes the per-head content bias, and
-$\mathbf 1_{M\times M}$ is the all-ones matrix. The corresponding attention
-output is
-\begin{equation}
-\label{eq:attention-output}
-\mathbf O^{(h)}=\operatorname{softmax}(\widetilde{\mathbf A}^{(h)})\mathbf V^{(h)}
-\in \mathbb R^{M\times d_a}.
-\end{equation}
-Concatenation and output projection yield
-\begin{equation}
-\label{eq:multihead-concat}
-\operatorname{SetAttention}(\mathbf S)
-=
-[\mathbf O^{(1)};\dots;\mathbf O^{(H_a)}]\mathbf W_O,
-\qquad
-\mathbf W_O\in\mathbb R^{D\times D}.
-\end{equation}
+where $\mathbf G^{g}\in\mathbb R^{M_g\times M_g}$ is the \emph{geometry bias},
+a deterministic function of atom positions shared by all heads and all
+sequences of a batch; $\mathbf B^{(h,g)}\in\mathbb R^{M_g\times M_g}$ is the
+per-head \emph{content bias} produced from the hashed-count features of the
+group; and $\mathbf M^{g}$ is the causal mask, equal to $0$ where source atom
+$j$ satisfies $e_j^g\le e_i^g$ for target atom $i$ and to $-\infty$ otherwise
+(in the code, a Boolean \emph{signature mask} of shape $[M_g,M_g]$ applied by
+\texttt{masked\_fill}).  The head output is $\operatorname{softmax}(\widetilde
+{\mathbf A}^{(h,g)})\mathbf V^{(h)}$, attention dropout is applied to the
+softmax probabilities, heads are concatenated, and an output projection
+returns to width $D_g$.  This is the \texttt{DenseExactBackend}: the full
+$M_g\times M_g$ score matrix is formed for every head, sequence, and block.
+The tensor inventory that this implies --- and that the refined memory law of
+Proposition~\ref{prop:refined-memory-law} counts --- is: per block and head, one
+$[B,M_g,M_g]$ score tensor, its softmax, and the dropout mask and output; per
+group, one $[M_g,M_g]$ geometry bias, one $[M_g,M_g]$ signature mask, and one
+$[H_g,M_g,M_g]$ content bias shared by all blocks.
 
-\paragraph{Functional set-attention families.}
-The implementation supports three functional set-processing families used in the paper bundle. The exact-dense family uses full set-to-set attention,
-\begin{equation}
-\label{eq:dense-set-attention-family}
-\operatorname{Attn}_{\mathrm{dense}}(Q,K,V)=\operatorname{softmax}(A)V,
-\end{equation}
-with $A$ given by \eqref{eq:attention-scores}. The linear family used in the experiments is the landmark backend: it routes set interactions through a smaller landmark subset $\Lambda\subseteq\{1,\dots,M\}$, giving a compressed surrogate of the form
-\begin{equation}
-\label{eq:landmark-set-attention-family}
-\operatorname{Attn}_{\mathrm{landmark}}(Q,K,V)
-=
-\operatorname{softmax}(A_{M\Lambda})\,
-\operatorname{softmax}(A_{\Lambda M})V.
-\end{equation}
-The sparse family used in the experiments is local-band attention: each set attends only within a fixed neighborhood in bank-index space,
-\begin{equation}
-\label{eq:local-band-set-attention-family}
-A_{ij}=-\infty\quad\text{whenever}\quad |i-j|>r,
-\end{equation}
-up to optional global indices and the causal/set masks. We do not include the Nystr\"om backend in the main paper, since it was not part of the functional family emphasized by the reported experiments.
-
-\paragraph{Set-level feedforward network.}
-The block feedforward network is
-\begin{equation}
-\label{eq:ffn}
-\operatorname{FFN}(\mathbf s)=\mathbf W_2\,\operatorname{GELU}(\mathbf W_1\mathbf s),
-\end{equation}
-with
-\begin{equation}
-\mathbf W_1\in\mathbb R^{d_{\mathrm{ff}}\times D},
-\qquad
-\mathbf W_2\in\mathbb R^{D\times d_{\mathrm{ff}}}.
-\end{equation}
-
-\paragraph{Processed set states and operator notation.}
-After $K$ blocks, the processed set states are
-\begin{equation}
-\label{eq:final-set-states}
-\widetilde{\mathbf S}=\mathbf S^{(K)}\in\mathbb R^{B\times M\times D}.
-\end{equation}
-We write the full set-processing stack as the operator
-\begin{equation}
-\label{eq:set-stack-operator}
-\Phi_{\mathrm{set}}:\mathbb R^{M\times D}\to\mathbb R^{M\times D},
-\qquad
-\widetilde{\mathbf S}=\Phi_{\mathrm{set}}(\mathbf S^{(0)}).
-\end{equation}
+\paragraph{Inactive backends.}
+The code also implements a sparse local-band backend (scores outside a
+bank-index band are masked), a landmark backend (attention factored through a
+landmark subset), and a Nystr\"om variant.  None of them is used by any row
+reported in this paper; their equations are omitted here deliberately so that
+the theory cannot be misread as applying to them.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\subsection{Multi-Head Routing Operator}
+\subsection{Group-Local Routing}
 \label{sec:routing-operator}
 
-The routing operator maps processed set states back to token-level representations. This module is multi-head in all main set-only experiments used for the paper.
+Routing maps processed atoms back to token positions.  It is group-local:
+head $u\in\mathcal U_g$ scores only atoms of group $g$ and only inside the
+candidate fiber of the current recipe.
 
-\paragraph{Head splitting of set states.}
-For each processed set state $\widetilde{\mathbf S}_m\in\mathbb R^D$, split its coordinates into $H_r$ routing-head subvectors:
-\begin{equation}
-\label{eq:head-split}
-\widetilde{\mathbf S}_m=\bigl[\widetilde{\mathbf S}_m^{(1)};\dots;\widetilde{\mathbf S}_m^{(H_r)}\bigr],
-\qquad
-\widetilde{\mathbf S}_m^{(u)}\in\mathbb R^{d_r}.
-\end{equation}
-%Equivalently,
-%\begin{equation}
-%\label{eq:head-split-concat}
-%\widetilde{\mathbf S}=\operatorname{Concat}(\widetilde{\mathbf S}^{(1)},\dots,\widetilde{\mathbf S}^{(H_r)}),
-%\qquad
-%\widetilde{\mathbf S}^{(u)}\in\mathbb R^{M\times d_r}.
-%\end{equation}
-
-\paragraph{Per-head routing scores.}
-For each token position $t$ and routing head $u\in\{1,\dots,H_r\}$, the learned router computes headwise token-query / set-descriptor compatibility scores. Let $d_m$ denote the descriptor used by the router for set $m$. In the hashed-count experimental path used in the paper, the router receives the pre-set-attention pooled state as this descriptor, so $d_m=s_m^{(0)}$; the hashed-count features affect set attention through content bias. The router computes
+\paragraph{Queries, keys, and scores.}
+For head $u\in\mathcal U_g$ the router forms
 \begin{equation}
 \label{eq:routing-query-key}
-q_t^{(u)}=W_{Q,r}^{(u)}h_t^{(0)},
-\qquad
-k_m^{(u)}=W_{K,r}^{(u)}d_m,
+q_t^{u,g}=W_{Q,r}^{u,g}h_t^{(0)},\qquad k_m^{u,g}=W_{K,r}^{u,g}d_m^g,\qquad
+g_{t,m}^{u,g}=\frac{\langle q_t^{u,g},k_m^{u,g}\rangle}{\sqrt{d_{\phi,g}}},
 \end{equation}
-and raw scores
-\begin{equation}
-\label{eq:routing-scores}
-g^{(u)}_{t,m}
-=
-\frac{\langle q_t^{(u)},k_m^{(u)}\rangle}{\sqrt{d_\phi}},
-\qquad m\in\{1,\dots,M\}.
-\end{equation}
-Here $d_\phi$ is the router projection dimension; when a single-head router is used, the same expression reduces to the corresponding full-width query--descriptor dot product.
+where $d_m^g$ is the group descriptor of atom $m$.  In the hashed-count
+feature path used by every active row the feature builder returns the
+projected pooled state itself, $d_m^g=z_m^{0,g}$, so router keys are computed
+from \emph{pre-stack} atoms while the values read out below are slices of
+\emph{post-stack} atoms.  The query uses the thin anchor, not a contextual
+token state; this is the second fact behind the contextual-path
+factorization.
 
-\paragraph{Candidate masking and optional top-$k$ restriction.}
-The topology restricts routing to candidate sets in $\mathcal C_t$. The reported experiments keep a fixed finite router top-$k$ setting rather than sweeping it; in the exact-dense settings emphasized below, this cutoff is effectively inactive whenever $C_t$ is already smaller than the configured value. Define the masked logits
-\begin{equation}
-\label{eq:masked-logits}
-\widetilde g^{(u)}_{t,m}=
-\begin{cases}
-g^{(u)}_{t,m},& m\in\mathcal C_t \text{ and } m \text{ survives top-}k,\\
--\infty,& \text{otherwise}.
-\end{cases}
-\end{equation}
+\paragraph{Score modes.}
+Two implementations of the same scores are executed.  In
+\texttt{candidate\_gather} mode, the keys and values of the $c_t^g$ candidates
+of each position are gathered into tensors of shape $[B,H_g,L,C_g,d_{\phi,g}]$
+and $[B,H_g,L,C_g,d_a]$, where $C_g=\max_t c_t^g$; scores are then dot products
+over the gathered axis.  Under the local fiber $C_g\le2$ and this is the
+cheapest path.  In \texttt{dense} mode, the router forms the full score tensor
+$[B,H_g,L,M_g]$ against all atoms and masks entries outside the fiber; this
+avoids duplicating keys across positions and is the only feasible path when
+the fiber is global.  The two modes compute identical probabilities on the
+declared fiber; they differ only in which intermediate tensors exist, which
+is why the score mode is a memory control and not a modeling choice.
 
-\paragraph{Per-head routing probability measures.}
-For each token position $t$ and head $u$, define the routing probability measure
-\begin{equation}
-\label{eq:routing-probability-measure}
-\mathbb Q_t^{(u)}\in\Delta(\mathcal C_t)
-\end{equation}
-when $C_t>0$, with mass function
+\paragraph{Masking, bandwidth, and probabilities.}
+Non-candidates receive score $-\infty$.  If a top-$k$ restriction is active,
+only the $k$ largest scores in the fiber survive; we call $k$ the
+\emph{routing bandwidth} and write $\tilde g_{t,m}^{u,g}$ for the masked
+score.  The routing law of head $u$ at position $t$ is
 \begin{equation}
 \label{eq:routing-probabilities}
-\pi_{t,m}^{(u)}=\mathbb Q_t^{(u)}(\{m\})
-=
-\frac{\exp(\widetilde g^{(u)}_{t,m}/\tau_r^{\mathrm{eff}})}{\sum_{j=1}^M \exp(\widetilde g^{(u)}_{t,j}/\tau_r^{\mathrm{eff}})}.
+\pi_{t,m}^{u,g}=\frac{\exp(\tilde g_{t,m}^{u,g}/\tau_{r,\mathrm{eff}})}
+{\sum_{j\in\mathcal C_t^g}\exp(\tilde g_{t,j}^{u,g}/\tau_{r,\mathrm{eff}})},
+\qquad m\in\mathcal C_t^g,
 \end{equation}
-Its support is
-\begin{equation}
-\label{eq:routing-support}
-\operatorname{supp}(\mathbb Q_t^{(u)})
-=
-\{m\in\mathcal C_t: \pi_{t,m}^{(u)}>0\}
-\subseteq \mathcal C_t.
-\end{equation}
-Each headwise routing distribution satisfies
-\begin{equation}
-\label{eq:routing-prob-sum}
-\sum_{m=1}^M \pi_{t,m}^{(u)}=1.
-\end{equation}
-When $C_t=0$ in strict-past mode, no softmax is formed for that token and the routed context below is set to zero.
+an element of $\Delta(\mathcal C_t^g)$ whenever the fiber is nonempty.  When
+the fiber is empty --- the first $w_g-1$ positions under the local fiber ---
+no softmax is formed and the routed vector below is the zero vector.
 
-\paragraph{Per-head routed context.}
-For each head $u$, define the routed head-subvector as the expectation of the head-split set-state function under $\mathbb Q_t^{(u)}$:
+\paragraph{Routed vectors.}
+The routed head vector is the expectation of the head slice of the processed
+atoms under the routing law,
 \begin{equation}
 \label{eq:per-head-routed}
-\mathbf r_t^{(u)}
-=
-\mathbb E_{\mathbb Q_t^{(u)}}[\widetilde{\mathbf S}^{(u)}]
-=
-\sum_{m=1}^M \pi_{t,m}^{(u)}\widetilde{\mathbf S}^{(u)}_m
-\in\mathbb R^{d_r}.
+r_t^{u,g}=\sum_{m\in\mathcal C_t^g}\pi_{t,m}^{u,g}\operatorname{slice}_{u,g}(z_m^{K,g})\in\mathbb R^{D_g/H_g},
 \end{equation}
-
-\paragraph{Routed context and output residual policy.}
-The routed context is the concatenation of headwise routed subvectors:
+and the group route and the full route are the concatenations
 \begin{equation}
 \label{eq:routed-token}
-\mathbf r_t
-=
-\operatorname{Concat}(\mathbf r_t^{(1)},\dots,\mathbf r_t^{(H_r)})
-\in\mathbb R^D.
-\end{equation}
-If $C_t=0$, define $\mathbf r_t=\mathbf 0$. The default final token representation is the direct residual
-\begin{equation}
-\label{eq:direct-residual-appendix}
-\mathbf z_t=\mathbf X^{(0)}_{t,:}+\mathbf r_t.
-\end{equation}
-For explicitly configured calibration runs, the \texttt{empty\_only} policy
-instead uses $\mathbf z_t=\mathbf X^{(0)}_{t,:}$ when $C_t=0$ and
-$\mathbf z_t=\mathbf r_t$ when $C_t>0$; the \texttt{none} policy uses
-$\mathbf z_t=\mathbf r_t$ throughout strict-past mode.
-Collecting all token positions yields the final token-state tensor
-\begin{equation}
-\label{eq:routed-tokens}
-\mathbf Z\in\mathbb R^{B\times L\times D}.
+r_t^g=\operatorname{Concat}_{u\in\mathcal U_g}r_t^{u,g}\in\mathbb R^{D_g},\qquad
+r_t=\operatorname{Concat}_{g\in\mathcal G}r_t^g\in\mathbb R^{D_{\mathrm{set}}}.
 \end{equation}
 
-\paragraph{Head-aggregated routing distribution.}
-For analysis and diagnostics, define the head-aggregated routing distribution by
+\paragraph{Within-group aggregated law.}
+For diagnostics inside one group it is convenient to average the head laws,
 \begin{equation}
 \label{eq:aggregated-routing}
-\bar\pi_{t,m}=\frac{1}{H_r}\sum_{u=1}^{H_r}\pi_{t,m}^{(u)}.
+\bar\pi_{t,m}^{g}=\frac1{H_g}\sum_{u\in\mathcal U_g}\pi_{t,m}^{u,g},
+\qquad \bar\pi_t^{g}\in\Delta(\mathcal C_t^g).
 \end{equation}
-This defines a probability measure
-\begin{equation}
-\label{eq:aggregated-routing-measure}
-\bar{\mathbb Q}_t\in\Delta(\mathcal C_t),
-\qquad
-\bar{\mathbb Q}_t(\{m\})=\bar\pi_{t,m}.
-\end{equation}
-
-\paragraph{Operator notation.}
-We write the multi-head routing operator as
-\begin{equation}
-\label{eq:routing-operator}
-\mathcal R_{H_r,\tau_r,\mathcal H,k}:\mathbb R^{M\times D}\to\mathbb R^{L\times D},
-\qquad
-\mathbf R=\mathcal R_{H_r,\tau_r,\mathcal H,k}(\widetilde{\mathbf S}),
-\end{equation}
-where $\mathcal H=\mathcal H_{L,w,s}$ is the bank topology, and $\mathbf Z$ is formed from $\mathbf X^{(0)}$ and $\mathbf R$ by the configured output residual policy before being passed to the language-model head.
+This average is well defined because all heads of a group share the same
+candidate atoms; averaging laws of different groups would mix atoms of
+different resolutions and is never done
+(Theorem~\ref{thm:aggregated-vs-head-entropy}).
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\subsection{Language Model Head and Loss}
+\subsection{Readout, Language-Model Head, and Loss}
 \label{sec:lm-head}
 
-The final token representations are mapped to vocabulary logits by a linear readout:
+The set-output projection $W_o$ maps the full route to model width; it is the
+identity when $D_{\mathrm{set}}=D$.  The \texttt{anchor\_span} readout adds
+the routed span to the thin anchor and decodes:
 \begin{equation}
-\label{eq:output-logits}
-\mathbf Y=\mathbf Z\mathbf W_{\mathrm{lm}}^\top+\mathbf b_{\mathrm{lm}}
-\in\mathbb R^{B\times L\times V_{\mathrm{vocab}}},
+\label{eq:readout-appendix}
+\operatorname{span}_t=W_or_t,\qquad f_t=h_t^{(0)}+\operatorname{span}_t,\qquad
+\ell_t=W_{\mathrm{lm}}f_t+b_{\mathrm{lm}},\qquad
+p(x_{t+1}\mid x_{\le t})=\operatorname{softmax}(\ell_t),
 \end{equation}
-where
-\begin{equation}
-\mathbf W_{\mathrm{lm}}\in\mathbb R^{V_{\mathrm{vocab}}\times D},
-\qquad
-\mathbf b_{\mathrm{lm}}\in\mathbb R^{V_{\mathrm{vocab}}}.
-\end{equation}
-For a fixed sample, write $y_t\in\mathbb R^{V_{\mathrm{vocab}}}$ for the vocabulary-logit vector at token position $t$. The autoregressive cross-entropy loss functional is
-\begin{equation}
-\label{eq:cross-entropy}
-\mathcal J
-=
--\frac{1}{L}\sum_{t=1}^{L}
-\log p_{\mathrm{model}}(x^{\mathrm{target}}_t\mid y_t).
-\end{equation}
-Here the data loader supplies pre-shifted input and target chunks: the model consumes the input chunk and predicts the aligned next-token target chunk at every label position. The empirical batch loss $\mathcal L$ is the average of $\mathcal J$ over all batch and label positions.
+with $W_{\mathrm{lm}}\in\mathbb R^{V_{\mathrm{vocab}}\times D}$.  The training
+objective is the mean next-token cross-entropy over all label positions of a
+batch, $\mathcal L=-\frac1{N}\sum_{(n,t)}\log p(x_{n,t+1}\mid x_{n,\le t})$,
+and validation perplexity is $\exp(\mathcal L_{\mathrm{val}})$.  No other loss
+is active in the reported rows.
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\subsection{Complete Architecture Summary}
-\label{sec:architecture-summary}
-
-The full Set Attention language model is the composition:
+\paragraph{Complete computation.}
+The model is the composition
 \begin{equation}
 \label{eq:full-pipeline}
-\mathbf x
-\xrightarrow{\mathrm{Embed}}
-\mathbf X^{(0)}
-\xrightarrow{\mathcal P}
-\mathbf S^{(0)}
-\xrightarrow{\Phi_{\mathrm{set}}}
-\widetilde{\mathbf S}
-\xrightarrow{\mathcal R}
-\mathbf R
-\xrightarrow{+\mathbf X^{(0)}}
-\mathbf Z
-\xrightarrow{\mathrm{LM\ Head}}
-\mathbf Y,
+x\ \xrightarrow{\ \mathrm{Embed}\ }\ h^{(0)}
+\ \xrightarrow{\ \{\mathcal P_g\}\ }\ \{z^{0,g}\}_{g}
+\ \xrightarrow{\ \{\Phi_g\}\ }\ \{z^{K,g}\}_{g}
+\ \xrightarrow{\ \{\mathcal R_g\}\ }\ r
+\ \xrightarrow{\ W_o\ }\ \operatorname{span}
+\ \xrightarrow{\ +h^{(0)}\ }\ f
+\ \xrightarrow{\ W_{\mathrm{lm}}\ }\ \ell ,
 \end{equation}
-where:
-\begin{itemize}
-    \item $\mathcal P=\mathcal P_{w,s,q,\alpha,\tau_{\mathrm{pool}}}$ is the pooling operator on bank sets,
-    \item $\Phi_{\mathrm{set}}$ is the set-processing stack,
-    \item $\mathcal R=\mathcal R_{H_r,\tau_r,\mathcal H,k}$ is the multi-head routing operator.
-\end{itemize}
-
-\paragraph{Architectural parity fact.}
-There is no post-routing token-level MLP in the main proposal. The only feedforward network active in the core architecture is the set-level FFN inside each set-attention block. This fact is important in Section~\ref{sec:theory}, where the theoretical analysis focuses on the set-attention and routing mechanism itself rather than on an added post-routing token nonlinearity.
+where $\mathcal P_g$ is the pooling operator of group $g$ and $\mathcal R_g$
+its router.  Two parity facts matter for the theory.  First, there is no
+contextual token tower: the only path from $x_{<t}$ to $\ell_t$ runs through
+the atoms and the routed span.  Second, there is no post-routing token MLP,
+so the readout is affine in $(h_t^{(0)},\operatorname{span}_t)$.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\subsection{Observable Routing Diagnostics}
+\subsection{Logged Diagnostics}
 \label{sec:routing-diagnostics}
 
-This subsection defines the routing diagnostics used later in Section~\ref{sec:theory} and in the experiments.
+The experiments report the following quantities, all computed per group
+from the routing laws of Section~\ref{sec:routing-operator} and averaged over
+the \emph{active} token--head pairs (nonempty fibers).  Their exact
+relations under the local fiber are given in
+Proposition~\ref{prop:two-candidate-identities}.
 
-\paragraph{Per-head routing entropy.}
-For each token $t$ and routing head $u$, define the Shannon entropy
+\paragraph{Routing entropy and normalized entropy.}
+For head $u$ at position $t$, $H(\pi_t^{u,g})=-\sum_{m\in\mathcal C_t^g}
+\pi_{t,m}^{u,g}\log\pi_{t,m}^{u,g}$ (natural logarithm).  The reported
+\emph{routing entropy} of group $g$ is the mean of $H(\pi_t^{u,g})$ over
+active pairs.  When a per-position normalization is wanted, we divide by
+$\log c_t^g$ for $c_t^g\ge2$.
+
+\paragraph{Top-1 concentration.}
+The reported \emph{top-1} of group $g$ is the mean over active pairs of
+$\max_{m\in\mathcal C_t^g}\pi_{t,m}^{u,g}$.  It measures probability mass on
+the strongest candidate, not agreement between heads.
+
+\paragraph{Effective range.}
+Let $\operatorname{center}(S_m^g)=(a_m^g+e_m^g)/2$.  The \emph{effective
+range} of group $g$ is the routing-probability-weighted mean distance from the
+query position to the selected atom centers,
 \begin{equation}
-\label{eq:per-head-entropy-single}
-H(\mathbb Q_t^{(u)})
-=
--\sum_{m=1}^M \pi_{t,m}^{(u)}\log \pi_{t,m}^{(u)}.
+\label{eq:effective-range}
+\operatorname{range}^g=\frac{\sum_{(t,u)\ \mathrm{active}}\sum_{m\in\mathcal C_t^g}
+\pi_{t,m}^{u,g}\,\bigl|t-\operatorname{center}(S_m^g)\bigr|}
+{\sum_{(t,u)\ \mathrm{active}}\sum_{m\in\mathcal C_t^g}\pi_{t,m}^{u,g}} ,
 \end{equation}
-The mean per-head routing entropy is
-\begin{equation}
-\label{eq:per-head-entropy-mean}
-H_{\mathrm{head}}
-=
-\frac{1}{LH_r}
-\sum_{t=1}^L\sum_{u=1}^{H_r}
-H(\mathbb Q_t^{(u)}).
-\end{equation}
+which is what \texttt{\_update\_effective\_range\_probe} computes.
 
-\paragraph{Aggregated routing entropy.}
-For each token position $t$, define the entropy of the aggregated routing distribution
-\begin{equation}
-\label{eq:aggregated-entropy-single}
-H(\bar{\mathbb Q}_t)
-=
--\sum_{m=1}^M \bar\pi_{t,m}\log \bar\pi_{t,m}.
-\end{equation}
-Its mean over tokens is
-\begin{equation}
-\label{eq:aggregated-entropy}
-H_{\mathrm{agg}}
-=
-\frac{1}{L}\sum_{t=1}^L H(\bar{\mathbb Q}_t).
-\end{equation}
+\paragraph{Head agreement and head diversity.}
+Head agreement at $t$ is $a_t^g=H_g^{-1}\max_{m}\sum_{u\in\mathcal U_g}
+\mathbbm 1[\arg\max_j\pi_{t,j}^{u,g}=m]\in[1/H_g,1]$, the fraction of heads
+sharing the modal candidate.  Head diversity is the mean Jensen--Shannon
+divergence $\operatorname{JS}(\pi_t^{u,g}\,\|\,\bar\pi_t^{g})$ between each
+head law and the within-group average.  Both are auxiliary; the paper's
+figures use entropy, top-1, and effective range.
 
-\paragraph{Normalized aggregated entropy.}
-To align with the sharp structural bounds in Section~\ref{sec:theory}, define the per-token normalized aggregated entropy by
-\begin{equation}
-\label{eq:normalized-agg-entropy-token}
-\overline H_{\mathrm{agg}}(t)
-=
-\frac{H(\bar{\mathbb Q}_t)}{\log C_t},
-\qquad C_t\ge 2,
-\end{equation}
-and the mean normalized aggregated entropy by
-\begin{equation}
-\label{eq:normalized-agg-entropy}
-\overline H_{\mathrm{agg}}
-=
-\frac{1}{|\{t:C_t\ge 2\}|}
-\sum_{t:C_t\ge 2}
-\frac{H(\bar{\mathbb Q}_t)}{\log C_t}.
-\end{equation}
-This normalization places the quantity in $[0,1]$ and matches the candidate-family-based entropy bounds used later.
+\paragraph{Route-removal ablations.}
+The span-ablation hook evaluates the trained model with $r_t^g$ replaced by
+zero for one group (group removal) or with $r_t$ replaced by zero (full span
+ablation), without retraining.  We report the perplexity change
+$\Delta\mathrm{PPL}_{\mathrm{remove}}=\mathrm{PPL}_{\mathrm{removed}}-
+\mathrm{PPL}_{\mathrm{original}}$ and, when a scale-free number is needed, the
+corresponding change in mean negative log-likelihood, $\Delta\mathrm{NLL}=
+\log(1+\Delta\mathrm{PPL}/\mathrm{PPL}_{\mathrm{original}})$.
 
-\paragraph{Router top-1 concentration.}
-The reported router top-1 diagnostic is probability concentration, not modal head agreement. For each token with nonempty candidate set, define
-\begin{equation}
-\label{eq:router-top1-concentration-token}
-\kappa_t=\frac{1}{H_r}\sum_{u=1}^{H_r}\max_{m\in\mathcal C_t}\pi_{t,m}^{(u)}.
-\end{equation}
-The mean router top-1 concentration is the average of $\kappa_t$ over tokens with $C_t>0$. It lies in $[1/C_t,1]$ per token when all candidates survive masking and equals $1$ for deterministic routing.
-
-\paragraph{Head agreement.}
-For each token $t$, define the top-1 agreement score
-\begin{equation}
-\label{eq:head-agreement-token}
-a_t
-=
-\frac{1}{H_r}
-\max_{m\in\mathcal{C}_t}
-\sum_{u=1}^{H_r}
-\mathbbm{1}_{\left[\arg\max_{j\in\mathcal{C}_t} \pi_{t,j}^{(u)}=m\right]}
-\in\left[\frac{1}{H_r},1\right].
-\end{equation}
-This score is modal top-1 agreement across routing heads; it is not a measure of full distributional agreement.
-The mean head agreement is
-\begin{equation}
-\label{eq:head-agreement}
-\mathcal A
-=
-\frac{1}{L}\sum_{t=1}^L a_t.
-\end{equation}
-
-\paragraph{Head diversity via Jensen--Shannon deviation from the mean.}
-For probability laws $p,q\in\Delta(A)$ on a common finite support $A$, define
-\[
-\operatorname{KL}(p\,\|\,q)
-:=
-\sum_{a\in A} p(a)\log\frac{p(a)}{q(a)}.
-\]
-For each token $t$ and head $u$, let
-\[
-m_t^{(u)}=\tfrac12\left(\mathbb Q_t^{(u)}+\bar{\mathbb Q}_t\right).
-\]
-Define the Jensen--Shannon divergence from the aggregated routing distribution by
-\begin{equation}
-\label{eq:js-divergence}
-\operatorname{JS}(\mathbb Q_t^{(u)}\,\|\,\bar{\mathbb Q}_t)
-=
-\frac{1}{2}\operatorname{KL}(\mathbb Q_t^{(u)}\,\|\,m_t^{(u)})
-+
-\frac{1}{2}\operatorname{KL}(\bar{\mathbb Q}_t\,\|\,m_t^{(u)}).
-\end{equation}
-The mean JS-to-mean diversity is
-\begin{equation}
-\label{eq:js-diversity}
-\mathcal D_{\mathrm{JS}}
-=
-\frac{1}{LH_r}
-\sum_{t=1}^L\sum_{u=1}^{H_r}
-\operatorname{JS}(\mathbb Q_t^{(u)}\,\|\,\bar{\mathbb Q}_t).
-\end{equation}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\subsection{Gradient Flow Diagnostics}
-\label{sec:gradient-flow-diagnostics}
-
-This subsection fixes the gradient-flow observables used later in the mechanistic analysis.
-
-\paragraph{Intermediate states for gradient diagnostics.}
-Let:
-\begin{itemize}
-    \item $\mathbf h\in\mathbb R^{L\times D}$ denote token states immediately before pooling,
-    \item $\mathbf z_0\in\mathbb R^{M\times D}$ denote set states immediately after pooling,
-    \item $\mathbf z_K\in\mathbb R^{M\times D}$ denote set states immediately after the set-processing stack.
-\end{itemize}
-These correspond respectively to the tensor stages $\mathbf X^{(0)}$, $\mathbf S^{(0)}$, and $\widetilde{\mathbf S}$ for a fixed batch element, with notation simplified for the gradient analysis.
-
-\paragraph{Pooling gradient-flow ratio.}
-Define
-\begin{equation}
-\label{eq:rho-p}
-\rho_p
-=
-\frac{\|\nabla_{\mathbf z_0}\mathcal L\|_2}{\|\nabla_{\mathbf h}\mathcal L\|_2+\varepsilon_g},
-\qquad
-\varepsilon_g=10^{-8}.
-\end{equation}
-
-\paragraph{Set-processing gradient-flow ratio.}
-Define
-\begin{equation}
-\label{eq:rho-a}
-\rho_a
-=
-\frac{\|\nabla_{\mathbf z_K}\mathcal L\|_2}{\|\nabla_{\mathbf z_0}\mathcal L\|_2+\varepsilon_g}.
-\end{equation}
-
-\paragraph{Combined gradient-flow ratio.}
-Define
-\begin{equation}
-\label{eq:rho-pa}
-\rho_{pa}
-=
-\frac{\|\nabla_{\mathbf z_K}\mathcal L\|_2}{\|\nabla_{\mathbf h}\mathcal L\|_2+\varepsilon_g}.
-\end{equation}
-
-\paragraph{Exact stabilizer-corrected multiplicative relation.}
-These quantities satisfy the exact identity
-\begin{equation}
-\label{eq:rho-composition-corrected}
-\rho_p\rho_a
-=
-\rho_{pa}
-\frac{\|\nabla_{\mathbf z_0}\mathcal L\|_2}{\|\nabla_{\mathbf z_0}\mathcal L\|_2+\varepsilon_g}.
-\end{equation}
-Hence the idealized multiplicative relation $\rho_{pa}=\rho_p\rho_a$ is recovered in the limit $\varepsilon_g\to 0$.
-
-\paragraph{Interpretation.}
-These ratios are used as local diagnostics of gradient transport through the architectural stages:
-\begin{itemize}
-    \item $\rho_p\ll 1$: pooling-related gradient bottleneck,
-    \item $\rho_p\gg 1$: pooling-related gradient amplification,
-    \item $\rho_a\ll 1$: set-stack-related gradient decay,
-    \item $\rho_a\gg 1$: set-stack-related gradient amplification.
-\end{itemize}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% END OF SECTION 4
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% SECTION 5: TIERED THEORETICAL ANALYSIS
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% SECTION 5: TIERED THEORETICAL ANALYSIS
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
-
-
-\section{Current Multiresolution Theory and Proofs}
+\section{Theory for the Executed Multiresolution Model: Statements, Intuition, and Proofs}
 \label{sec:theory}
 
 This appendix is the canonical theory for the current set-dictionary branch.
-It supersedes the older single-resolution
-\texttt{direct}/\texttt{empty\_only} proof sketch for the claims cited from
-Section~\ref{sec:main-theory}.  The shared executed architecture uses exact
-dense set attention, strict-past banks, fine groups $(w,s)=(2,1)$, coarse
-groups $(4,2)$, $D=384$, $d_{\rm ff}=1536$, $K=6$, $H=8$, token MLP disabled,
-trained anchor disabled, hashed-count features, and \texttt{anchor\_span}
-readout.  The registered language-model matrix combines the local candidate
-fiber with candidate-gather scoring; the repaired LCA and reverse-bridge
-diagnostics combine the global candidate fiber with dense router scoring.
-Statements about candidate multiplicity are scoped to the named fiber, while
-the score-memory theorem counts the exact set and dense-router tensors
-separately.
+It proves the four statements of Section~\ref{sec:main-theory}, adds the
+structural results that those statements rest on, and formalizes several
+regularities that the registered matrix exhibits and that the main text uses
+informally.  We have written it to be read on its own: each result is
+preceded by a plain-language statement of what it says and why it matters
+for the experiments, followed by a complete proof.  A reader who only wants
+the logical dependencies can follow the cross-references; a reader who wants
+the intuition can read the prose between the statements.
+
+\paragraph{Scope and tiers.}
+All statements concern the executed architecture of
+Appendix~\ref{sec:model-objects}: exact dense set attention, strict-past
+banks with fine $(w,s)=(2,1)$ and coarse $(4,2)$ groups, $D=384$,
+$d_{\mathrm{ff}}=1536$, $K=6$, $H=8$, token MLP disabled, trained anchor
+disabled, hashed-count features, and \texttt{anchor\_span} readout.  The
+registered language-model matrix combines the local candidate fiber with
+candidate-gather scoring; the repaired LCA and reverse-bridge diagnostics
+combine the global candidate fiber with dense router scoring.  Statements
+about candidate multiplicity are scoped to the named fiber.  We keep the
+three tiers announced in the main text.  \emph{Tier~A} results are exact
+identities or counting statements about the executed computation; they hold
+for every trained or untrained instance.  \emph{Tier~B} results are
+conditional bounds whose premises are quantities one would have to measure.
+\emph{Tier~C} results are empirical propositions about the registered matrix:
+they are stated with the numbers that support them and never as theorems.
+None of the results proves a perplexity ordering, token-attention
+equivalence, subquadratic complexity, or an intrinsic feasible context
+length; Remark~\ref{rem:what-is-proven} collects what is and is not proven.
 
 \subsection{Notation and Dimensions}
 \label{sec:mrp6-notation}
 
-Let $x_0,\ldots,x_{L-1}$ be a token sequence.  A resolution group $g\in\mathcal G$ has window $w_g$, stride $s_g$, routing-head set $\mathcal U_g$, head count $H_g=|\mathcal U_g|$, and stream width $D_g=D_{\rm set}H_g/H$, with $\sum_gH_g=H$.  The implementation enforces divisibility so each head slice has width $D_g/H_g$.  In the active rows $D_{\rm set}=D=384$, so concatenated routed streams already have model width; $W_o$ is kept explicit for code paths with $D_{\rm set}\ne D$.  The router uses a positive temperature floor $\tau_{\min}>0$.
+We use the notation of Appendix~\ref{sec:model-objects}.  A group
+$g\in\mathcal G$ has window $w_g$, stride $s_g$, routing heads $\mathcal U_g$
+with $H_g=|\mathcal U_g|$, stream width $D_g=D_{\mathrm{set}}H_g/H$, and bank
+size $M_g=M_g(L)$ from Equation~\eqref{eq:num-sets}; $\sum_gH_g=H$ and
+$D_{\mathrm{set}}=D$ in every active row.  The thin anchor is $h_t^{(0)}=
+e(x_t)+p_t$.  Atom $m$ of group $g$ covers $S_m^g=\{a_m^g,\ldots,e_m^g\}$
+with $a_m^g=ms_g$ and $e_m^g=a_m^g+w_g-1$; its center is
+$\operatorname{center}(S_m^g)=a_m^g+(w_g-1)/2$.  The local fiber is
+$\mathcal C_t^g=\{m:t-w_g<e_m^g\le t\}$ with $c_t^g=|\mathcal C_t^g|$.  For a
+probability law $\pi$ on a finite set, $H(\pi)=-\sum_m\pi_m\log\pi_m$ is its
+Shannon entropy in nats, and for $P\in[0,1]$ we write $h(P)=-P\log P-(1-P)
+\log(1-P)$ for the binary entropy function.  Throughout, ``interior''
+position means a position far enough from both sequence ends that no
+boundary truncation of the fiber is active; for the active banks this is
+$t\ge2w_g-2$ and $t\le L-1$.
 
-The thin anchor is
-\begin{equation}
-h_t^{(0)}=e(x_t)+p_t.
-\end{equation}
-For group $g$, define
-\begin{equation}
-M_g(L)=\begin{cases}
-0,&L<w_g,\\
-\lfloor(L-w_g)/s_g\rfloor+1,&L\ge w_g,
-\end{cases}
-\qquad
-a_m^g=ms_g,
-\qquad
-e_m^g=a_m^g+w_g-1,
-\end{equation}
-for $m=0,\ldots,M_g-1$.  The group set is $S_m^g=\{a_m^g,\ldots,e_m^g\}$ and the endpoint-window fiber is
-\begin{equation}
-\mathcal C_t^g=\{m:t-w_g<e_m^g\le t\},\qquad c_t^g=|\mathcal C_t^g|.
-\end{equation}
-
-\subsection{Bank Construction}
+\subsection{Bank Arithmetic}
 \label{sec:mrp6-bank}
+
+The first group of results describes the candidate fibers combinatorially.
+They are elementary, but every later statement about routing capacity,
+diagnostics, and memory reduces to them, so we state them with care.  The
+basic picture is this: an atom becomes eligible for position $t$ as soon as
+it is sealed, and it stays eligible only while its endpoint lies within the
+last $w_g$ positions.  Because endpoints advance on a grid of spacing $s_g$,
+a window of length $w_g$ contains either $\lfloor w_g/s_g\rfloor$ or
+$\lceil w_g/s_g\rceil$ of them.  For the active banks both numbers equal
+$2$, which is why ``two candidates per group'' recurs throughout the paper.
 
 \begin{lemma}[Group-local empty and interior fibers]
 \label{prop:empty-strict-past-fibers}
-For group $g$, $\mathcal C_t^g$ is empty exactly when there is no integer $m$ such that
+Fix a group $g$ and a position $t$.  Then $m\in\mathcal C_t^g$ if and only if
 \begin{equation}
-0\le m\le M_g-1,
-\qquad
-\left\lceil\frac{t-2w_g+2}{s_g}\right\rceil\le m\le \left\lfloor\frac{t-w_g+1}{s_g}\right\rfloor.
+\label{eq:fiber-interval}
+\max\!\left(0,\left\lceil\frac{t-2w_g+2}{s_g}\right\rceil\right)
+\ \le\ m\ \le\
+\min\!\left(M_g-1,\left\lfloor\frac{t-w_g+1}{s_g}\right\rfloor\right),
 \end{equation}
-Equivalently, with
-\begin{equation}
-\ell_t^g=\max\!\left(0,\left\lceil\frac{t-2w_g+2}{s_g}\right\rceil\right),\qquad
-\nu_t^g=\min\!\left(M_g-1,\left\lfloor\frac{t-w_g+1}{s_g}\right\rfloor\right),
-\end{equation}
-we have $c_t^g=\max(0,\nu_t^g-\ell_t^g+1)$.  If $s_g\le w_g$ and boundary truncations are inactive, $c_t^g$ is the number of stride-grid endpoints in $(t-w_g,t]$, hence is either $\lfloor w_g/s_g\rfloor$ or $\lceil w_g/s_g\rceil$.  For the active fine and coarse groups the interior count is $2$.
+so that $c_t^g=\max(0,\nu_t^g-\ell_t^g+1)$ with $\ell_t^g$ and $\nu_t^g$ the
+two sides of \eqref{eq:fiber-interval}.  In particular the fiber is empty
+exactly when $t<w_g-1$ (no atom is sealed yet), and at interior positions
+$c_t^g\in\{\lfloor w_g/s_g\rfloor,\lceil w_g/s_g\rceil\}$.  For the active
+fine and coarse banks, $c_t^g=2$ at every interior position.
 \end{lemma}
 
 \begin{proof}
-Substituting $e_m^g=ms_g+w_g-1$ into $t-w_g<e_m^g\le t$ gives
-$t-2w_g+1<ms_g\le t-w_g+1$, which is the displayed integer interval after applying ceiling and floor and intersecting with valid bank indices.  The count of integers in a nonempty closed integer interval is upper endpoint minus lower endpoint plus one.  The endpoint-local statement follows because every candidate endpoint lies in the integer interval $(t-w_g,t]$, and a length-$w_g$ interval intersects an $s_g$-spaced grid in either floor or ceiling many points.  For $(2,1)$ and $(4,2)$ this value is exactly $2$ away from boundaries.  This proof uses the moving recent endpoint grid and does not keep the first endpoint in all later fibers.
+Substituting $e_m^g=ms_g+w_g-1$ into the defining inequalities
+$t-w_g<e_m^g\le t$ gives $t-2w_g+1<ms_g\le t-w_g+1$.  Since $m$ is an
+integer, the strict lower inequality is equivalent to $m\ge\lceil(t-2w_g+2)
+/s_g\rceil$ and the upper one to $m\le\lfloor(t-w_g+1)/s_g\rfloor$; intersecting
+with the valid atom indices $0\le m\le M_g-1$ gives
+\eqref{eq:fiber-interval}.  A closed integer interval $[\ell,\nu]$ has
+$\max(0,\nu-\ell+1)$ elements, which is the count formula.  The fiber is
+empty if and only if the upper bound is negative or below the lower bound;
+for $t<w_g-1$ the first sealed endpoint $e_0^g=w_g-1$ exceeds $t$, so no
+atom qualifies, and for $t\ge w_g-1$ atom $\lfloor(t-w_g+1)/s_g\rfloor$ is
+sealed and lies within the window.  Away from the boundaries the admissible
+endpoints are the points of the arithmetic progression $\{w_g-1+ms_g\}$
+inside the half-open interval $(t-w_g,t]$ of length $w_g$; a half-open
+interval of length $w_g$ contains either $\lfloor w_g/s_g\rfloor$ or
+$\lceil w_g/s_g\rceil$ points of a grid with spacing $s_g$.  For $(2,1)$ both
+values are $2$; for $(4,2)$ both values are $2$.
 \end{proof}
 
 \begin{proposition}[Interior candidate count]
 \label{prop:interior-candidate-count}
-Under the assumptions of Lemma~\ref{prop:empty-strict-past-fibers}, interior token positions have group-local candidate count
+At interior positions the group-local candidate count is
 \begin{equation}
 c_t^g=\left\lfloor\frac{t-w_g+1}{s_g}\right\rfloor-
-\left\lceil\frac{t-2w_g+2}{s_g}\right\rceil+1.
+\left\lceil\frac{t-2w_g+2}{s_g}\right\rceil+1 .
 \end{equation}
-The count is a structural property of the group bank and does not by itself imply a quality ordering.
+The count is a structural property of the bank and by itself implies no
+quality ordering.
 \end{proposition}
 
 \begin{proof}
-This is Lemma~\ref{prop:empty-strict-past-fibers} with the boundary clamps removed.  The final sentence is a scope statement: quality depends on learned atoms, routing, optimization, and data, none of which appears in the counting formula.
+This is Lemma~\ref{prop:empty-strict-past-fibers} with the clamps
+$\max(0,\cdot)$ and $\min(M_g-1,\cdot)$ inactive.  The last sentence is a
+scope statement: the formula contains neither the learned parameters nor
+the data distribution, so it cannot order rows by validation loss.
 \end{proof}
 
-\subsection{Group-Local Pooling, Features, Set Stacks, and Routing}
+The next lemma records \emph{where} the two interior candidates sit relative
+to the query.  It is what turns the effective-range diagnostic into a
+statement about routing mass (Proposition~\ref{prop:two-candidate-identities}).
+
+\begin{lemma}[Center distances of the two interior candidates]
+\label{lem:center-distances}
+At an interior position $t$, order the two candidates of group $g$ as the
+\emph{newer} atom (larger endpoint) and the \emph{older} atom.  Their center
+distances $|t-\operatorname{center}(S_m^g)|$ are:
+\begin{itemize}
+\item fine group $(2,1)$: $d_{\mathrm{new}}=1/2$ and $d_{\mathrm{old}}=3/2$
+  for every $t$;
+\item coarse group $(4,2)$: $d_{\mathrm{new}}=3/2$, $d_{\mathrm{old}}=7/2$ when
+  $t$ is odd, and $d_{\mathrm{new}}=5/2$, $d_{\mathrm{old}}=9/2$ when $t$ is
+  even; averaged over the two parities, $(d_{\mathrm{new}},d_{\mathrm{old}})
+  =(2,4)$.
+\end{itemize}
+\end{lemma}
+
+\begin{proof}
+For $(2,1)$ the endpoints are $e_m^{\mathrm f}=m+1$ and the fiber condition
+$t-2<e\le t$ selects $e\in\{t,t-1\}$; the centers are $e-1/2$, at distances
+$1/2$ and $3/2$.  For $(4,2)$ the endpoints are $e_m^{\mathrm c}=2m+3$, all
+odd, and the fiber condition $t-4<e\le t$ selects the two odd integers in
+$(t-4,t]$: $\{t,t-2\}$ if $t$ is odd and $\{t-1,t-3\}$ if $t$ is even.  The
+centers are $e-3/2$, which gives distances $\{3/2,7/2\}$ and $\{5/2,9/2\}$
+respectively; the parity average is $\{2,4\}$.
+\end{proof}
+
+\subsection{Group-Local Pooling, Set Stacks, and Routing}
 \label{sec:mrp6-group-local}
 
-Each group pools the thin anchors inside its own bank:
-\begin{equation}
-z_m^{0,g}=\mathcal P_g(\{h_j^{(0)}:j\in S_m^g\}).
-\end{equation}
-The active pooling rule is soft-trimmed Boltzmann pooling.  Its pure Boltzmann factor has weights proportional to $\exp(-\delta_{j,m}/\tau_{\rm pool})$; the implementation multiplies that factor by a differentiable trimming gate and renormalizes.  Hashed-count and geometry descriptors are group-local deterministic functions of tokens and positions inside the same bank.  A causal $K$-block set stack $\Phi_g$ produces atoms $z_m^{K,g}$, with the mask $e_j^g\le e_m^g$ for source atom $j$ consumed by atom $m$.
-
-For head $u\in\mathcal U_g$, the router scores only candidates in $\mathcal C_t^g$, applies optional top-$k$ masking, and softmaxes at effective temperature at least $\tau_{\min}$.  If the fiber is empty, the implementation emits the zero route.  Otherwise
-\begin{equation}
-\pi_{t,m}^{u,g}\ge0,
-\qquad
-\sum_{m\in\mathcal C_t^g}\pi_{t,m}^{u,g}=1,
-\qquad
-r_t^{u,g}=\sum_{m\in\mathcal C_t^g}\pi_{t,m}^{u,g}\,\operatorname{slice}_{u,g}(z_m^{K,g}).
-\end{equation}
-The routed group vector is $r_t^g=\operatorname{Concat}_{u\in\mathcal U_g}r_t^{u,g}$.
+For the proofs we need only three properties of the maps defined in
+Appendix~\ref{sec:model-objects}.  (i) Pooling is \emph{atom-local}: the
+pooled atom $z_m^{0,g}$ is a function of the anchors $\{h_j^{(0)}:j\in
+S_m^g\}$ only, because the deviations, the quantile, the gate, and the
+weights of Equations~\eqref{eq:normalized-deviation}--\eqref{eq:pooled-embedding}
+are computed inside the atom; the hashed-count and geometry descriptors are
+likewise deterministic functions of the tokens and positions inside the atom.
+(ii) The set stack is \emph{endpoint-causal}: the mask $\mathbf M^g$ lets atom
+$i$ read atom $j$ only if $e_j^g\le e_i^g$, in every block.  (iii) Routing is
+\emph{group-local and anchor-queried}: head $u\in\mathcal U_g$ scores only
+$\mathcal C_t^g$, its query is a linear function of $h_t^{(0)}$, and an empty
+fiber yields the zero route.  The routed group vector is
+$r_t^g=\operatorname{Concat}_{u\in\mathcal U_g}r_t^{u,g}$ with
+$r_t^{u,g}=\sum_{m\in\mathcal C_t^g}\pi_{t,m}^{u,g}\operatorname{slice}_{u,g}
+(z_m^{K,g})$, a convex combination of head slices of processed atoms.
 
 \subsection{Concatenated \texttt{anchor\_span} Readout}
 \label{sec:mrp6-anchor-span}
 
-The full route and span are
+The route, span, and logits are
 \begin{equation}
-r_t=\operatorname{Concat}_{g\in\mathcal G}r_t^g,
-\qquad
-\operatorname{span}_t=W_o r_t.
+r_t=\operatorname{Concat}_{g\in\mathcal G}r_t^g,\qquad
+\operatorname{span}_t=W_or_t,\qquad
+f_t=h_t^{(0)}+\operatorname{span}_t,\qquad
+\ell_t=W_{\mathrm{lm}}f_t+b_{\mathrm{lm}} .
 \end{equation}
-The active logits are
-\begin{equation}
-f_t=h_t^{(0)}+\operatorname{span}_t,
-\qquad
-\ell_t=W_{\rm lm}f_t.
-\end{equation}
-There is no direct contextual token residual, no token MLP, and no trained anchor in the active branch.  Span ablation sets $r_t:=0$; the remaining readout depends on the current token and position and is not a pure unigram regime.
+There is no contextual token residual, no token MLP, and no trained anchor
+in the active branch.  Span ablation sets $r_t:=0$; what remains is an affine
+function of the current token and position, which is \emph{not} a unigram
+model (the position embedding still enters) but carries no information about
+$x_{<t}$.
 
-\subsection{Tier A Exact Results}
+\subsection{Tier A: Exact Structural Results}
 \label{sec:mrp6-tier-a}
+
+\paragraph{Causality and the contextual path.}
+The first two theorems establish that the model is a legitimate causal
+language model and that everything it knows about the past reaches the
+logits through one vector, the routed span.  The second fact is the basis
+for every ablation in the paper: zeroing a group route removes exactly that
+group's share of the contextual path and nothing else.
 
 \begin{theorem}[Causal closure]
 \label{thm:mrp6-causal-closure}
-For every group $g$, layer $k$, atom $m$, and token $t$, $z_m^{k,g}$ depends only on $x_0,\ldots,x_{e_m^g}$, and $r_t^g$, $r_t$, $\operatorname{span}_t$, and $\ell_t$ depend only on $x_0,\ldots,x_t$.  The model is next-token causal.
+For every group $g$, block index $k\in\{0,\ldots,K\}$, atom $m$, and position
+$t$: the processed atom $z_m^{k,g}$ is a function of $x_0,\ldots,x_{e_m^g}$
+only, and $r_t^g$, $r_t$, $\operatorname{span}_t$, and $\ell_t$ are functions
+of $x_0,\ldots,x_t$ only.  The model is next-token causal.
 \end{theorem}
 
 \begin{proof}
-The pooled atom $z_m^{0,g}$ is computed from anchors in $S_m^g$, whose largest index is $e_m^g$; soft-trimmed pooling weights, hashed counts, and geometry descriptors use no later token.  Induct on set-stack depth.  At layer $k+1$, the causal set mask permits atom $m$ to consume only atoms $j$ with $e_j^g\le e_m^g$.  By the induction hypothesis, those source atoms are functions of prefixes contained in $x_{\le e_m^g}$, and layer normalization, score biases, attention, residual updates, and the set FFN are deterministic functions of those inputs.  Thus $z_m^{k+1,g}$ is endpoint-measurable.  At token $t$, routing uses only atoms with $e_m^g\le t$ plus the current anchor query $h_t^{(0)}$; empty fibers give a deterministic zero vector.  Concatenation, $W_o$, anchor addition, and $W_{\rm lm}$ preserve dependence on $x_{\le t}$.
+We argue by induction on the block index.  For $k=0$, the pooled atom
+$z_m^{0,g}$ depends on the anchors of $S_m^g$, whose largest index is
+$e_m^g$, and on descriptors computed inside the same atom; hence it is a
+function of $x_{\le e_m^g}$.  Suppose the claim holds at block $k$.  In block
+$k+1$, the attention of atom $m$ reads only atoms $j$ with $e_j^g\le e_m^g$
+(endpoint causality), each of which is, by the induction hypothesis, a
+function of $x_{\le e_j^g}\subseteq x_{\le e_m^g}$; the geometry bias,
+content bias, and mask entries that enter row $m$ of the score matrix are
+functions of the same atoms' positions and hashed counts; and layer
+normalization, softmax, the value projection, the residual additions, and
+the feed-forward network are deterministic maps of these inputs.  Therefore
+$z_m^{k+1,g}$ is a function of $x_{\le e_m^g}$.  (Dropout draws are
+independent of the data and can be regarded as part of a fixed random
+state.)  For the readout at position $t$, both fibers admit only atoms with
+$e_m^g\le t$, the router query is a function of $h_t^{(0)}$, and an empty
+fiber gives the zero vector, so $r_t^{u,g}$ is a function of $x_{\le t}$.
+Concatenation, $W_o$, the anchor addition, and $W_{\mathrm{lm}}$ preserve
+this dependence, which proves the claim for $r_t$, $\operatorname{span}_t$,
+and $\ell_t$.
 \end{proof}
 
 \begin{theorem}[Contextual-path factorization]
 \label{thm:contextual-path-factorization}
-If two histories $x,x'$ share current token and position at $t$, then
+Let $x$ and $x'$ be two histories with the same current token and the same
+position at $t$.  Then
 \begin{equation}
-\ell_t(x)-\ell_t(x')=W_{\rm lm}W_o\bigl(r_t(x)-r_t(x')\bigr).
+\label{eq:contextual-path-factorization}
+\ell_t(x)-\ell_t(x')=W_{\mathrm{lm}}W_o\bigl(r_t(x)-r_t(x')\bigr).
 \end{equation}
-Consequently all historical-context dependence factors through the routed span.  Softmax probabilities cannot distinguish span differences mapped by $W_{\rm lm}W_o$ to an all-classes constant logit shift.
+Consequently every dependence of the logits on $x_{<t}$ factors through the
+routed span.  Two histories whose span difference lies in the kernel of
+$W_{\mathrm{lm}}W_o$, or is mapped by it to a constant shift of all logits,
+produce identical next-token distributions.
 \end{theorem}
 
 \begin{proof}
-The readout is $\ell_t(x)=W_{\rm lm}(h_t^{(0)}(x)+W_o r_t(x))$.  Equal current token and equal position imply $h_t^{(0)}(x)=h_t^{(0)}(x')$.  Subtracting cancels the anchor and leaves the displayed identity.  The observability qualification is the standard softmax invariance under adding $c\mathbf 1$ to the logits.
+By Equation~\eqref{eq:readout-appendix}, $\ell_t(x)=W_{\mathrm{lm}}
+(h_t^{(0)}(x)+W_or_t(x))+b_{\mathrm{lm}}$.  Equal current token and equal
+position imply $h_t^{(0)}(x)=h_t^{(0)}(x')$, so the anchor and the bias cancel
+in the difference and \eqref{eq:contextual-path-factorization} follows.  The
+last sentence is the invariance of the softmax under adding $c\mathbf 1$ to
+the logits, together with linearity of $W_{\mathrm{lm}}W_o$.
 \end{proof}
+
+In words: the thin anchor knows only the present, and the span is the whole
+memory.  Full span ablation therefore reduces the model to a
+token-and-position predictor, which is why it costs about four nats of
+validation negative log-likelihood in every row of the matrix
+(Proposition~\ref{prop:matrix-regularities}).
+
+\paragraph{Routing laws inside a group.}
+The next block of results describes what a single routing head can do.  The
+theme is that the candidate fiber, not the learned scores, sets the ceiling:
+entropy is bounded by the logarithm of the fiber size, a singleton fiber
+forces a deterministic route regardless of training, and averaging heads is
+meaningful only inside one group.
 
 \begin{theorem}[Per-group routing entropy and top-$k$]
 \label{thm:per-head-entropy}
-For nonempty $\mathcal C_t^g$ and head $u\in\mathcal U_g$,
+For a nonempty fiber $\mathcal C_t^g$ and a head $u\in\mathcal U_g$,
 \begin{equation}
-0\le H(\pi_t^{u,g})\le \log |\operatorname{supp}(\pi_t^{u,g})|\le \log c_t^g.
+0\le H(\pi_t^{u,g})\le\log|\operatorname{supp}(\pi_t^{u,g})|\le\log c_t^g .
 \end{equation}
-With top-$k$ masking, $|\operatorname{supp}(\pi_t^{u,g})|\le \min\{c_t^g,k\}$.  If $c_t^g=1$, the group-local routing law is the unique Dirac law; finite logits, learned scores, and temperature cannot change it.  For fixed finite support and fixed masked logits, entropy is nondecreasing in the routing temperature, tends to zero as temperature tends to $0^+$ when the maximum is unique, and tends to the uniform-support entropy as temperature tends to infinity.
+With top-$k$ masking, $|\operatorname{supp}(\pi_t^{u,g})|\le\min\{c_t^g,k\}$.
+If $c_t^g=1$ the routing law is the point mass on the unique candidate, and no
+value of the learned scores or of the temperature can change it.  For a fixed
+support and fixed masked scores, the entropy is nondecreasing in the
+temperature; it tends to $0$ as the temperature tends to $0^+$ when the
+maximal score is unique, and to the entropy of the uniform law on the support
+as the temperature tends to $\infty$.
 \end{theorem}
 
 \begin{proof}
-The entropy bound is the finite-support entropy maximum principle, with equality only at the uniform law.  Top-$k$ can leave at most $k$ candidates and cannot add candidates outside $\mathcal C_t^g$.  When $c_t^g=1$, the simplex has one element, so the law is forced.  For the temperature claim, write $p_i(\tau)=\exp(a_i/\tau)/\sum_j\exp(a_j/\tau)$ on a fixed support.  Then $H(p(\tau))=\log Z(\tau)-\tau^{-1}\mathbb E_p[a]$ and differentiation gives $dH/d\tau=\operatorname{Var}_p(a)/\tau^3\ge0$.  The two limits follow from the softmax limits on a finite set.
+The chain of inequalities is the maximum-entropy property of the uniform law
+on a finite set: for a law supported on $n$ points, $H\le\log n$ with
+equality only for the uniform law, and $n\le c_t^g$ because the support is
+contained in the fiber.  Top-$k$ masking keeps at most $k$ candidates and
+cannot add atoms outside the fiber, which gives $\min\{c_t^g,k\}$.  If
+$c_t^g=1$ the simplex $\Delta(\mathcal C_t^g)$ is a single point.  For the
+temperature statement write $p_i(\tau)=\exp(a_i/\tau)/Z(\tau)$ with
+$Z(\tau)=\sum_j\exp(a_j/\tau)$ on a fixed support.  Then
+$H(p(\tau))=\log Z(\tau)-\tau^{-1}\mathbb E_{p(\tau)}[a]$, and a direct
+computation of the derivative gives
+$\frac{d}{d\tau}H(p(\tau))=\operatorname{Var}_{p(\tau)}(a)/\tau^{3}\ge0$.  The
+two limits are the standard limits of the softmax on a finite set.
 \end{proof}
 
 \begin{corollary}[Normalized head entropy]
 \label{cor:normalized-head-entropy}
-If $|\operatorname{supp}(\pi_t^{u,g})|\ge2$, then $H(\pi_t^{u,g})/\log |\operatorname{supp}(\pi_t^{u,g})|\in[0,1]$.
+If $|\operatorname{supp}(\pi_t^{u,g})|\ge2$, then
+$H(\pi_t^{u,g})/\log|\operatorname{supp}(\pi_t^{u,g})|\in[0,1]$.
 \end{corollary}
 \begin{proof}
-Divide the preceding entropy bound by the positive denominator.
+Divide the entropy bound of Theorem~\ref{thm:per-head-entropy} by the
+positive denominator.
 \end{proof}
 
 \begin{theorem}[Group-local aggregated entropy]
 \label{thm:aggregated-vs-head-entropy}
-Within a fixed group $g$, the averaged law $\bar\pi_t^g=H_g^{-1}\sum_{u\in\mathcal U_g}\pi_t^{u,g}$ satisfies
+Within a fixed group $g$ the averaged law $\bar\pi_t^g=H_g^{-1}
+\sum_{u\in\mathcal U_g}\pi_t^{u,g}$ satisfies
 \begin{equation}
-H(\bar\pi_t^g)\ge H_g^{-1}\sum_{u\in\mathcal U_g}H(\pi_t^{u,g}).
+H(\bar\pi_t^g)\ \ge\ H_g^{-1}\sum_{u\in\mathcal U_g}H(\pi_t^{u,g}).
 \end{equation}
-The statement is not defined across groups unless the atoms are first embedded in the tagged disjoint union.
+The statement is not defined across groups unless the atoms are first
+embedded in the tagged disjoint union $\bigsqcup_g(\{g\}\times\mathcal C_t^g)$.
 \end{theorem}
 \begin{proof}
-Entropy is concave on one finite simplex.  The final sentence records the domain condition: different groups have different atom spaces, so untagged averaging is ill-typed.
+All head laws of one group live on the same finite simplex
+$\Delta(\mathcal C_t^g)$, on which entropy is concave; Jensen's inequality
+gives the bound.  Different groups index different atom sets, so an
+untagged average of their laws is not a probability law on any single set,
+which is the domain condition in the last sentence.
 \end{proof}
 
 \begin{remark}[Entropy gap interpretation]
 \label{rem:entropy-gap-interpretation}
-Within a group, the entropy gap measures diversity among heads over the same candidate atom labels.  It is not a cross-resolution diversity measure without explicit tags.
+Inside a group, the gap $H(\bar\pi_t^g)-H_g^{-1}\sum_uH(\pi_t^{u,g})$ measures
+how differently the heads distribute mass over the \emph{same} candidate
+atoms.  It is not a cross-resolution diversity measure.
 \end{remark}
 
 \begin{proposition}[Support and entropy cap under top-$k$]
 \label{prop:topk-support-entropy}
-For each group and head, top-$k$ routing gives $|\operatorname{supp}(\pi_t^{u,g})|\le\min\{c_t^g,k\}$ and $H(\pi_t^{u,g})\le\log\min\{c_t^g,k\}$.
+For each group and head, top-$k$ routing gives
+$|\operatorname{supp}(\pi_t^{u,g})|\le\min\{c_t^g,k\}$ and
+$H(\pi_t^{u,g})\le\log\min\{c_t^g,k\}$.
 \end{proposition}
 \begin{proof}
-Immediate from the candidate mask, the top-$k$ mask, and Theorem~\ref{thm:per-head-entropy}.
+Immediate from the candidate mask, the top-$k$ mask, and
+Theorem~\ref{thm:per-head-entropy}.
 \end{proof}
 
 \begin{theorem}[Group-local degenerate topology]
 \label{thm:degenerate-topology}
-If $c_t^g=1$ for a group at token $t$, every head in $\mathcal U_g$ routes to the unique candidate, has zero entropy, and is independent of learned scores and temperature.  Empty fibers contribute the zero group route, not an empty-only residual branch.
+If $c_t^g=1$ for a group at position $t$, every head in $\mathcal U_g$ routes
+to the unique candidate with zero entropy, independently of the learned
+scores and of the temperature.  Empty fibers contribute the zero group route;
+they do not switch the readout to a different residual policy.
 \end{theorem}
 \begin{proof}
-The probability simplex over one candidate contains one point.  Empty-fiber behavior is the implementation convention described in Section~\ref{sec:mrp6-group-local}.
+A probability simplex over one element is a single point, which proves the
+first claim.  The second claim restates the empty-fiber convention of
+Appendix~\ref{sec:model-objects}: the implementation emits $r_t^{u,g}=0$ and
+leaves the \texttt{anchor\_span} readout unchanged.
 \end{proof}
 
 \begin{corollary}[Stride equals window]
 \label{cor:stride-equals-window}
-If $s_g=w_g$, then every interior token has $c_t^g=1$, so Theorem~\ref{thm:degenerate-topology} applies group-locally.
+If $s_g=w_g$, every interior position has $c_t^g=1$, so
+Theorem~\ref{thm:degenerate-topology} applies group-locally.
 \end{corollary}
 \begin{proof}
-Interior endpoint intervals $(t-w_g,t]$ have length $w_g$ and the endpoint grid spacing is exactly $w_g$, so exactly one endpoint lies in the interval.
+By Lemma~\ref{prop:empty-strict-past-fibers} the interior count is
+$\lfloor w_g/s_g\rfloor=\lceil w_g/s_g\rceil=1$.
 \end{proof}
+
+\paragraph{Two-candidate identities.}
+Under the local fiber every interior routing law of the active banks is a
+law on \emph{two} atoms (Lemma~\ref{prop:empty-strict-past-fibers}), hence a
+Bernoulli law determined by one number: the mass $P$ placed on the newer
+atom.  The three diagnostics that Figure~\ref{fig:sd-group-routing-diagnostics}
+reports are therefore not independent measurements but three functions of
+$P$.  The following proposition makes this explicit and derives the
+relations that the logged averages must satisfy; the registered matrix
+satisfies them in every cell, which is a consistency check on the logging
+code, and inverting the range relation yields the newest-atom mass
+reported in Proposition~\ref{prop:matrix-regularities}.
+
+\begin{proposition}[Two-candidate routing identities]
+\label{prop:two-candidate-identities}
+Let $t$ be an interior position under the local fiber, let $u\in\mathcal U_g$,
+and let $P=P_{t,u}^g\in[0,1]$ be the routing mass on the newer of the two
+candidates, with center distances $(d_{\mathrm{new}},d_{\mathrm{old}})$ from
+Lemma~\ref{lem:center-distances}.  Then
+\begin{equation}
+\label{eq:two-candidate-pointwise}
+\begin{aligned}
+H(\pi_t^{u,g})&=h(P),\qquad
+\max_m\pi_{t,m}^{u,g}=\max\{P,1-P\},\\
+\sum_m\pi_{t,m}^{u,g}\,|t-\operatorname{center}(S_m^g)|
+&=d_{\mathrm{old}}-(d_{\mathrm{old}}-d_{\mathrm{new}})P .
+\end{aligned}
+\end{equation}
+Let $\bar P$ denote the mean of $P_{t,u}^g$ over the active interior
+token--head pairs of one group, and assume the two parities of $t$ occur
+equally often when $g$ is the coarse group.  Then the logged effective range,
+top-1, and entropy of Appendix~\ref{sec:routing-diagnostics} satisfy
+\begin{equation}
+\label{eq:two-candidate-aggregate}
+\operatorname{range}^g=d_{\mathrm{old}}-(d_{\mathrm{old}}-d_{\mathrm{new}})\bar P,
+\qquad
+\operatorname{top1}^g\ \ge\ \max\{\bar P,1-\bar P\},
+\qquad
+\operatorname{entropy}^g\ \le\ h(\bar P),
+\end{equation}
+with $(d_{\mathrm{new}},d_{\mathrm{old}})=(1/2,3/2)$ for the fine group and
+$(2,4)$ for the coarse group.  In particular $\bar P$ is recoverable from the
+logged range, $\bar P=(d_{\mathrm{old}}-\operatorname{range}^g)/
+(d_{\mathrm{old}}-d_{\mathrm{new}})$, and the logged top-1 and entropy must
+lie on the correct sides of the values that $\bar P$ predicts.
+\end{proposition}
+
+\begin{proof}
+With two candidates the law is $(P,1-P)$, so its entropy is $h(P)$ and its
+maximum is $\max\{P,1-P\}$; the weighted distance is $Pd_{\mathrm{new}}+
+(1-P)d_{\mathrm{old}}$, which rearranges to the third identity.  For the
+aggregates, the effective range of Equation~\eqref{eq:effective-range} is a
+probability-weighted mean over active pairs whose per-pair value is affine in
+$P_{t,u}^g$; averaging an affine function gives the same affine function of
+the average, and under equal parity counts the coarse distances average to
+$(2,4)$.  The function $P\mapsto\max\{P,1-P\}$ is convex, so its mean is at
+least its value at the mean (Jensen); the binary entropy $h$ is concave, so
+its mean is at most $h(\bar P)$.  Inverting the affine range relation gives
+the formula for $\bar P$.
+\end{proof}
+
+\paragraph{Routing capacity across groups.}
+The direct-sum theorem is the formal version of ``separate banks, separate
+routers'': the admissible routing laws of a mixed row form a product of
+group-local simplices, and the rank of the routing matrix over the tagged
+union of atoms is the sum of the group ranks.  Its corollary gives the
+capacity ceilings 2/4/4/4/2 for b0/b25/b50/b75/b100 that the main text
+invokes when it explains why the all-coarse endpoint behaves like a different
+model rather than like ``b75 with two more coarse heads.''
 
 \begin{theorem}[Direct-sum routing capacity]
 \label{thm:direct-sum-routing-capacity}
-For each group, let $\Pi_t^g$ have rows indexed by $u\in\mathcal U_g$ and columns by $\mathcal C_t^g$.  Define $\widehat\Pi_t$ over $\Omega_t=\bigsqcup_g(\{g\}\times\mathcal C_t^g)$ by placing each row only in its group block.  Then
+For each group let $\Pi_t^g\in\mathbb R^{H_g\times c_t^g}$ have rows indexed
+by $u\in\mathcal U_g$ and columns by $\mathcal C_t^g$, with entries
+$\pi_{t,m}^{u,g}$.  Define $\widehat\Pi_t$ over $\Omega_t=\bigsqcup_g(\{g\}
+\times\mathcal C_t^g)$ by placing each row in its own group block and zeros
+elsewhere.  Then
 \begin{equation}
-\operatorname{rank}(\widehat\Pi_t)=\sum_g\operatorname{rank}(\Pi_t^g)\le\sum_g\min\{H_g,c_t^g\}.
+\operatorname{rank}(\widehat\Pi_t)=\sum_g\operatorname{rank}(\Pi_t^g)
+\ \le\ \sum_g\min\{H_g,c_t^g\}.
 \end{equation}
-The admissible assignment space has relative-interior dimension $\sum_g H_g(c_t^g-1)$ over nonempty nonsingleton fibers.
+The admissible assignment space $\prod_g\prod_{u\in\mathcal U_g}\Delta(\mathcal
+C_t^g)$ has relative-interior dimension $\sum_gH_g(c_t^g-1)$ over the groups
+with nonempty, nonsingleton fibers.
 \end{theorem}
+
 \begin{proof}
-After permuting rows and columns by group, $\widehat\Pi_t$ is block diagonal with diagonal blocks $\Pi_t^g$.  Rank is additive across block diagonal matrices, and each block rank is bounded by its number of rows and columns.  The dimension formula is the sum of the dimensions of the product of group-head simplices.
+After permuting rows and columns by group, $\widehat\Pi_t$ is block diagonal
+with diagonal blocks $\Pi_t^g$; the rank of a block-diagonal matrix is the
+sum of the block ranks, and each block rank is at most its number of rows
+and its number of columns.  The dimension statement follows because the
+admissible space is a product of simplices, and $\Delta(\mathcal C_t^g)$ has
+relative-interior dimension $c_t^g-1$.
 \end{proof}
 
 \begin{corollary}[Topology-limited routing capacity]
 \label{cor:topology-limited-routing-capacity}
-For interior tokens under the registered local candidate fiber, the ceilings
-are $2$ for b0, $4$ for b25, $4$ for b50, $4$ for b75, and $2$ for b100.
-This distinguishes mixed rows from uniform endpoints but cannot select among
-b25, b50, and b75.  These ceilings do not apply to the global candidate fiber.
+For interior positions under the registered local candidate fiber, the rank
+ceilings $\sum_g\min\{H_g,2\}$ are $2$ for b0, $4$ for b25, $4$ for b50, $4$
+for b75, and $2$ for b100.  The ceiling distinguishes mixed rows from the
+uniform endpoints but cannot select among b25, b50, and b75.  It does not
+apply to the global candidate fiber, where $c_t^g$ grows with $t$.
 \end{corollary}
 \begin{proof}
-Interior fine and coarse fibers both have count $2$.  Substitute the blur head splits into $\sum_g\min\{H_g,2\}$.
+Both interior fibers have two candidates
+(Lemma~\ref{prop:empty-strict-past-fibers}); substitute the head splits
+$(8,0),(6,2),(4,4),(2,6),(0,8)$ into $\sum_g\min\{H_g,2\}$.
 \end{proof}
+
+The ceiling halves when the last fine head is removed.  Empirically the
+b75$\to$b100 step is also the largest quality loss and the largest memory
+saving in every island (Proposition~\ref{prop:matrix-regularities}); the
+corollary shows that this step is structurally different from the interior
+steps, because it deletes a bank rather than reallocating heads between two
+existing banks.
+
+\paragraph{Score memory.}
+The last Tier~A block counts the quadratic tensors that the exact backend
+materializes.  Theorem~\ref{thm:exact-dense-score-memory} counts the two
+named score tensors; Proposition~\ref{prop:refined-memory-law} adds the
+tensors that the implementation stores alongside them and shows that the
+resulting quadratic coefficient is what the measured peak memory follows.
+The reader should keep in mind that these are counts of named tensors: peak
+VRAM also contains linear terms (activations, pooled states, parameters and
+optimizer state) that the fits below estimate but the theorems do not
+predict.
 
 \begin{theorem}[Exact-dense pairwise-score laws]
 \label{thm:exact-dense-score-memory}
-The materialized set-to-set score count across batch and set-attention layers is
+Across the batch and the $K$ set-attention blocks, the exact set backend
+materializes
 \begin{equation}
-A_{\rm set}(L,B)=BK\sum_gH_gM_g(L)^2.
+A_{\mathrm{set}}(L,B)=BK\sum_gH_gM_g(L)^2
 \end{equation}
-When the router uses dense scoring over the global candidate fiber, its
-materialized token-to-atom score count is
+set-to-set score elements before masking.  When the router uses dense
+scoring over the global candidate fiber it materializes, in addition,
 \begin{equation}
-A_{\rm route}^{\rm dense}(L,B)=BL\sum_gH_gM_g(L).
+A_{\mathrm{route}}^{\mathrm{dense}}(L,B)=BL\sum_gH_gM_g(L)
 \end{equation}
-For fine $(2,1)$ and coarse $(4,2)$, $M_f=L-1$, $M_c=\lfloor(L-4)/2\rfloor+1$, and for even $L$, $M_c=L/2-1$.  With coarse-head fraction $p$,
+token-to-atom score elements before causal masking.  For fine $(2,1)$ and
+coarse $(4,2)$ one has $M_{\mathrm f}=L-1$ and $M_{\mathrm c}=
+\lfloor(L-4)/2\rfloor+1$, equal to $L/2-1$ for even $L$.  With coarse-head
+fraction $p=H_{\mathrm c}/H$,
 \begin{equation}
-\frac{A_{\rm set}}{BKHL^2}=1-\frac{3p}{4}+O(L^{-1}),
-\qquad
-\frac{A_{\rm route}^{\rm dense}}{BHL^2}=1-\frac{p}{2}+O(L^{-1}).
+\label{eq:blur-coefficients}
+\frac{A_{\mathrm{set}}}{BKHL^2}=1-\frac{3p}{4}+O(L^{-1}),\qquad
+\frac{A_{\mathrm{route}}^{\mathrm{dense}}}{BHL^2}=1-\frac p2+O(L^{-1}).
 \end{equation}
 Replacing one fine head by one coarse head strictly decreases both counts for
-registered $L\ge4$ while preserving $\Theta(L^2)$ scaling.  These cardinalities
-name two score tensors and are not formulas for total peak VRAM.
+every $L\ge4$ while preserving $\Theta(L^2)$ scaling.  These cardinalities
+name two score tensors; they are not formulas for total peak VRAM.
 \end{theorem}
+
 \begin{proof}
-The exact set backend forms a full
-$B\times H_g\times M_g\times M_g$ score tensor in every group and every layer
-before applying masks.  Summing over groups and $K$ layers gives
-$A_{\rm set}$.  Dense router scoring forms one
-$B\times H_g\times L\times M_g$ tensor per group, giving
-$A_{\rm route}^{\rm dense}$.  The formulas for $M_f$ and $M_c$ follow from the
-bank definition.  Since $M_f=L-1$ and $M_c\le L/2-1<M_f$ for $L\ge4$,
-replacing one fine head changes the set count by
-$BK(M_c^2-M_f^2)<0$ and the dense-router count by
-$BL(M_c-M_f)<0$.  Substituting $M_f=L+O(1)$ and
-$M_c=L/2+O(1)$ gives the two displayed coefficients.
+The exact backend forms, in every block and for every head of group $g$, a
+$B\times M_g\times M_g$ score tensor before applying any mask
+(Appendix~\ref{sec:set-processing}); summing $BM_g^2$ over the $H_g$ heads,
+the groups, and the $K$ blocks gives $A_{\mathrm{set}}$.  Dense router scoring
+forms one $B\times H_g\times L\times M_g$ tensor per group, which sums to
+$A_{\mathrm{route}}^{\mathrm{dense}}$.  The bank sizes follow from
+Equation~\eqref{eq:num-sets}.  For the coefficients, write $H_{\mathrm f}=
+(1-p)H$ and $H_{\mathrm c}=pH$ and substitute $M_{\mathrm f}=L-1$ and
+$M_{\mathrm c}=L/2+O(1)$:
+\[
+\frac{A_{\mathrm{set}}}{BKHL^2}
+=(1-p)\frac{(L-1)^2}{L^2}+p\frac{(L/2+O(1))^2}{L^2}
+=(1-p)+\frac p4+O(L^{-1})=1-\frac{3p}4+O(L^{-1}),
+\]
+and similarly $A_{\mathrm{route}}^{\mathrm{dense}}/(BHL^2)=(1-p)(L-1)/L+
+p(L/2+O(1))/L=1-p/2+O(L^{-1})$.  Monotonicity: since $M_{\mathrm c}\le L/2-1<
+L-1=M_{\mathrm f}$ for $L\ge4$, moving one head from fine to coarse changes
+the set count by $BK(M_{\mathrm c}^2-M_{\mathrm f}^2)<0$ and the dense-router
+count by $BL(M_{\mathrm c}-M_{\mathrm f})<0$; both counts remain sums of
+terms proportional to $L^2$ with positive coefficients, hence $\Theta(L^2)$.
 \end{proof}
 
-\subsection{Tier B Conditional Results}
+\begin{corollary}[Dense-router bandwidth invariance]
+\label{cor:dense-router-bandwidth-invariance}
+$A_{\mathrm{route}}^{\mathrm{dense}}$ does not depend on the routing
+bandwidth $k$.  Consequently top-$k$ masking applied after dense scoring
+cannot reduce the router's score memory; it can only change which of the
+already materialized scores receive mass.
+\end{corollary}
+\begin{proof}
+The count in Theorem~\ref{thm:exact-dense-score-memory} is taken before
+masking and contains no $k$.  Top-$k$ is applied to the materialized tensor.
+\end{proof}
+
+This is the formal counterpart of the flat memory column of
+Table~\ref{tab:lca-topk-bandwidth}: in dense mode the LCA rows use between
+$2347$ and $2408$~MiB for every $k$ from $16$ to full routing.  Memory can be
+saved by sparsity only if the scoring itself is sparse, as in the local
+candidate-gather path.
+
+\begin{proposition}[Refined exact-dense peak-memory law]
+\label{prop:refined-memory-law}
+Let $n_t$ be the number of $[B,H_g,M_g,M_g]$-shaped tensors that the
+executed backend keeps alive per block and group for the backward pass (the
+softmax output, the dropout output, and the dropout mask when attention
+dropout is active), and let $n_s$ be the number of head- and
+batch-independent $[M_g,M_g]$ tensors shared by the blocks of a group (the
+geometry bias and the signature mask).  The content bias contributes one
+batch-independent $[H_g,M_g,M_g]$ tensor per group.  Then the quadratic part
+of the set rows' peak memory, normalized by the corresponding part of the
+matched token row (which keeps $n_t$ tensors of shape $[B,H,L,L]$ per
+block), is
+\begin{equation}
+\label{eq:refined-memory-law}
+\frac{b_{\mathrm{row}}}{b_{\mathrm{token}}}
+=\frac{\sum_g\bigl(H_g(1+\kappa)+n_s\kappa\bigr)M_g^2}{H\,M_{\mathrm f}^2}+O(L^{-1}),
+\qquad \kappa=\frac1{Kn_tB},
+\end{equation}
+and therefore equals $1-3p/4$ up to the correction $\kappa\bigl[(1-3p/4)+
+n_s\sum_gM_g^2/(HM_{\mathrm f}^2)\bigr]$, which is of order $1/(KB)$.  Two
+consequences follow.  First, the correction is largest for the mixed rows,
+where both banks exist, and smallest for b100, whose only bank is the small
+one.  Second, along the blur path the step that creates the coarse bank
+(b0$\to$b25) saves $\kappa n_sM_{\mathrm c}^2$ less than an interior
+reallocation step, and the step that removes the fine bank (b75$\to$b100)
+saves $\kappa n_sM_{\mathrm f}^2$ more, so the blur steps are not equal even
+though each moves the same number of heads.
+\end{proposition}
+
+\begin{proof}
+Per block and group the per-head tensors contribute $n_tBH_gM_g^2$ elements,
+so over $K$ blocks the head-proportional quadratic count is
+$Kn_tB\sum_gH_gM_g^2$.  The shared tensors contribute $n_sM_g^2$ and the
+content bias $H_gM_g^2$ per group, once each.  The token row contributes
+$Kn_tBHL^2$ plus a mask of size $L^2$, which is $O(1/(Kn_tBH))$ relative and
+absorbed in the $O(L^{-1})$ notation together with the $L-1$ versus $L$
+differences.  Dividing the set count by the token count gives
+\eqref{eq:refined-memory-law}.  For the two consequences, evaluate
+\eqref{eq:refined-memory-law} at the five allocations and take successive
+differences: moving two heads from fine to coarse changes the numerator by
+$2(1+\kappa)(M_{\mathrm c}^2-M_{\mathrm f}^2)$ at every step, while the first
+step additionally adds $n_s\kappa M_{\mathrm c}^2$ (the coarse bank appears)
+and the last step additionally removes $n_s\kappa M_{\mathrm f}^2$ (the fine
+bank disappears).
+\end{proof}
+
+We emphasize what the proposition does and does not claim.  It is an exact
+count of named tensors under the executed backend, so it is Tier~A; whether
+measured peak VRAM follows it is an empirical question, answered
+affirmatively for the quadratic coefficient in
+Proposition~\ref{prop:matrix-regularities} and
+Table~\ref{tab:vram-quadratic-law}.  The linear per-bank terms (pooled
+states, hashed-count features, router keys) are not counted here; they are
+why the measured endpoint asymmetry has a ratio between the quadratic-only
+prediction $M_{\mathrm f}^2/M_{\mathrm c}^2\approx4$ and the linear-only
+prediction $M_{\mathrm f}/M_{\mathrm c}\approx2$.
+
+\subsection{Tier B: Conditional Results}
 \label{sec:mrp6-tier-b}
+
+The conditional results answer a different kind of question: if the
+processed atoms and routing laws of the implemented model are close to those
+of some reference computation, how far apart are the two models' spans and
+losses?  Their value is not in the constants, which nobody measures, but in
+what they identify as the relevant error sources --- atom error, transport
+error, and readout sensitivity --- and in what they rule out: none of them
+mentions the data distribution, so none can promise a perplexity.
 
 \begin{theorem}[Routed approximation and span coupling]
 \label{thm:mechanistic-decomposition}
-For group $g$ and head $u$, suppose implemented candidates are coupled to reference atoms $a_i^{u,g}$ by $\kappa_t^g$, with
+Fix a group $g$ and head $u$.  Suppose there is a family of reference atoms
+$a_i^{u,g}$, a coupling map $\kappa_t^g$ from implemented candidates to
+reference indices, and a reference routing law $\rho_t^{u,g}$ such that
 \begin{equation}
 \|\operatorname{slice}_{u,g}(z_m^{K,g})-a_{\kappa_t^g(m)}^{u,g}\|\le\epsilon_g,
-\quad
+\qquad
 \|a_i^{u,g}\|\le B_g,
-\quad
-\operatorname{TV}(\kappa_{t\#}^g\pi_t^{u,g},\rho_t^{u,g})\le\xi_g.
+\qquad
+\operatorname{TV}\bigl(\kappa_{t\#}^g\pi_t^{u,g},\rho_t^{u,g}\bigr)\le\xi_g,
 \end{equation}
-Then
+where $\kappa_{t\#}^g\pi_t^{u,g}$ is the push-forward of the implemented law
+and $\operatorname{TV}$ is total-variation distance.  Let $r_{*,t}^{u,g}=
+\sum_i\rho_{t,i}^{u,g}a_i^{u,g}$ be the reference route.  Then
 \begin{equation}
-\|r_t^{u,g}-r_{*,t}^{u,g}\|\le\epsilon_g+2B_g\xi_g
+\|r_t^{u,g}-r_{*,t}^{u,g}\|\le\epsilon_g+2B_g\xi_g,
+\qquad
+\|\Delta\operatorname{span}_t\|\le\|W_o\|_{\mathrm{op}}
+\Bigl[\sum_gH_g(\epsilon_g+2B_g\xi_g)^2\Bigr]^{1/2},
 \end{equation}
-and
-\begin{equation}
-\|\Delta\operatorname{span}_t\|
-\le
-\|W_o\|_{\rm op}\left[\sum_gH_g(\epsilon_g+2B_g\xi_g)^2\right]^{1/2}.
-\end{equation}
+where $\Delta\operatorname{span}_t$ is the difference between the implemented
+span and the span built from all reference routes.
 \end{theorem}
+
 \begin{proof}
-Let $\mu=\kappa_{t\#}^g\pi_t^{u,g}$.  Insert and subtract the coupled implemented route:
-\begin{equation}
-r_t^{u,g}-r_{*,t}^{u,g}=\sum_i\mu_i(z_i-a_i)+\sum_i(\mu_i-\rho_i)a_i.
-\end{equation}
-The first term has norm at most $\epsilon_g$ and the second at most $B_g\|\mu-\rho\|_1=2B_g\operatorname{TV}(\mu,\rho)$.  Concatenating heads gives squared norm bounded by $\sum_gH_g(\epsilon_g+2B_g\xi_g)^2$, and applying $W_o$ gives the span bound.
+Write $\mu=\kappa_{t\#}^g\pi_t^{u,g}$ and index the coupled implemented
+slices by reference index, $z_i$.  Adding and subtracting the coupled
+reference route,
+\[
+r_t^{u,g}-r_{*,t}^{u,g}=\sum_i\mu_i(z_i-a_i)+\sum_i(\mu_i-\rho_i)a_i .
+\]
+The first sum is a convex combination of vectors of norm at most
+$\epsilon_g$, so its norm is at most $\epsilon_g$.  The second sum has norm at
+most $\sum_i|\mu_i-\rho_i|\,\|a_i\|\le B_g\|\mu-\rho\|_1=2B_g\operatorname{TV}
+(\mu,\rho)\le2B_g\xi_g$.  Concatenating the $H_g$ head differences of each
+group and then the groups gives a vector whose squared norm is at most
+$\sum_gH_g(\epsilon_g+2B_g\xi_g)^2$, and applying $W_o$ multiplies the norm by
+at most $\|W_o\|_{\mathrm{op}}$.
 \end{proof}
 
 \begin{remark}[Mechanistic bound meaning]
 \label{rem:mechanistic-bound-meaning}
-The bound is an error-propagation result conditional on a chosen reference family, coupling, atom error, transport error, and norm bounds.  It is not a decomposition of perplexity into independent causes.
+The bound propagates an assumed atom error and an assumed transport error to
+the span.  It is not a decomposition of perplexity into independent causes,
+and it says nothing unless a reference family and a coupling are specified.
 \end{remark}
 
 \begin{corollary}[Conditional loss stability]
 \label{cor:loss-sensitivity-pooling}
-Let $Q_\theta(h,\sigma)$ denote the single-token cross-entropy loss obtained
-from logits $W_{\rm lm}(h+\sigma)$.  If this readout loss is locally Lipschitz
-in span with constant $L_{\rm model}$ on a ball containing the implemented and
-reference spans, then
+Let $Q_\theta(h,\sigma)$ be the single-position cross-entropy obtained from
+logits $W_{\mathrm{lm}}(h+\sigma)+b_{\mathrm{lm}}$.  If this loss is locally
+Lipschitz in $\sigma$ with constant $L_{\mathrm{model}}$ on a ball containing
+both the implemented and the reference span, then
 \begin{equation}
-|Q_\theta(h_t^{(0)},\operatorname{span}_t)-Q_\theta(h_t^{(0)},\operatorname{span}_{*,t})|
-\le L_{\rm model}\|\Delta\operatorname{span}_t\|.
+\bigl|Q_\theta(h_t^{(0)},\operatorname{span}_t)-Q_\theta(h_t^{(0)},\operatorname{span}_{*,t})\bigr|
+\le L_{\mathrm{model}}\|\Delta\operatorname{span}_t\| .
 \end{equation}
-Any comparison to a different reference loss additionally requires the reference-family Lipschitz and calibration residual assumptions.
+Comparing with a different reference \emph{loss} requires, in addition, the
+reference family's own Lipschitz constant and its calibration residual.
 \end{corollary}
 \begin{proof}
-This is the definition of local Lipschitz continuity applied to the two spans.  A second loss family is controlled only after adding the usual triangle-inequality terms for its own perturbation and the calibration residual at the reference span.
+The first inequality is the definition of local Lipschitz continuity applied
+to the two spans.  The second sentence is the triangle inequality with the
+two extra terms named.
 \end{proof}
 
 \begin{theorem}[Pooling collision and recovery boundary]
 \label{thm:pooling-collision-recovery}
-If two histories with the same current token and position induce identical multigroup processed atoms, descriptors, fibers, and router-query inputs through time $t$, then every deterministic downstream stack/router/readout gives the same span and logits.  Moreover, a continuous pre-stack map from an open subset of $\mathbb R^{LD}$ into $\prod_g\mathbb R^{M_gD_g}$ has no global continuous left inverse on an open set whenever $\sum_gM_gD_g<LD$.
+If two histories with the same current token and position produce identical
+processed atoms, descriptors, fibers, and router-query inputs through
+position $t$, then every deterministic downstream stack, router, and readout
+produces the same span and the same logits.  Moreover, a continuous
+pre-stack map from an open subset of $\mathbb R^{LD}$ into
+$\prod_g\mathbb R^{M_gD_g}$ admits no continuous left inverse on an open set
+whenever $\sum_gM_gD_g<LD$.
 \end{theorem}
 \begin{proof}
-The first claim is determinism: equal inputs to the downstream maps give equal outputs, and equal current token and position give equal anchors.  For the second claim, a continuous left inverse would make the pre-stack map a continuous injection from an open subset of $\mathbb R^{LD}$ into a lower-dimensional Euclidean space, contradicting invariance of domain and the standard dimension obstruction.
+The first claim is determinism: equal inputs to deterministic maps give
+equal outputs, and equal current token and position give equal anchors.  For
+the second claim, a continuous left inverse $\psi$ on an open set $U$ would
+make the pre-stack map $\phi$ injective on $U$, so $\phi|_U$ would be a
+continuous injection from an open subset of $\mathbb R^{LD}$ into
+$\mathbb R^{\sum_gM_gD_g}$ with $\sum_gM_gD_g<LD$.  By invariance of domain,
+a continuous injection from an open subset of $\mathbb R^n$ into
+$\mathbb R^n$ is open, and composing with the inclusion of $\mathbb R^{n'}$
+into $\mathbb R^n$ for $n'<n$ would produce an open subset of $\mathbb R^n$
+contained in a proper linear subspace, which is impossible.
 \end{proof}
+
+The theorem is the formal reason why ``more candidates'' or ``a better
+router'' cannot by themselves undo what pooling has merged: once two
+histories collapse to the same atoms, everything downstream is blind to the
+difference.  In the active rows $\sum_gM_gD_g$ is comparable to $LD$, so the
+dimension obstruction is not binding; the theorem matters for coarser banks.
 
 \begin{theorem}[Discrete interior allocation]
 \label{thm:conditional-interior-allocation}
-Let $A(n)=(H-n)M_f^2+nM_c^2$ and $E(n)$ be an abstract error for $n$ coarse heads.  If $M_c<M_f$, then $A(n+1)-A(n)<0$.  If $G(n)=E(n-1)-E(n)$ is nonincreasing, $G(1)>0$, and $G(H)<0$, then $E$ has a minimizer in $\{1,\ldots,H-1\}$.
+Let $n\in\{0,\ldots,H\}$ be the number of coarse heads, let $A(n)=(H-n)
+M_{\mathrm f}^2+nM_{\mathrm c}^2$ be the head-weighted score count, and let
+$E(n)$ be an abstract error for $n$ coarse heads under a fixed control tuple.
+If $M_{\mathrm c}<M_{\mathrm f}$, then $A(n+1)-A(n)<0$ for every $n$.  If the
+marginal gains $G(n)=E(n-1)-E(n)$ are nonincreasing in $n$ with $G(1)>0$ and
+$G(H)<0$, then $E$ attains its minimum at some $n^*\in\{1,\ldots,H-1\}$.  A
+mixed allocation is Pareto-better than all-fine exactly when it has no
+larger error and strictly smaller score count.
 \end{theorem}
 \begin{proof}
-The memory difference is $M_c^2-M_f^2<0$.  Since $G(1)>0$, $E(1)<E(0)$, so $0$ is not a minimizer.  Since $G(H)<0$, $E(H)>E(H-1)$, so $H$ is not a minimizer.  A finite set has a minimizer, and neither endpoint can be one.
+The memory difference is $A(n+1)-A(n)=M_{\mathrm c}^2-M_{\mathrm f}^2<0$.
+Since $G(1)>0$, $E(1)<E(0)$, so $n=0$ is not a minimizer; since $G(H)<0$,
+$E(H)>E(H-1)$, so $n=H$ is not a minimizer.  A function on a finite set
+attains its minimum, and neither endpoint attains it, so a minimizer lies in
+$\{1,\ldots,H-1\}$.  Nonincreasing marginal gains mean that $E$ is discretely
+convex, in which case the minimizer is the last $n$ with $G(n)>0$; the
+condition is sufficient, not necessary, for an interior minimum.  The Pareto
+statement is the definition of Pareto dominance applied to the two axes.
 \end{proof}
 
-\subsection{Tier C Empirical Propositions and Conjectures}
+The theorem is deliberately abstract, but its premises are checkable on the
+registered matrix: with $E(n)$ the five-seed mean perplexity at $n\in\{0,2,4,
+6,8\}$, one can compute the marginal gains and test monotonicity island by
+island.  Proposition~\ref{prop:matrix-regularities} reports the outcome.
+
+\subsection{Tier C: Empirical Propositions}
 \label{sec:mrp6-tier-c}
+
+Tier~C collects statements about probability laws and about the registered
+matrix that are true as identities or as measured facts but that carry no
+guarantee beyond the evidence cited.  The first two are exact identities
+about pooling laws; the third is the empirical companion of the Tier~A
+results; the fourth is an accounting identity used in the natural-AR section.
 
 \begin{proposition}[Effective support identities]
 \label{prop:effective-support-bounds}
-For any pooling law with weights $\omega_{j,m}^g$ on a group set $S_m^g$,
+For any pooling law with weights $\omega_{j,m}^g$ on an atom $S_m^g$,
 \begin{equation}
-n_{\rm eff}^{m,g}=\frac{1}{\sum_{j\in S_m^g}(\omega_{j,m}^g)^2},
-\qquad
-1\le n_{\rm eff}^{m,g}\le |S_m^g|.
+n_{\mathrm{eff}}^{m,g}=\frac1{\sum_{j\in S_m^g}(\omega_{j,m}^g)^2},\qquad
+1\le n_{\mathrm{eff}}^{m,g}\le|S_m^g| ,
 \end{equation}
+with the upper bound attained only by the uniform law and the lower bound
+only by a point mass.
 \end{proposition}
 \begin{proof}
-The upper bound follows from Cauchy-Schwarz, $(\sum_j\omega_j)^2\le |S|\sum_j\omega_j^2$, and the lower bound from $\sum_j\omega_j^2\le\sum_j\omega_j=1$.
+By the Cauchy--Schwarz inequality, $1=(\sum_j\omega_j)^2\le|S_m^g|\sum_j
+\omega_j^2$, which gives the upper bound, with equality if and only if all
+weights are equal.  Since $0\le\omega_j\le1$, $\sum_j\omega_j^2\le\sum_j
+\omega_j=1$, which gives the lower bound, with equality if and only if one
+weight equals one.
 \end{proof}
 
 \begin{proposition}[Pooling concentration regimes]
 \label{prop:pooling-concentration-regimes}
-For the pure Boltzmann factor on a fixed finite set, as $\tau_{\rm pool}\to0^+$ the law concentrates on minimum-energy tokens; as $\tau_{\rm pool}\to\infty$ it becomes uniform over finite-energy tokens.  The implemented soft-trimmed rule has the same Boltzmann factor multiplied by a trimming gate, so its high-temperature limit is the normalized trimming gate, not necessarily the full uniform law.
+For the pure Boltzmann factor on a fixed finite atom, the law concentrates on
+the minimum-energy members as $\tau_{\mathrm{pool}}\to0^+$ and becomes
+uniform over the finite-energy members as $\tau_{\mathrm{pool}}\to\infty$.
+The implemented soft-trimmed rule multiplies that factor by a positive gate
+and renormalizes; its high-temperature limit is therefore the normalized
+gate, not necessarily the uniform law.
 \end{proposition}
 \begin{proof}
-Both limits are the standard finite softmax limits.  Multiplication by a positive trimming gate changes only the limiting base measure after renormalization.
+Both limits are the standard limits of a softmax on a finite set.
+Multiplying by a positive gate before normalization changes only the base
+measure against which the limit is taken.
 \end{proof}
+
+The next proposition records the regularities of the registered matrix that
+the Tier~A results predict or explain.  All numbers are five-seed means from
+the corrected matrix underlying Table~\ref{tab:sd-grid-final-matrix} and
+Figures~\ref{fig:sd-blur-path-frontier}--\ref{fig:sd-mechanism-allocation};
+peak VRAM is seed-invariant.  The statements are observations about those
+rows, not theorems about the architecture.
+
+\begin{proposition}[Regularities of the registered matrix]
+\label{prop:matrix-regularities}
+On the corrected five-seed WikiText-2 matrix:
+\begin{enumerate}
+\item \textbf{Quadratic memory law.}  For every row, peak training VRAM as a
+  function of $L$ within a batch island is fitted by $c+aL+bL^2$ with maximal
+  relative residual below $10^{-3}$; the constant $c$ is $830$--$870$~MiB for
+  every row, the linear coefficient of every set row is $1.03$--$1.07$ times
+  the token row's, and the ratios of quadratic coefficients are those of
+  Table~\ref{tab:vram-quadratic-law}: within $0.015$ of the coefficient
+  $1-3p/4$ of Theorem~\ref{thm:exact-dense-score-memory} for all five rows
+  and both batch islands, with an excess of the sign and magnitude that
+  Proposition~\ref{prop:refined-memory-law} attributes to shared bias and mask
+  tensors.
+\item \textbf{Bank-existence asymmetry.}  In every island with $L\ge1024$
+  the four blur steps b0$\to$b25$\to$b50$\to$b75$\to$b100 save unequal peak
+  memory: the first step saves less than the two interior steps and the last
+  step saves more, with (last excess)/(first deficit) between $2.4$ and $2.6$
+  (for example $3.47$, $3.98$, $3.87$, and $5.08$~GiB at L4096/B3).
+\item \textbf{Allocation premise.}  With $E(n)$ the mean perplexity at $n\in
+  \{0,2,4,6,8\}$ coarse heads and the marginal gains of
+  Theorem~\ref{thm:conditional-interior-allocation} taken over the
+  registered two-head steps, $G(n)=E(n-2)-E(n)$, the gains are nonincreasing
+  with $G(2)>0$ and $G(8)<0$ on eight of the ten token-comparable islands, and
+  b25 is the minimizer on each of them; the premise fails on L1024/B4,
+  where b0 is the best set row, and is violated within one confidence
+  interval on L2048/B3, where b25 is nevertheless the minimizer.  The last
+  step, b75$\to$b100, loses between $245$ and $437$ perplexity points in every
+  island.
+\item \textbf{Newest-atom mass.}  Inverting the range identity of
+  Proposition~\ref{prop:two-candidate-identities} gives, in every island, a
+  fine-group mass on the newer atom of $0.63$--$0.69$ in b0 and
+  $0.83$--$0.88$ in every mixed row, and a coarse-group mass of
+  $0.504$--$0.511$ in b25 (mean entropy $0.668$--$0.672$ against the uniform
+  value $\log2\approx0.693$), rising to $0.51$--$0.53$ in b50, $0.52$--$0.56$
+  in b75, and $0.55$--$0.68$ in b100.  The logged top-1 and entropy satisfy
+  the two inequalities of \eqref{eq:two-candidate-aggregate} in all $53$
+  cells.
+\item \textbf{Route removal.}  Full span ablation raises the mean
+  negative log-likelihood by $3.9$--$4.2$~nats in b0 and $3.2$--$3.7$~nats in
+  b100, to perplexities above the vocabulary size.  In b25, removing the
+  coarse route at evaluation time changes perplexity by between $-79$ and
+  $+126$ points across the islands, while b25 improves on b0 by $18$ to $96$
+  points in the same islands.
+\item \textbf{Pareto fronts.}  Over the six rows of an island, the
+  $(\mathrm{PPL},\mathrm{VRAM})$ Pareto front is $\{$b25, b50, b75, b100$\}$ on
+  eight islands, $\{$token, b50, b75, b100$\}$ on L512/B16 and L1024/B4, and
+  $\{$b50, b75, b100$\}$ on L4096/B4; the all-fine row is on no island's
+  front.
+\end{enumerate}
+\end{proposition}
+
+We read items 1 and 2 as the empirical realization of the score-memory
+theorems, item 3 as the empirical status of the allocation theorem's
+premises, and items 4 and 5 together as the mechanism behind the interior
+optimum under the local fiber: adding a two-head coarse group co-occurs with
+a much sharper fine router while the coarse router itself stays close to the
+uniform two-atom average, and the coarse contribution can be removed at
+evaluation time at almost no cost.  Whether the sharper fine routing is
+caused by the coarse group's presence during training is not established by
+these observations; the proposition records co-occurrence only.
+
+\begin{table}[t]
+\centering
+\caption{Quadratic coefficient of measured peak VRAM relative to the matched
+token row, from three-parameter least-squares fits $c+aL+bL^2$ over the
+registered context lengths of each batch island (B4: $L\in\{512,1024,2048,
+3584\}$, plus $4096$ for b50--b100; B3: $L\in\{512,\ldots,4096\}$), compared
+with the coefficient $1-3p/4$ of Theorem~\ref{thm:exact-dense-score-memory}.
+Peak VRAM is seed-invariant; maximal relative residual of every fit is below
+$10^{-3}$.  Values computed from the corrected matrix underlying
+Table~\ref{tab:sd-grid-final-matrix}.}
+\label{tab:vram-quadratic-law}
+\begin{tabular}{lcccc}
+\toprule
+Row & coarse fraction $p$ & $b/b_{\mathrm{token}}$ (B4) & $b/b_{\mathrm{token}}$ (B3) & $1-3p/4$ \\
+\midrule
+b0   & 0    & 1.009 & 1.008 & 1.0000 \\
+b25  & 0.25 & 0.824 & 0.824 & 0.8125 \\
+b50  & 0.50 & 0.639 & 0.642 & 0.6250 \\
+b75  & 0.75 & 0.452 & 0.453 & 0.4375 \\
+b100 & 1    & 0.251 & 0.253 & 0.2500 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}[Decomposition of a partitioned NLL difference]
+\label{rem:ar-decomposition}
+If the validation targets are partitioned into an AR subset of size $N_{\mathrm{AR}}$
+and its complement, and $w=N_{\mathrm{AR}}/N$, then for any two models the
+all-target mean NLL difference satisfies exactly
+$\Delta_{\mathrm{all}}=w\,\Delta_{\mathrm{AR}}+(1-w)\,\Delta_{\mathrm{nonAR}}$,
+because each mean NLL is the count-weighted average of the two subset means.
+Under the registered local recipe, $w=0.076$, and for b25 against token
+$\Delta_{\mathrm{all}}=-0.0155$ decomposes into $+0.0104$ from the AR subset
+and $-0.0259$ from the non-AR subset; this is the arithmetic behind the
+statement in Section~\ref{sec:results-natural-ar} that b25's all-target
+advantage is a non-AR effect.
+\end{remark}
 
 \begin{definition}[Current feasible operating region]
 \label{def:feasible-operating-region}
-A current-model operating region is a fixed control tuple together with group-local nonempty fibers, noncollapsed pooling diagnostics, bounded routed approximation quantities $(\epsilon_g,\xi_g,B_g)$, and local readout stability constants sufficient to make Theorem~\ref{thm:mechanistic-decomposition} and Corollary~\ref{cor:loss-sensitivity-pooling} small.  It is a diagnostic definition, not a universal generalization or perplexity theorem.
+A current-model operating region is a fixed control tuple together with
+group-local nonempty fibers, noncollapsed pooling diagnostics, bounded routed
+approximation quantities $(\epsilon_g,\xi_g,B_g)$, and local readout
+stability constants small enough for Theorem~\ref{thm:mechanistic-decomposition}
+and Corollary~\ref{cor:loss-sensitivity-pooling} to be informative.  It is a
+diagnostic definition, not a generalization or perplexity theorem.
 \end{definition}
 
 \begin{corollary}[Joint experimental design]
 \label{cor:joint-experimental-design}
-Empirical specialization must vary or measure bank topology, blur allocation, pooling concentration, routing diagnostics, memory counts, and task loss inside a fixed control tuple.  Rank, entropy, or memory alone cannot select b25 or prove superiority over token attention.
+Any empirical claim of specialization must vary or measure bank topology,
+blur allocation, pooling concentration, routing diagnostics, memory counts,
+and task loss inside one fixed control tuple.  Rank, entropy, or memory
+counts alone cannot select b25 or establish superiority over token
+attention.
 \end{corollary}
 \begin{proof}
-The exact results control structural support, rank, and memory; the conditional results require approximation, transport, and stability quantities.  None of the structural quantities contains the validation loss function or the data distribution.
+The Tier~A results control support, rank, and memory; the Tier~B results
+require approximation, transport, and stability quantities.  None of these
+contains the validation loss or the data distribution, so none of them can
+order rows by quality.
 \end{proof}
 
 \begin{remark}[What is proven]
 \label{rem:what-is-proven}
-The appendix proves causal closure, contextual-path factorization, group-local routing entropy, direct-sum routing capacity, exact dense score-memory counts, conditional routed approximation, conditional loss stability, a recovery boundary, and a discrete interior-allocation existence theorem.  It does not prove empirical specialization, perplexity superiority, token-attention equivalence, subquadratic complexity, or an intrinsic maximum feasible context length.
+This appendix proves causal closure, contextual-path factorization,
+group-local routing entropy and top-$k$ bounds, the two-candidate identities
+and center distances, direct-sum routing capacity with its allocation
+ceilings, the exact-dense score laws with the dense-router bandwidth
+invariance and the refined peak-memory count, a conditional routed
+approximation and loss-stability bound, a recovery boundary, and a discrete
+interior-allocation existence theorem.  It records, with their supporting
+numbers, the quadratic memory law, the bank-existence asymmetry, the status
+of the allocation premises, the newest-atom masses, the route-removal costs,
+and the Pareto fronts of the registered matrix.  It does not prove empirical
+specialization, perplexity superiority, token-attention equivalence,
+subquadratic complexity, or an intrinsic maximum feasible context length.
 \end{remark}
 
 \subsection{Code and Diagnostic Correspondence}
@@ -3972,17 +4105,20 @@ The appendix proves causal closure, contextual-path factorization, group-local r
 \caption{Code-grounded correspondence for the current theory.}
 \label{tab:mrp6-code-correspondence}
 \footnotesize
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}p{0.46\textwidth}>{\raggedright\arraybackslash}p{0.23\textwidth}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.44\textwidth}>{\raggedright\arraybackslash}p{0.23\textwidth}@{}}
 \toprule
 Theory object & Implementation source & Diagnostic or check \\
 \midrule
-Strict-past bank, endpoints, fibers & \path{src/models/set_only/banks.py} & candidate-count tests \\
-Fine/coarse stream split & \path{src/models/set_only/set_only_lm.py} & metadata width and bank tests \\
-Causal set stack & \path{src/models/set_only/ska_block.py}; dense-backend mask path & future-token perturbation tests \\
-Candidate-gather router & \path{src/models/set_only/router.py} & entropy/top-1 per group \\
-\texttt{anchor\_span} readout & \path{set_only_lm.py} encode path & context-path identity test \\
-Dense score tensors & \path{src/set_attention/backends/dense_exact.py} & score-count formula tests \\
-Approximation/allocation arithmetic & theory test files under \path{tests/theory/} & seven allocation checks \\
+Strict-past banks, endpoints, fibers, center distances & \path{src/models/set_only/banks.py} & candidate-count and center-distance tests \\
+Fine/coarse stream split, group widths & \path{src/models/set_only/set_only_lm.py} & metadata width and bank tests \\
+Soft-trimmed Boltzmann pooling & \path{src/models/set_only/banks.py} & effective-support identities \\
+Causal set stack; geometry, content, and signature biases & \path{src/models/set_only/ska_block.py}; \path{src/set_attention/core.py} & future-token perturbation tests \\
+Exact dense backend (scores, softmax, attention dropout) & \path{src/set_attention/backends/dense_exact.py} & score-count and refined-memory tests \\
+Group-local router; candidate-gather and dense score modes & \path{src/models/set_only/router.py} & entropy, top-1, effective range per group \\
+Effective-range probe & \path{set_only_lm.py}, \texttt{\_update\_effective\_range\_probe} & two-candidate identity checks \\
+\texttt{anchor\_span} readout and span-ablation hook & \path{set_only_lm.py} encode path & context-path identity test; route-removal deltas \\
+Inactive backends (local-band, landmark, Nystr\"om) & \path{src/set_attention/backends/} & not used by any reported row \\
+Allocation and memory arithmetic & \path{tests/theory/} & allocation, coefficient, and identity checks \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -3990,7 +4126,37 @@ Approximation/allocation arithmetic & theory test files under \path{tests/theory
 \subsection{Limitations and Nonclaims}
 \label{sec:mrp6-limitations}
 
-The theory uses exact dense score cardinalities, not total VRAM.  Peak VRAM also depends on allocator state, autograd saves, optimizer state, kernel workspaces, and external process occupancy.  OOM observations are fixed hardware/software feasibility outcomes unless separately certified.  The all-fine b0 row is still a set model with $(w,s)=(2,1)$ pooling and routing, not token attention.  The allocation theorem is conditional on marginal error gains and does not identify a blur optimum.  The completed synthetic MQAR probe did not pass its mechanism gate, and the completed natural AR evaluations show no set-specific repeated-bigram advantage under either routing recipe.  Neither establishes empirical recall specialization.
+The theory counts exact dense score cardinalities and the tensors stored
+alongside them; it does not model allocator behavior, autograd checkpoints,
+optimizer state, kernel workspaces, or external process occupancy, all of
+which enter measured peak VRAM.  Out-of-memory observations are fixed
+hardware and software feasibility outcomes unless separately certified.  The
+all-fine b0 row is a set model with $(w,s)=(2,1)$ pooling and routing, not
+token attention.  The allocation theorem is conditional on the marginal error
+gains; the matrix satisfies its premises on eight of ten islands but the
+theorem does not identify the optimum.  The two-candidate identities hold
+only under the local fiber; under the global fiber the routing laws have
+growing support and only the general entropy bounds apply.  The synthetic
+MQAR probe did not pass its mechanism gate, and the natural repeated-bigram
+evaluations show no set-specific advantage under either routing recipe;
+neither establishes empirical recall specialization.
+
+One empirical phenomenon of the LCA diagnostic is recorded here as measured
+but not derived.  Under a constant learning rate, the validation accuracy of
+both families at $L=2048$ and $L=4096$ oscillates with amplitude up to
+$0.15$ along training.  The logged class-conditional accuracies show that the
+troughs are swings of the decision boundary rather than losses of
+representation: at a trough one class is classified almost perfectly and the
+other collapses, the direction of the swing varies between runs, and over
+$83$ endpoints the overall accuracy correlates with the smaller
+class-conditional accuracy at $+0.74$.  The troughs coincide with stretches of
+the training sequence on which the training loss of the preceding $500$
+updates is high (correlations between $-0.6$ and $-0.9$ under the
+dropout-free protocol), consistent with the task's construction, in which
+every example lies within a small margin of the count threshold.  We report
+both the endpoint and the best-of-trajectory estimator for this reason; a
+statistic of the training sequence that predicts the swings is reconstructible
+from the generator and the loader seeds but has not been computed.
 
 \subsection{Legacy Label Disposition}
 \label{sec:mrp6-legacy-disposition}
@@ -4006,7 +4172,7 @@ Legacy label(s) & Status & Current disposition \\
 Legacy label(s) & Status & Current disposition \\
 \midrule
 \endhead
-\path{prop:empty-strict-past-fibers}, \path{prop:interior-candidate-count} & Repaired & Restated per group using the endpoint-grid interval and moving recent endpoints. \\
+\path{prop:empty-strict-past-fibers}, \path{prop:interior-candidate-count} & Repaired & Restated per group using the endpoint-grid interval and moving recent endpoints; center distances added. \\
 \path{thm:per-head-entropy}, \path{cor:normalized-head-entropy} & Retained & Retained per group with finite-temperature and support qualifications. \\
 \path{thm:aggregated-vs-head-entropy}, \path{rem:entropy-gap-interpretation} & Repaired & Retained only inside one group or after explicit tagged-union construction. \\
 \path{prop:topk-support-entropy} & Repaired & Restated per group with $\min\{c_t^g,k\}$. \\
@@ -4014,7 +4180,7 @@ Legacy label(s) & Status & Current disposition \\
 Common-mixture, strict inclusion, dimension, rank, topology capacity labels & Replaced & Replaced by direct-sum routing capacity and topology-limited capacity over tagged group atoms. \\
 \path{thm:boltzmann-maxent}, \path{rem:soft-trimmed-boltzmann} & Repaired & Pure Gibbs statement requires feasible moments or fixed expected energy; implemented rule is a soft-trimmed reweighting, not the exact max-entropy optimizer. \\
 \path{thm:gradient-decomposition-pooling}, \path{cor:direct-coupling-gradients} & Removed & Not stated for the active full graph because overlapping windows, descriptors, router queries, set-stack paths, and anchor-span readout are active. \\
-Raw/logged gradient ratio labels & Partially retained & Algebraic stabilizer identity remains a diagnostic identity; unsupported bottleneck causality is removed. \\
+Raw/logged gradient ratio labels and definitions & Removed & The ratio definitions were removed from the active definitions appendix; no reported figure or table uses them. \\
 \path{thm:necessary-feasible-topology}, \path{cor:stride-less-than-window} & Repaired & Structural nondegenerate-routing conditions only, not quality conditions. \\
 \path{thm:mechanistic-decomposition}, \path{rem:mechanistic-bound-meaning} & Repaired & Replaced by multigroup routed approximation and span/loss bounds with explicit reference and Lipschitz assumptions. \\
 \path{prop:effective-support-bounds}, \path{prop:pooling-concentration-regimes} & Retained & Exact probability identities only; direct quality implications removed. \\
@@ -4023,6 +4189,7 @@ Raw/logged gradient ratio labels & Partially retained & Algebraic stabilizer ide
 \path{cor:loss-sensitivity-pooling} & Repaired & Replaced by weighted conditional loss-stability statement. \\
 \path{cor:topology-collapse-boundary} & Repaired & Per-group routing collapse only. \\
 \path{def:feasible-operating-region}, \path{cor:joint-experimental-design}, \path{rem:what-is-proven} & Rewritten & Rewritten around exact-dense multiresolution program and explicit nonclaims. \\
+Legacy \texttt{direct}/\texttt{empty\_only}/\texttt{none} residual policies, noncausal membership fiber, inactive backend equations & Removed & Removed from the definitions appendix; the executed readout is \texttt{anchor\_span} and inactive backends are listed only in the code-correspondence table. \\
 Main-text legacy four labels & Replaced & Replaced by contextual-path factorization, direct-sum routing capacity, exact-dense memory coefficient, and conditional interior allocation. \\
 \bottomrule
 \end{longtable}

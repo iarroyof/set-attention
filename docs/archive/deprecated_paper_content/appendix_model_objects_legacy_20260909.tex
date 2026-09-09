@@ -1,0 +1,932 @@
+\section{Formal Definitions Supporting the Model Overview}
+\label{sec:model-objects}
+
+We now give implementation-level definitions for the model summarized in
+Section~\ref{sec:model-overview}.  This appendix fixes the finite-set,
+probability, and operator objects used in Appendix~\ref{sec:theory}; active
+claims concern the exact-dense branch and the routing recipe declared for each
+experiment.  Descriptions of inactive backend families are retained only for
+code correspondence and are not evidence for the reported results.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Basic Notation}
+\label{sec:basic-notation}
+
+\paragraph{Sequence, representation, and capacity parameters.}
+Let:
+\begin{itemize}
+    \item $B \in \mathbb{N}$ denote the batch size,
+    \item $L \in \mathbb{N}$ denote the token sequence length,
+    \item $L_{\max}\in\mathbb N$ denote the maximum sequence length supported by the positional embedding table,
+    \item $D \in \mathbb{N}$ denote the token/state embedding dimension,
+    \item $K \in \mathbb N$ denote the number of set-attention blocks,
+    \item $H_r \in \mathbb{N}$ denote the number of \emph{routing heads},
+    \item $d_r = D/H_r$ denote the dimension per routing head,
+    \item $H_a \in \mathbb{N}$ denote the number of \emph{set-attention heads},
+    \item $d_a = D/H_a$ denote the dimension per set-attention head,
+    \item $d_{\mathrm{ff}} \in \mathbb{N}$ denote the hidden width of the set-level feedforward network,
+    \item $V_{\mathrm{vocab}} \in \mathbb{N}$ denote the vocabulary size.
+\end{itemize}
+
+\begin{remark}[Router heads vs. set-attention heads]
+\label{rem:head-notation}
+The routing mechanism and the set-attention stack are distinct architectural modules. Accordingly, we use different symbols for their head counts: $H_r$ for routing heads, and $H_a$ for set-attention heads. This distinction is necessary in Section~\ref{sec:theory}, where routing-head capacity and set-attention stability play different theoretical roles.
+\end{remark}
+
+\paragraph{Batch-level vs. single-sample notation.}
+Unless stated otherwise, bold uppercase symbols such as $\mathbf{X}^{(0)}$,
+$\mathbf{S}^{(0)}$, and $\mathbf{Z}$ denote batched tensors. When the batch
+index is suppressed for a fixed sample, we reuse the same base symbol without
+boldface, for example $X^{(0)}\in\mathbb R^{L\times D}$ and
+$S^{(0)}\in\mathbb R^{M\times D}$. This convention is used throughout
+Sections~\ref{sec:model-objects} and~\ref{sec:theory}.
+
+\paragraph{Finite-index and probability notation.}
+We write
+\[
+[L]:=\{1,\dots,L\}
+\]
+for the token-position index set. For any finite set $A$, let
+\[
+\Delta(A)
+:=
+\left\{
+p:A\to[0,1]:
+\sum_{a\in A} p(a)=1
+\right\}
+\]
+denote the probability simplex on $A$. We use $\delta_a$ for the Dirac mass
+concentrated at $a\in A$.
+For a linear map $A$, its operator norm is
+\[
+\|A\|_{\mathrm{op}}:=\sup_{\|v\|_2=1}\|Av\|_2.
+\]
+We write $\mathbf I_D$ for the $D\times D$ identity matrix.
+
+\paragraph{Bank construction parameters.}
+Let:
+\begin{itemize}
+    \item $w \in \mathbb{N}$ denote the window size (number of tokens per set),
+    \item $s \in \mathbb{N}$ denote the stride (spacing between consecutive set starts).
+\end{itemize}
+We assume throughout that
+\begin{equation}
+\label{eq:ws-order}
+1 \le s \le w \le L.
+\end{equation}
+
+\paragraph{Pooling parameters.}
+Let:
+\begin{itemize}
+    \item $\tau_{\mathrm{pool}} > 0$ denote the pooling temperature,
+    \item $q \in (0,1)$ denote the trimming quantile,
+    \item $\alpha > 0$ denote the trimming sharpness parameter.
+\end{itemize}
+
+\paragraph{Routing parameters.}
+Let:
+\begin{itemize}
+    \item $\tau_r > 0$ denote the routing temperature,
+    \item $\tau_{\min} > 0$ denote the enforced minimum routing temperature,
+    \item $k \in \mathbb{N} \cup \{\infty\}$ denote the optional top-$k$ routing restriction.
+\end{itemize}
+The implementation clamps the routing temperature below by $\tau_{\min}$; mathematically, this means that all realized routing distributions are evaluated at an effective temperature satisfying
+\begin{equation}
+\label{eq:tau-clamp}
+\tau_r^{\mathrm{eff}} \ge \tau_{\min}.
+\end{equation}
+In our current experiments, the routing configurations used for the main paper satisfy $H_r>1$, use a fixed finite routing top-$k$ configuration, and pooling is not head-aware. The routing top-$k$ value was not swept as an experimental control.
+
+\paragraph{Embedding matrices.}
+The token embedding matrix is
+\begin{equation}
+\label{eq:token-embedding}
+\mathbf{E} \in \mathbb{R}^{V_{\mathrm{vocab}} \times D}
+\end{equation}
+and the positional embedding matrix is
+\begin{equation}
+\label{eq:pos-embedding}
+\mathbf{P} \in \mathbb{R}^{L_{\max} \times D},
+\end{equation}
+where positional embeddings are learned absolute embeddings.
+
+\paragraph{Input token sequence.}
+An input token sequence is
+\begin{equation}
+\label{eq:input-sequence}
+\mathbf{x}=(x_1,\dots,x_L)\in\{1,\dots,V_{\mathrm{vocab}}\}^L.
+\end{equation}
+
+\paragraph{Initial token states.}
+For a fixed sample, the embedded token representation is
+\begin{equation}
+\label{eq:sample-token-state}
+h_t^{(0)}=e(x_t)+p_t,
+\qquad t\in[L],
+\end{equation}
+where $e(\cdot)$ denotes the learned token embedding and $p_t$ the learned positional embedding. Batched token representations collect these states as
+\begin{equation}
+\label{eq:token-states}
+\mathbf{X}^{(0)}\in\mathbb{R}^{B\times L\times D},
+\end{equation}
+with $\mathbf X^{(0)}_{b,t,:}=h_{b,t}^{(0)}$.
+
+\paragraph{Loss and perplexity.}
+The training objective is the standard autoregressive cross-entropy loss. For a batch, let
+\begin{equation}
+\label{eq:loss}
+\mathcal{L}\in\mathbb{R}
+\end{equation}
+denote the batch-averaged loss, and define validation perplexity by
+\begin{equation}
+\label{eq:perplexity}
+\operatorname{PPL}=\exp(\mathcal{L}_{\mathrm{val}}).
+\end{equation}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Bank Topology as a Hypergraph Incidence Structure}
+\label{sec:bank-topology}
+
+The set bank is a deterministic family of overlapping local subsets of token positions. This family is the primary finite-set object underlying the model. For the autoregressive paper mode, we use the strict-past construction: partial trailing windows are dropped, and token-to-set candidates are determined by set endpoints rather than by membership.
+
+\paragraph{Number of sets.}
+Given $L$, $w$, and $s$, the number of sets is
+\begin{equation}
+\label{eq:num-sets}
+M=\left\lfloor\frac{L-w}{s}\right\rfloor+1.
+\end{equation}
+
+\paragraph{Set family.}
+For each set index $m\in\{1,\dots,M\}$, define its start position
+\begin{equation}
+\label{eq:set-start}
+a_m=1+(m-1)s
+\end{equation}
+and endpoint
+\begin{equation}
+\label{eq:set-endpoint}
+e_m=a_m+w-1.
+\end{equation}
+The corresponding active token subset is
+\begin{equation}
+\label{eq:set-definition}
+S_m=\{\,t\in[L]: a_m\le t\le e_m\,\}\subseteq[L].
+\end{equation}
+Thus the bank is the finite set family
+\begin{equation}
+\label{eq:set-family}
+\mathcal{S}=\{S_1,\dots,S_M\}\subseteq 2^{[L]}.
+\end{equation}
+
+\paragraph{Trailing tokens and early positions.}
+Dropping partial trailing windows means that every active set has cardinality $w$. For arbitrary $(L,w,s)$, membership in the active set family need not cover a final suffix if the last endpoint is less than $L$. Conversely, under strict-past endpoint routing, early token positions can have no available set endpoint. In that case the routed context is zero and the direct token residual carries the position.
+
+\begin{definition}[Bank topology]
+\label{def:bank-topology}
+The \emph{bank topology} induced by $(L,w,s)$ is the finite hypergraph
+\begin{equation}
+\label{eq:bank-topology}
+\mathcal{H}_{L,w,s}=([L],\mathcal S),
+\qquad
+[L]=\{1,\dots,L\},
+\end{equation}
+whose vertex set is the token-position index set and whose hyperedges are the sets in $\mathcal S$.
+
+Equivalently, this hypergraph is represented by its incidence matrix
+\begin{equation}
+\label{eq:incidence-matrix}
+\mathbf A\in\{0,1\}^{L\times M},
+\end{equation}
+with entries
+\begin{equation}
+\label{eq:incidence-entry}
+A_{t,m}=\mathbbm{1}_{S_m}(t)=
+\begin{cases}
+1,& t\in S_m,\\
+0,& t\notin S_m.
+\end{cases}
+\end{equation}
+\end{definition}
+
+\begin{remark}[Meaning of ``topology'']
+\label{rem:topology-meaning}
+In this paper, ``topology'' does not refer to a topological space in the sense of open sets. It refers instead to the finite bank structure $\mathcal H_{L,w,s}$ together with the active candidate rule. In strict-past mode, routing support is determined by endpoints; in the named noncausal mode, it is determined by membership. This structure determines routing support, candidate multiplicity, and the topology-induced feasible region analyzed in Section~\ref{sec:theory}.
+\end{remark}
+
+\begin{definition}[Candidate family and candidate count]
+\label{def:candidate-family}
+For each token position $t\in [L]$, define its strict-past \emph{candidate family}
+\begin{equation}
+\label{eq:candidate-family}
+\mathcal C_t=\{m\in\{1,\dots,M\}: t-w<e_m\le t\},
+\end{equation}
+and its \emph{candidate count}
+\begin{equation}
+\label{eq:candidate-count}
+C_t=|\mathcal C_t|.
+\end{equation}
+The mean candidate count is
+\begin{equation}
+\label{eq:mean-candidate-count}
+\bar C=\frac{1}{L}\sum_{t=1}^L C_t.
+\end{equation}
+\end{definition}
+
+The legacy noncausal mode uses the membership candidate family
+\begin{equation}
+\label{eq:noncausal-candidate-family}
+\mathcal C_t^{\mathrm{nc}}=\{m\in\{1,\dots,M\}:t\in S_m\}=\{m:A_{t,m}=1\}.
+\end{equation}
+Unless explicitly stated otherwise, the autoregressive experiments and diagnostics in this paper use the strict-past endpoint family \eqref{eq:candidate-family}.
+
+\begin{proposition}[Empty strict-past fibers and singleton token limit]
+\label{prop:legacy-empty-strict-past-fibers}
+Assume the strict-past endpoint bank above with $L\ge w\ge1$ and endpoints
+$e_m=w+(m-1)s$ in 1-indexed notation. Then
+\[
+C_t=0 \quad\Longleftrightarrow\quad t< w .
+\]
+Consequently, exactly $w-1$ token positions have an empty strict-past
+candidate fiber, and a uniformly sampled token position satisfies
+\begin{equation}
+\label{eq:empty-fiber-probability}
+\mathbb P(C_t=0)=\frac{w-1}{L}.
+\end{equation}
+In the singleton calibration limit $w=1,s=1$, we have $M=L$, $C_t=1$ for
+every $t\in[L]$, and therefore $\mathbb P(C_t=0)=0$.
+\end{proposition}
+
+\begin{proof}
+The earliest sealed endpoint is $e_1=w$. If $t<w$, no endpoint can satisfy
+$e_m\le t$, hence $\mathcal C_t=\varnothing$. If $t\ge w$, endpoint $e_1=w$
+satisfies $t-w<w\le t$, so $1\in\mathcal C_t$ and $C_t>0$. This proves the
+equivalence and the count of empty positions. Dividing by $L$ gives
+\eqref{eq:empty-fiber-probability}. When $w=1,s=1$, the starts are
+$a_m=m$, the endpoints are $e_m=m$, and $M=L$. For each token $t$, the
+candidate condition becomes $t-1<e_m\le t$, which selects exactly
+$e_m=t$.
+\end{proof}
+
+\paragraph{Residual policy for calibration.}
+Proposition~\ref{prop:legacy-empty-strict-past-fibers} motivates separating the
+ordinary residual architecture from calibration experiments. The default
+\texttt{direct} policy uses
+\[
+\mathbf z_t=\mathbf X^{(0)}_{t,:}+\mathbf r_t,
+\]
+which is the architecture used by the main causal runs. The calibrated
+\texttt{empty\_only} policy uses
+\[
+\mathbf z_t=
+\begin{cases}
+\mathbf X^{(0)}_{t,:},& C_t=0,\\
+\mathbf r_t,& C_t>0.
+\end{cases}
+\]
+Thus early strict-past tokens with no sealed endpoint still have a valid
+language-model state, while tokens with nonempty set support are evaluated
+through the set-routed path without an extra direct token skip. In the
+$w=1,s=1$ singleton limit, the empty case never occurs, so
+\texttt{empty\_only} coincides with the no-final-residual routed policy.
+This makes it the appropriate named mode for empirical convergence tests as
+$M/L\to1$ without introducing a residual advantage that is absent from the
+matched token-attention baseline.
+
+\begin{proposition}[Interior candidate count]
+\label{prop:legacy-interior-candidate-count}
+For strict-past interior token positions $t$ sufficiently far from sequence boundaries and after warmup, $C_t$ is the number of stride-spaced endpoints in the interval $(t-w,t]$.
+Consequently, for sequences with $L\gg w$,
+\begin{equation}
+\label{eq:mean-candidate-approx}
+\bar C\approx\frac{w}{s}.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+A set endpoint contributes to the strict-past candidate family if and only if
+\[
+t-w<e_m\le t.
+\]
+Substituting $e_m=w+(m-1)s$ gives a length-$w$ interval of admissible set endpoints on a stride-$s$ grid:
+\[
+\frac{t-w-w}{s}< m-1\le \frac{t-w}{s}.
+\]
+Thus the exact count can differ by one depending on integer alignment, but is on the order of $w/s$. Averaging over tokens and noting that warmup and boundary effects are negligible when $L\gg w$ gives $\bar C\approx w/s$.
+\end{proof}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Pooling Operator as Probability Aggregation on Finite Sets}
+\label{sec:pooling-operator}
+
+Each set $S_m$ is aggregated into a single embedding by constructing a probability measure on the finite set $S_m$ and taking the expectation of the token-state function under that measure.
+
+\paragraph{Token-state function on a set.}
+For each batch element (suppressed when unambiguous) and each set $S_m$, define the token-state function
+\begin{equation}
+\label{eq:set-token-function}
+\mathbf X^{(m)}:S_m\to\mathbb R^D,
+\qquad
+t\mapsto \mathbf X_{t,:}.
+\end{equation}
+
+\paragraph{Uniform set mean.}
+Define the set mean embedding by
+\begin{equation}
+\label{eq:set-mean}
+\boldsymbol\mu_m=\frac{1}{|S_m|}\sum_{t\in S_m}\mathbf X_{t,:}
+\in\mathbb R^D.
+\end{equation}
+
+\paragraph{Normalized squared deviations.}
+For each $t\in S_m$, define
+\begin{equation}
+\label{eq:normalized-deviation}
+\delta_{t,m}=\frac{\|\mathbf X_{t,:}-\boldsymbol\mu_m\|_2^2}{D}\in\mathbb R_{\ge 0}.
+\end{equation}
+These deviations define the energy-like quantities used in the Boltzmann pooling rule.
+
+\paragraph{Quantile threshold and soft trimming gate.}
+Let
+\begin{equation}
+\label{eq:trimming-threshold}
+\theta_m=\operatorname{Quantile}_q\bigl(\{\delta_{t,m}:t\in S_m\}\bigr).
+\end{equation}
+During backpropagation, $\theta_m$ is treated as gradient-detached. Define the sigmoid gate
+\begin{equation}
+\label{eq:sigmoid}
+\sigma(u)=\frac{1}{1+e^{-u}},
+\end{equation}
+and the soft trimming factor
+\begin{equation}
+\label{eq:trimming-gate}
+r^{\mathrm{trim}}_{t,m}=\sigma\bigl(\alpha(\theta_m-\delta_{t,m})\bigr)\in(0,1).
+\end{equation}
+
+\paragraph{Pooling logits and probability mass function.}
+Define the pooling logits by
+\begin{equation}
+\label{eq:pooling-logits}
+\ell^{\mathrm{pool}}_{t,m}=-\frac{\delta_{t,m}}{\tau_{\mathrm{pool}}}+\log(r^{\mathrm{trim}}_{t,m}+\varepsilon_0),
+\qquad
+\varepsilon_0=10^{-8}.
+\end{equation}
+Then define the pooling weights
+\begin{equation}
+\label{eq:pooling-weights}
+\omega_{t,m}=\frac{\exp(\ell^{\mathrm{pool}}_{t,m})}{\sum_{u\in S_m}\exp(\ell^{\mathrm{pool}}_{u,m})},
+\qquad t\in S_m.
+\end{equation}
+These weights define a probability measure
+\begin{equation}
+\label{eq:pooling-pmf}
+\mathbb P_m\in\Delta(S_m),
+\qquad
+\mathbb P_m(\{t\})=\omega_{t,m}.
+\end{equation}
+
+\begin{remark}[Strict support vs. effective support]
+\label{rem:support-vs-effective-support}
+Because the implemented pooling rule uses a smooth softmax and a smooth sigmoid gate, the strict support of $\mathbb P_m$ is typically all of $S_m$. For this reason, the more informative notion of concentration is not strict support but \emph{effective support}, introduced later in Section~\ref{sec:theory} through the inverse participation ratio.
+\end{remark}
+
+\paragraph{Pooled set embedding as expectation.}
+The pooled embedding for set $S_m$ is the expectation of the token-state function under $\mathbb P_m$:
+\begin{equation}
+\label{eq:pooled-embedding}
+s_m^{(0)}
+=
+\mathbb E_{\mathbb P_m}[\mathbf X^{(m)}]
+=
+\sum_{t\in S_m}\omega_{t,m}\mathbf X_{t,:}
+\in\mathbb R^D.
+\end{equation}
+
+\paragraph{Set-state tensor.}
+Collecting all pooled set embeddings yields the set-state tensor
+\begin{equation}
+\label{eq:set-states}
+\mathbf S^{(0)}\in\mathbb R^{B\times M\times D},
+\qquad
+\mathbf S^{(0)}_{b,m,:}=s_{b,m}^{(0)}.
+\end{equation}
+We use $\mathbf S^{(0)}$ as the canonical notation for post-pooling, pre-set-processing states, since this aligns cleanly with the later gradient diagnostics and theoretical objects.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Set-Processing Stack}
+\label{sec:set-processing}
+
+The pooled set states are processed by a stack of $K$ set-attention blocks.
+
+\paragraph{Set-state recursion.}
+Let
+\begin{equation}
+\label{eq:set-state-levels}
+\mathbf S^{(\ell)}\in\mathbb R^{B\times M\times D},
+\qquad
+\ell\in\{0,1,\dots,K\},
+\end{equation}
+with $\mathbf S^{(0)}$ from \eqref{eq:set-states}. Each block computes
+\begin{align}
+\label{eq:block-attention}
+\mathbf S^{(\ell+1/2)} &= \mathbf S^{(\ell)} + \operatorname{Dropout}\Bigl(\operatorname{SetAttention}(\operatorname{LayerNorm}(\mathbf S^{(\ell)}))\Bigr),\\
+\label{eq:block-ffn}
+\mathbf S^{(\ell+1)} &= \mathbf S^{(\ell+1/2)} + \operatorname{Dropout}\Bigl(\operatorname{FFN}(\operatorname{LayerNorm}(\mathbf S^{(\ell+1/2)}))\Bigr).
+\end{align}
+
+\paragraph{Causal set mask.}
+For autoregressive language modeling, set attention uses a causal mask
+\begin{equation}
+\label{eq:causal-mask}
+\mathbf C\in\{0,1\}^{M\times M},
+\qquad
+C_{i,j}=
+\begin{cases}
+1,& i\ge j,\\
+0,& i<j.
+\end{cases}
+\end{equation}
+Thus set $i$ may attend only to itself and preceding sets.
+
+\paragraph{Multi-head set attention.}
+Within each block, set attention is standard multi-head self-attention with $H_a$ heads. For each attention head $h\in\{1,\dots,H_a\}$,
+\begin{align}
+\label{eq:qkv-projections}
+\mathbf Q^{(h)} &= \mathbf S\mathbf W_Q^{(h)} \in \mathbb R^{M\times d_a},
+&\mathbf W_Q^{(h)}\in\mathbb R^{D\times d_a},\\
+\mathbf K^{(h)} &= \mathbf S\mathbf W_K^{(h)} \in \mathbb R^{M\times d_a},
+&\mathbf W_K^{(h)}\in\mathbb R^{D\times d_a},\\
+\mathbf V^{(h)} &= \mathbf S\mathbf W_V^{(h)} \in \mathbb R^{M\times d_a},
+&\mathbf W_V^{(h)}\in\mathbb R^{D\times d_a}.
+\end{align}
+The implemented score matrix is
+\begin{equation}
+\label{eq:attention-scores}
+\widetilde{\mathbf A}^{(h)} \in \mathbb R^{M\times M}
+=
+\frac{\mathbf Q^{(h)}(\mathbf K^{(h)})^\top}{\sqrt{d_a}}
+\;+\;\mathbf G
+\;+\;\mathbf B^{(h)}
+\;+\;(\mathbf 1_{M\times M}-\mathbf C)(-\infty),
+\end{equation}
+where $\mathbf G\in\mathbb R^{M\times M}$ denotes the geometry bias, $\mathbf
+B^{(h)}\in\mathbb R^{M\times M}$ denotes the per-head content bias, and
+$\mathbf 1_{M\times M}$ is the all-ones matrix. The corresponding attention
+output is
+\begin{equation}
+\label{eq:attention-output}
+\mathbf O^{(h)}=\operatorname{softmax}(\widetilde{\mathbf A}^{(h)})\mathbf V^{(h)}
+\in \mathbb R^{M\times d_a}.
+\end{equation}
+Concatenation and output projection yield
+\begin{equation}
+\label{eq:multihead-concat}
+\operatorname{SetAttention}(\mathbf S)
+=
+[\mathbf O^{(1)};\dots;\mathbf O^{(H_a)}]\mathbf W_O,
+\qquad
+\mathbf W_O\in\mathbb R^{D\times D}.
+\end{equation}
+
+\paragraph{Functional set-attention families.}
+The implementation supports three functional set-processing families used in the paper bundle. The exact-dense family uses full set-to-set attention,
+\begin{equation}
+\label{eq:dense-set-attention-family}
+\operatorname{Attn}_{\mathrm{dense}}(Q,K,V)=\operatorname{softmax}(A)V,
+\end{equation}
+with $A$ given by \eqref{eq:attention-scores}. The linear family used in the experiments is the landmark backend: it routes set interactions through a smaller landmark subset $\Lambda\subseteq\{1,\dots,M\}$, giving a compressed surrogate of the form
+\begin{equation}
+\label{eq:landmark-set-attention-family}
+\operatorname{Attn}_{\mathrm{landmark}}(Q,K,V)
+=
+\operatorname{softmax}(A_{M\Lambda})\,
+\operatorname{softmax}(A_{\Lambda M})V.
+\end{equation}
+The sparse family used in the experiments is local-band attention: each set attends only within a fixed neighborhood in bank-index space,
+\begin{equation}
+\label{eq:local-band-set-attention-family}
+A_{ij}=-\infty\quad\text{whenever}\quad |i-j|>r,
+\end{equation}
+up to optional global indices and the causal/set masks. We do not include the Nystr\"om backend in the main paper, since it was not part of the functional family emphasized by the reported experiments.
+
+\paragraph{Set-level feedforward network.}
+The block feedforward network is
+\begin{equation}
+\label{eq:ffn}
+\operatorname{FFN}(\mathbf s)=\mathbf W_2\,\operatorname{GELU}(\mathbf W_1\mathbf s),
+\end{equation}
+with
+\begin{equation}
+\mathbf W_1\in\mathbb R^{d_{\mathrm{ff}}\times D},
+\qquad
+\mathbf W_2\in\mathbb R^{D\times d_{\mathrm{ff}}}.
+\end{equation}
+
+\paragraph{Processed set states and operator notation.}
+After $K$ blocks, the processed set states are
+\begin{equation}
+\label{eq:final-set-states}
+\widetilde{\mathbf S}=\mathbf S^{(K)}\in\mathbb R^{B\times M\times D}.
+\end{equation}
+We write the full set-processing stack as the operator
+\begin{equation}
+\label{eq:set-stack-operator}
+\Phi_{\mathrm{set}}:\mathbb R^{M\times D}\to\mathbb R^{M\times D},
+\qquad
+\widetilde{\mathbf S}=\Phi_{\mathrm{set}}(\mathbf S^{(0)}).
+\end{equation}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Multi-Head Routing Operator}
+\label{sec:routing-operator}
+
+The routing operator maps processed set states back to token-level representations. This module is multi-head in all main set-only experiments used for the paper.
+
+\paragraph{Head splitting of set states.}
+For each processed set state $\widetilde{\mathbf S}_m\in\mathbb R^D$, split its coordinates into $H_r$ routing-head subvectors:
+\begin{equation}
+\label{eq:head-split}
+\widetilde{\mathbf S}_m=\bigl[\widetilde{\mathbf S}_m^{(1)};\dots;\widetilde{\mathbf S}_m^{(H_r)}\bigr],
+\qquad
+\widetilde{\mathbf S}_m^{(u)}\in\mathbb R^{d_r}.
+\end{equation}
+%Equivalently,
+%\begin{equation}
+%\label{eq:head-split-concat}
+%\widetilde{\mathbf S}=\operatorname{Concat}(\widetilde{\mathbf S}^{(1)},\dots,\widetilde{\mathbf S}^{(H_r)}),
+%\qquad
+%\widetilde{\mathbf S}^{(u)}\in\mathbb R^{M\times d_r}.
+%\end{equation}
+
+\paragraph{Per-head routing scores.}
+For each token position $t$ and routing head $u\in\{1,\dots,H_r\}$, the learned router computes headwise token-query / set-descriptor compatibility scores. Let $d_m$ denote the descriptor used by the router for set $m$. In the hashed-count experimental path used in the paper, the router receives the pre-set-attention pooled state as this descriptor, so $d_m=s_m^{(0)}$; the hashed-count features affect set attention through content bias. The router computes
+\begin{equation}
+\label{eq:routing-query-key}
+q_t^{(u)}=W_{Q,r}^{(u)}h_t^{(0)},
+\qquad
+k_m^{(u)}=W_{K,r}^{(u)}d_m,
+\end{equation}
+and raw scores
+\begin{equation}
+\label{eq:routing-scores}
+g^{(u)}_{t,m}
+=
+\frac{\langle q_t^{(u)},k_m^{(u)}\rangle}{\sqrt{d_\phi}},
+\qquad m\in\{1,\dots,M\}.
+\end{equation}
+Here $d_\phi$ is the router projection dimension; when a single-head router is used, the same expression reduces to the corresponding full-width query--descriptor dot product.
+
+\paragraph{Candidate masking and optional top-$k$ restriction.}
+The topology restricts routing to candidate sets in $\mathcal C_t$. The reported experiments keep a fixed finite router top-$k$ setting rather than sweeping it; in the exact-dense settings emphasized below, this cutoff is effectively inactive whenever $C_t$ is already smaller than the configured value. Define the masked logits
+\begin{equation}
+\label{eq:masked-logits}
+\widetilde g^{(u)}_{t,m}=
+\begin{cases}
+g^{(u)}_{t,m},& m\in\mathcal C_t \text{ and } m \text{ survives top-}k,\\
+-\infty,& \text{otherwise}.
+\end{cases}
+\end{equation}
+
+\paragraph{Per-head routing probability measures.}
+For each token position $t$ and head $u$, define the routing probability measure
+\begin{equation}
+\label{eq:routing-probability-measure}
+\mathbb Q_t^{(u)}\in\Delta(\mathcal C_t)
+\end{equation}
+when $C_t>0$, with mass function
+\begin{equation}
+\label{eq:routing-probabilities}
+\pi_{t,m}^{(u)}=\mathbb Q_t^{(u)}(\{m\})
+=
+\frac{\exp(\widetilde g^{(u)}_{t,m}/\tau_r^{\mathrm{eff}})}{\sum_{j=1}^M \exp(\widetilde g^{(u)}_{t,j}/\tau_r^{\mathrm{eff}})}.
+\end{equation}
+Its support is
+\begin{equation}
+\label{eq:routing-support}
+\operatorname{supp}(\mathbb Q_t^{(u)})
+=
+\{m\in\mathcal C_t: \pi_{t,m}^{(u)}>0\}
+\subseteq \mathcal C_t.
+\end{equation}
+Each headwise routing distribution satisfies
+\begin{equation}
+\label{eq:routing-prob-sum}
+\sum_{m=1}^M \pi_{t,m}^{(u)}=1.
+\end{equation}
+When $C_t=0$ in strict-past mode, no softmax is formed for that token and the routed context below is set to zero.
+
+\paragraph{Per-head routed context.}
+For each head $u$, define the routed head-subvector as the expectation of the head-split set-state function under $\mathbb Q_t^{(u)}$:
+\begin{equation}
+\label{eq:per-head-routed}
+\mathbf r_t^{(u)}
+=
+\mathbb E_{\mathbb Q_t^{(u)}}[\widetilde{\mathbf S}^{(u)}]
+=
+\sum_{m=1}^M \pi_{t,m}^{(u)}\widetilde{\mathbf S}^{(u)}_m
+\in\mathbb R^{d_r}.
+\end{equation}
+
+\paragraph{Routed context and output residual policy.}
+The routed context is the concatenation of headwise routed subvectors:
+\begin{equation}
+\label{eq:routed-token}
+\mathbf r_t
+=
+\operatorname{Concat}(\mathbf r_t^{(1)},\dots,\mathbf r_t^{(H_r)})
+\in\mathbb R^D.
+\end{equation}
+If $C_t=0$, define $\mathbf r_t=\mathbf 0$. The default final token representation is the direct residual
+\begin{equation}
+\label{eq:direct-residual-appendix}
+\mathbf z_t=\mathbf X^{(0)}_{t,:}+\mathbf r_t.
+\end{equation}
+For explicitly configured calibration runs, the \texttt{empty\_only} policy
+instead uses $\mathbf z_t=\mathbf X^{(0)}_{t,:}$ when $C_t=0$ and
+$\mathbf z_t=\mathbf r_t$ when $C_t>0$; the \texttt{none} policy uses
+$\mathbf z_t=\mathbf r_t$ throughout strict-past mode.
+Collecting all token positions yields the final token-state tensor
+\begin{equation}
+\label{eq:routed-tokens}
+\mathbf Z\in\mathbb R^{B\times L\times D}.
+\end{equation}
+
+\paragraph{Head-aggregated routing distribution.}
+For analysis and diagnostics, define the head-aggregated routing distribution by
+\begin{equation}
+\label{eq:aggregated-routing}
+\bar\pi_{t,m}=\frac{1}{H_r}\sum_{u=1}^{H_r}\pi_{t,m}^{(u)}.
+\end{equation}
+This defines a probability measure
+\begin{equation}
+\label{eq:aggregated-routing-measure}
+\bar{\mathbb Q}_t\in\Delta(\mathcal C_t),
+\qquad
+\bar{\mathbb Q}_t(\{m\})=\bar\pi_{t,m}.
+\end{equation}
+
+\paragraph{Operator notation.}
+We write the multi-head routing operator as
+\begin{equation}
+\label{eq:routing-operator}
+\mathcal R_{H_r,\tau_r,\mathcal H,k}:\mathbb R^{M\times D}\to\mathbb R^{L\times D},
+\qquad
+\mathbf R=\mathcal R_{H_r,\tau_r,\mathcal H,k}(\widetilde{\mathbf S}),
+\end{equation}
+where $\mathcal H=\mathcal H_{L,w,s}$ is the bank topology, and $\mathbf Z$ is formed from $\mathbf X^{(0)}$ and $\mathbf R$ by the configured output residual policy before being passed to the language-model head.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Language Model Head and Loss}
+\label{sec:lm-head}
+
+The final token representations are mapped to vocabulary logits by a linear readout:
+\begin{equation}
+\label{eq:output-logits}
+\mathbf Y=\mathbf Z\mathbf W_{\mathrm{lm}}^\top+\mathbf b_{\mathrm{lm}}
+\in\mathbb R^{B\times L\times V_{\mathrm{vocab}}},
+\end{equation}
+where
+\begin{equation}
+\mathbf W_{\mathrm{lm}}\in\mathbb R^{V_{\mathrm{vocab}}\times D},
+\qquad
+\mathbf b_{\mathrm{lm}}\in\mathbb R^{V_{\mathrm{vocab}}}.
+\end{equation}
+For a fixed sample, write $y_t\in\mathbb R^{V_{\mathrm{vocab}}}$ for the vocabulary-logit vector at token position $t$. The autoregressive cross-entropy loss functional is
+\begin{equation}
+\label{eq:cross-entropy}
+\mathcal J
+=
+-\frac{1}{L}\sum_{t=1}^{L}
+\log p_{\mathrm{model}}(x^{\mathrm{target}}_t\mid y_t).
+\end{equation}
+Here the data loader supplies pre-shifted input and target chunks: the model consumes the input chunk and predicts the aligned next-token target chunk at every label position. The empirical batch loss $\mathcal L$ is the average of $\mathcal J$ over all batch and label positions.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Complete Architecture Summary}
+\label{sec:architecture-summary}
+
+The full Set Attention language model is the composition:
+\begin{equation}
+\label{eq:full-pipeline}
+\mathbf x
+\xrightarrow{\mathrm{Embed}}
+\mathbf X^{(0)}
+\xrightarrow{\mathcal P}
+\mathbf S^{(0)}
+\xrightarrow{\Phi_{\mathrm{set}}}
+\widetilde{\mathbf S}
+\xrightarrow{\mathcal R}
+\mathbf R
+\xrightarrow{+\mathbf X^{(0)}}
+\mathbf Z
+\xrightarrow{\mathrm{LM\ Head}}
+\mathbf Y,
+\end{equation}
+where:
+\begin{itemize}
+    \item $\mathcal P=\mathcal P_{w,s,q,\alpha,\tau_{\mathrm{pool}}}$ is the pooling operator on bank sets,
+    \item $\Phi_{\mathrm{set}}$ is the set-processing stack,
+    \item $\mathcal R=\mathcal R_{H_r,\tau_r,\mathcal H,k}$ is the multi-head routing operator.
+\end{itemize}
+
+\paragraph{Architectural parity fact.}
+There is no post-routing token-level MLP in the main proposal. The only feedforward network active in the core architecture is the set-level FFN inside each set-attention block. This fact is important in Section~\ref{sec:theory}, where the theoretical analysis focuses on the set-attention and routing mechanism itself rather than on an added post-routing token nonlinearity.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Observable Routing Diagnostics}
+\label{sec:routing-diagnostics}
+
+This subsection defines the routing diagnostics used later in Section~\ref{sec:theory} and in the experiments.
+
+\paragraph{Per-head routing entropy.}
+For each token $t$ and routing head $u$, define the Shannon entropy
+\begin{equation}
+\label{eq:per-head-entropy-single}
+H(\mathbb Q_t^{(u)})
+=
+-\sum_{m=1}^M \pi_{t,m}^{(u)}\log \pi_{t,m}^{(u)}.
+\end{equation}
+The mean per-head routing entropy is
+\begin{equation}
+\label{eq:per-head-entropy-mean}
+H_{\mathrm{head}}
+=
+\frac{1}{LH_r}
+\sum_{t=1}^L\sum_{u=1}^{H_r}
+H(\mathbb Q_t^{(u)}).
+\end{equation}
+
+\paragraph{Aggregated routing entropy.}
+For each token position $t$, define the entropy of the aggregated routing distribution
+\begin{equation}
+\label{eq:aggregated-entropy-single}
+H(\bar{\mathbb Q}_t)
+=
+-\sum_{m=1}^M \bar\pi_{t,m}\log \bar\pi_{t,m}.
+\end{equation}
+Its mean over tokens is
+\begin{equation}
+\label{eq:aggregated-entropy}
+H_{\mathrm{agg}}
+=
+\frac{1}{L}\sum_{t=1}^L H(\bar{\mathbb Q}_t).
+\end{equation}
+
+\paragraph{Normalized aggregated entropy.}
+To align with the sharp structural bounds in Section~\ref{sec:theory}, define the per-token normalized aggregated entropy by
+\begin{equation}
+\label{eq:normalized-agg-entropy-token}
+\overline H_{\mathrm{agg}}(t)
+=
+\frac{H(\bar{\mathbb Q}_t)}{\log C_t},
+\qquad C_t\ge 2,
+\end{equation}
+and the mean normalized aggregated entropy by
+\begin{equation}
+\label{eq:normalized-agg-entropy}
+\overline H_{\mathrm{agg}}
+=
+\frac{1}{|\{t:C_t\ge 2\}|}
+\sum_{t:C_t\ge 2}
+\frac{H(\bar{\mathbb Q}_t)}{\log C_t}.
+\end{equation}
+This normalization places the quantity in $[0,1]$ and matches the candidate-family-based entropy bounds used later.
+
+\paragraph{Router top-1 concentration.}
+The reported router top-1 diagnostic is probability concentration, not modal head agreement. For each token with nonempty candidate set, define
+\begin{equation}
+\label{eq:router-top1-concentration-token}
+\kappa_t=\frac{1}{H_r}\sum_{u=1}^{H_r}\max_{m\in\mathcal C_t}\pi_{t,m}^{(u)}.
+\end{equation}
+The mean router top-1 concentration is the average of $\kappa_t$ over tokens with $C_t>0$. It lies in $[1/C_t,1]$ per token when all candidates survive masking and equals $1$ for deterministic routing.
+
+\paragraph{Head agreement.}
+For each token $t$, define the top-1 agreement score
+\begin{equation}
+\label{eq:head-agreement-token}
+a_t
+=
+\frac{1}{H_r}
+\max_{m\in\mathcal{C}_t}
+\sum_{u=1}^{H_r}
+\mathbbm{1}_{\left[\arg\max_{j\in\mathcal{C}_t} \pi_{t,j}^{(u)}=m\right]}
+\in\left[\frac{1}{H_r},1\right].
+\end{equation}
+This score is modal top-1 agreement across routing heads; it is not a measure of full distributional agreement.
+The mean head agreement is
+\begin{equation}
+\label{eq:head-agreement}
+\mathcal A
+=
+\frac{1}{L}\sum_{t=1}^L a_t.
+\end{equation}
+
+\paragraph{Head diversity via Jensen--Shannon deviation from the mean.}
+For probability laws $p,q\in\Delta(A)$ on a common finite support $A$, define
+\[
+\operatorname{KL}(p\,\|\,q)
+:=
+\sum_{a\in A} p(a)\log\frac{p(a)}{q(a)}.
+\]
+For each token $t$ and head $u$, let
+\[
+m_t^{(u)}=\tfrac12\left(\mathbb Q_t^{(u)}+\bar{\mathbb Q}_t\right).
+\]
+Define the Jensen--Shannon divergence from the aggregated routing distribution by
+\begin{equation}
+\label{eq:js-divergence}
+\operatorname{JS}(\mathbb Q_t^{(u)}\,\|\,\bar{\mathbb Q}_t)
+=
+\frac{1}{2}\operatorname{KL}(\mathbb Q_t^{(u)}\,\|\,m_t^{(u)})
++
+\frac{1}{2}\operatorname{KL}(\bar{\mathbb Q}_t\,\|\,m_t^{(u)}).
+\end{equation}
+The mean JS-to-mean diversity is
+\begin{equation}
+\label{eq:js-diversity}
+\mathcal D_{\mathrm{JS}}
+=
+\frac{1}{LH_r}
+\sum_{t=1}^L\sum_{u=1}^{H_r}
+\operatorname{JS}(\mathbb Q_t^{(u)}\,\|\,\bar{\mathbb Q}_t).
+\end{equation}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Gradient Flow Diagnostics}
+\label{sec:gradient-flow-diagnostics}
+
+This subsection fixes the gradient-flow observables used later in the mechanistic analysis.
+
+\paragraph{Intermediate states for gradient diagnostics.}
+Let:
+\begin{itemize}
+    \item $\mathbf h\in\mathbb R^{L\times D}$ denote token states immediately before pooling,
+    \item $\mathbf z_0\in\mathbb R^{M\times D}$ denote set states immediately after pooling,
+    \item $\mathbf z_K\in\mathbb R^{M\times D}$ denote set states immediately after the set-processing stack.
+\end{itemize}
+These correspond respectively to the tensor stages $\mathbf X^{(0)}$, $\mathbf S^{(0)}$, and $\widetilde{\mathbf S}$ for a fixed batch element, with notation simplified for the gradient analysis.
+
+\paragraph{Pooling gradient-flow ratio.}
+Define
+\begin{equation}
+\label{eq:rho-p}
+\rho_p
+=
+\frac{\|\nabla_{\mathbf z_0}\mathcal L\|_2}{\|\nabla_{\mathbf h}\mathcal L\|_2+\varepsilon_g},
+\qquad
+\varepsilon_g=10^{-8}.
+\end{equation}
+
+\paragraph{Set-processing gradient-flow ratio.}
+Define
+\begin{equation}
+\label{eq:rho-a}
+\rho_a
+=
+\frac{\|\nabla_{\mathbf z_K}\mathcal L\|_2}{\|\nabla_{\mathbf z_0}\mathcal L\|_2+\varepsilon_g}.
+\end{equation}
+
+\paragraph{Combined gradient-flow ratio.}
+Define
+\begin{equation}
+\label{eq:rho-pa}
+\rho_{pa}
+=
+\frac{\|\nabla_{\mathbf z_K}\mathcal L\|_2}{\|\nabla_{\mathbf h}\mathcal L\|_2+\varepsilon_g}.
+\end{equation}
+
+\paragraph{Exact stabilizer-corrected multiplicative relation.}
+These quantities satisfy the exact identity
+\begin{equation}
+\label{eq:rho-composition-corrected}
+\rho_p\rho_a
+=
+\rho_{pa}
+\frac{\|\nabla_{\mathbf z_0}\mathcal L\|_2}{\|\nabla_{\mathbf z_0}\mathcal L\|_2+\varepsilon_g}.
+\end{equation}
+Hence the idealized multiplicative relation $\rho_{pa}=\rho_p\rho_a$ is recovered in the limit $\varepsilon_g\to 0$.
+
+\paragraph{Interpretation.}
+These ratios are used as local diagnostics of gradient transport through the architectural stages:
+\begin{itemize}
+    \item $\rho_p\ll 1$: pooling-related gradient bottleneck,
+    \item $\rho_p\gg 1$: pooling-related gradient amplification,
+    \item $\rho_a\ll 1$: set-stack-related gradient decay,
+    \item $\rho_a\gg 1$: set-stack-related gradient amplification.
+\end{itemize}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% END OF SECTION 4
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% SECTION 5: TIERED THEORETICAL ANALYSIS
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% SECTION 5: TIERED THEORETICAL ANALYSIS
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+

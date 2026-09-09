@@ -527,7 +527,7 @@ DoD: Future Work ≤ 1 page; grep shows no `empty\_only`/A7/A8/SKA/near-2/
 disposition ledger; deprecation README updated; MRP-7A subplan status set to
 DONE with its handoff block filled; clean build; page count recorded.
 
-### T2 — Appendix A refactor to the executed model (M–L, Sonnet with the checklist below; an Opus/Fable review pass of the diff is recommended)
+### T2 — Appendix A refactor to the executed model — DONE 2026-09-09 (Fable 5.1; record in `audit/MRP_6D_theory_integration.md`, "MRP-6E Amendment"; the specification below is kept as the acceptance record)
 
 Goal: Appendix A becomes "Implementation-level definitions for the executed
 multiresolution model", consistent with Section 3.3 and Appendix B, with no
@@ -723,7 +723,7 @@ DoD: nine tables compile, every number matches F8 within rounding, each
 table is cited from exactly one place in the prose, the manifest lists the
 emitted TSVs, and Figure 9's bottom row is in nats.
 
-### T8 — New formal statements from F8 (M, Sonnet drafts memo + tests; MRP-6D-style review before TeX integration)
+### T8 — New formal statements from F8 — DONE 2026-09-09 (Fable 5.1). Integrated directly into Appendix B with full proofs and a didactic reading guide; tests at `tests/theory/test_mrp6e_observable_laws.py` (11/11 pass); ledger rows in the MRP-6D audit. `tab:vram-quadratic-law` is hand-computed and lives in Appendix B; T7.1 must regenerate it from `cells.tsv` and may move it to the main text under T5. The specification below is kept as the acceptance record.
 
 Route: write `docs/theory/mrp6e_observable_laws_memo.md` (statement, proof,
 code object, tier, empirical dependency) and
@@ -787,7 +787,18 @@ Tier C proposition with proofs; `rem:what-is-proven` and the checklist Q3
 justification updated; MRP-6D audit amended; clean build; no existing label
 renumbered.
 
-### T9 — Prose revision pass (L, Sonnet; run after T1/T2/T7/T8/T10 so the text is final, and before T5 so both versions inherit it)
+### T9 — Prose revision pass (L, Sonnet; run after T1/T7/T10 so the text is final, and before T5 so both versions inherit it)
+
+Status note (2026-09-09): the brief below has already been applied to the
+theory --- Appendix A (definitions), Appendix B (statements, intuition
+paragraphs, proofs), and the "In words" paragraphs after the four Section
+3.4 theorems --- with explicit emphasis on didactic exposition and on
+avoiding over-compressed sentences and uncommon terminology.  The user's
+instruction is that the brief applies to the theory and to everything added
+later as much as to the narrative, and with more weight on didactic
+exposition in the long-form master.  The remaining scope is the narrative
+prose; when touching the theory appendices again, keep the mathematical
+content of every statement fixed.
 
 Scope: every live prose paragraph of `example_paper.tex` (abstract through
 Future Work, appendix prose, captions, checklist justifications). Out of
@@ -896,7 +907,20 @@ DoD: clean build; page count within ±1 of the pre-pass count (this pass does
 not shorten); diff log shows no meaning change; the live-text legacy grep
 of T1 still returns only the allowed survivors.
 
-### T10 — Oscillation: close the open item from existing artifacts (M, Sonnet, CPU/container only; any rerun is a user gate)
+### T10 — Oscillation: close the open item from existing artifacts (S–M, Sonnet, CPU/container only; steps 1–2 are appendix material, not a closeout blocker)
+
+Reviewer-relevance assessment (2026-09-09, answering the user's question):
+what reviewers need is (a) a justified estimator for the L4096 numbers and
+(b) assurance that the swings are not hidden instability or overfitting.
+Both are now met from existing artifacts: step 3 is DONE (the measured
+account --- class-bias swings on hard data stretches, both families, dropout
+amplifies --- is in Section 4.11 and in Appendix B's limitations, with the
+correlations).  Steps 1–2 (offline batch-order reconstruction and the
+per-window label-balance/margin regression) would turn "coincides with hard
+stretches" into "predicted by a statistic of the data sequence"; that is a
+nice appendix table, ordinary to leave for the appendix or for a later
+version, and not required for closeout.  Step 4 (a rerun) is not needed for
+reviewers and stays user-gated.
 
 1. **Offline reconstruction of the training batch sequence** (no GPU).
    In the `set-attention` container, for each of the 12 L4096 runs and the
@@ -989,7 +1013,13 @@ revised prose.
 
 ## Durable Handoff
 
-Status: ACTIVE; plan registered; no task executed yet.
+Status: ACTIVE; T2, T8, T10.3, and the theory part of T9 executed on
+2026-09-09 (Fable 5.1); T0.2 (force-add) executed 2026-09-08; T1, T3, T4,
+T7, T9 (narrative), T5, T6 remain.
+
+Build state after the theory pass: 61 pages (main text still 34 before
+References; the appendix grew by one page net), 0 undefined, 0 overfull, 0
+errors; `tests/theory/test_mrp6e_observable_laws.py` 11/11.
 
 Last completed action: 2026-09-08 audit on blue-demon of the full manuscript,
 rendered figures, theory appendices, checklist, bibliography, bundle
@@ -1021,9 +1051,9 @@ generated tables were force-added on 2026-09-08 (T0 item 2 done early);
 the 91 Lizmark-only LCA artifacts are now local but gitignored, so the T4
 manifest is their only versioned record.
 
-Next atomic action: T0 (preflight + force-add the Overleaf sources), then T1
-(Future Work purge) in the same session; T7 (the nine evidence tables) is
-the first task after that because its generator fixes the reference numbers
-for T8.
+Next atomic action: T1 (Future Work purge) with T0.1/T0.3–T0.5 in the same
+session; then T3, then T7 (its generator must reproduce
+`tab:vram-quadratic-law` from `cells.tsv` and may replace the hand-computed
+table), then T4, T9 (narrative), T5, T6.
 
 Inputs required for that action: none; user approval before each commit.

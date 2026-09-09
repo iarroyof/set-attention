@@ -134,3 +134,67 @@ renamed so reviewer-facing references resolve to the current proofs.
 MQAR specialization remains unsupported after the MRP-3 null.  LCA supplies a
 separate task-scoped global-aggregation result; it does not establish PPL
 superiority, associative retrieval, or an OOM theorem.
+
+## MRP-6E Amendment (2026-09-09): definitions normalized, theory expanded, new statements
+
+Executed by the paper-closeout worker on blue-demon at the user's request;
+no experiment launched.  Canonical TeX changes:
+
+- Appendix A rewritten as "Implementation-Level Definitions for the Executed
+  Model": group-local, 0-indexed, `H`/`H_g`/`d_a`/`d_{phi,g}`/`D_g`
+  notation matching Section 3.3 and Appendix B; soft-trimmed pooling, set
+  block with geometry/content/signature biases, candidate-gather vs dense
+  score modes, `anchor_span` readout, and the logged diagnostics including
+  the effective-range definition that matches
+  `set_only_lm.py::_update_effective_range_probe`.  Removed: the
+  `direct`/`empty_only`/`none` residual policies, the noncausal membership
+  fiber, the landmark/sparse/Nystrom family equations, the gradient-flow
+  ratios, and the duplicated `prop:legacy-*` fiber propositions (archived at
+  `docs/archive/deprecated_paper_content/appendix_model_objects_legacy_20260909.tex`).
+  No label of the old appendix was referenced from outside it.
+- Appendix B rewritten didactically (reading guide, plain-language
+  statement before each result, complete proofs).  Every existing theorem,
+  lemma, proposition, corollary, definition, and remark keeps its label and
+  its mathematical content; proofs of causal closure, entropy monotonicity,
+  direct-sum capacity, the score coefficients, and the recovery boundary
+  were expanded from sketches to full arguments.
+- New statements (labels): `lem:center-distances` (Tier A),
+  `prop:two-candidate-identities` (Tier A, pointwise identities plus
+  aggregate range/top-1/entropy relations), `cor:dense-router-bandwidth-invariance`
+  (Tier A), `prop:refined-memory-law` (Tier A count with the executed tensor
+  inventory: softmax output, dropout output/mask `[B,H_g,M_g,M_g]` per block;
+  geometry bias and signature mask `[M_g,M_g]` and content bias
+  `[H_g,M_g,M_g]` shared across blocks, verified in
+  `src/set_attention/backends/dense_exact.py` and `src/set_attention/core.py`),
+  `prop:matrix-regularities` (Tier C, six measured items with their numbers),
+  `rem:ar-decomposition` (Tier A identity), and `tab:vram-quadratic-law`
+  (three-parameter fits; values hand-computed from `cells.tsv`, to be
+  reproduced by the T7 generator).  `rem:what-is-proven` updated.
+  Limitations gained the measured account of the LCA validation
+  oscillation (class-bias swings on hard data stretches; not derived).
+- Main text: one paragraph after each of the four Section 3.4 theorems
+  stating the result in words and pointing to the appendix; one sentence in
+  4.5 citing the quadratic-coefficient table; three sentences in 4.6 on the
+  two-candidate identities and the inferred newest-atom masses; the 4.11
+  oscillation clause replaced by the measured account.
+
+Validation: `python3 tests/theory/test_mrp6e_observable_laws.py` -> 11/11
+PASS (fiber counts and interval formula by enumeration, center distances,
+pointwise identities, aggregate inequalities on random populations and on
+all 53 `cells.tsv` rows, leading set-score coefficients, refined-law
+correction size/ordering and bank-existence asymmetry, quadratic-coefficient
+fit within 0.02 of `1-3p/4` on the registered matrix).  Full build via
+`scripts/compile_paper_bundle.sh` (texlive docker): 61 pages, 0 undefined
+citations/references, 0 overfull boxes, 0 TeX errors.  Pages 12, 46, 48, 51
+inspected visually.
+
+Ledger additions:
+
+| Label or result | Tier | Code object | Assumptions | Status | Empirical dependency | Reviewer-facing claim |
+|---|---|---|---|---|---|---|
+| `lem:center-distances` | A | `banks.py` endpoints/centers | active `(2,1)`/`(4,2)` banks, interior `t` | New | none | fine distances 1/2, 3/2; coarse 3/2, 7/2 or 5/2, 9/2 by parity |
+| `prop:two-candidate-identities` | A | router probs; effective-range probe | local fiber, two candidates, equal parity counts for the aggregate coarse relation | New | none (consistency check on logs) | the three diagnostics are functions of one mass per head; logged aggregates obey range identity and two Jensen inequalities |
+| `cor:dense-router-bandwidth-invariance` | A | dense score mode | count before masking | New | none | top-k after dense scoring cannot reduce router score memory |
+| `prop:refined-memory-law` | A (count) | `DenseExactBackend`, `core.apply_score_biases` | tensor inventory as executed | New | quadratic-fit comparison is Tier C | quadratic coefficient ratio `1-3p/4` plus an `O(1/(KB))` shared-tensor correction; bank-existence step asymmetry |
+| `prop:matrix-regularities` | C | corrected matrix `cells.tsv`, `pairwise.tsv` | five-seed means | New | registered matrix | six measured regularities; co-occurrence only, no causal claim |
+| `rem:ar-decomposition` | A | count-weighted NLL partition | none | New | MRP-2 aggregates | all-target difference is the weighted sum of subset differences |
