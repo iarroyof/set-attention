@@ -97,10 +97,10 @@
 % Thin anchor rail, deliberately outside the set streams.
 \coordinate (railtop) at ($(anchor.west)+(-0.95,0)$);
 \coordinate (railbot) at ($(add.west)+(-0.95,0)$);
-\coordinate (railoutertop) at (-5.05,3.16);
-\coordinate (railouterbot) at (-5.05,-4.86);
+\coordinate (railoutertop) at (-5.55,3.16);
+\coordinate (railouterbot) at (-5.55,-4.86);
 \draw[rail] (anchor.west) -- (railoutertop) -- (railouterbot) -- (add.west);
-\node[tinylabel, rotate=90, text=violet!70!black] at ($(railoutertop)!0.50!(railouterbot)+(-0.28,0)$)
+\node[tinylabel, rotate=90, text=violet!70!black] at ($(railoutertop)!0.50!(railouterbot)+(-0.30,0)$)
   {thin identity carrier: token MLP off};
 
 \begin{scope}[on background layer]

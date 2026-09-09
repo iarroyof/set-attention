@@ -43,7 +43,7 @@
   loss/.style={draw=supervise!90!black, fill=supervise!7, rounded corners=2pt,
     line width=0.75pt, align=center, inner xsep=4pt, inner ysep=2.5pt},
   note/.style={draw=ink!20, fill=white, rounded corners=2pt, align=left,
-    text=ink, inner sep=4pt, font=\sffamily\scriptsize},
+    text=ink, inner sep=4pt, font=\sffamily\footnotesize},
   tokenedge/.style={->, draw=tokenblue!85!black, line width=0.9pt},
   kvtap/.style={draw=tokenblue!47, line width=0.55pt},
   kvbus/.style={->, draw=tokenblue!85!black, line width=1.05pt},
@@ -63,8 +63,8 @@
   lossedge/.style={->, draw=supervise!92!black, line width=0.85pt},
   supervisionbus/.style={draw=supervise!92!black, line width=0.9pt},
   anchorinput/.style={->, draw=tokenblue!80!black, line width=0.8pt},
-  label/.style={font=\sffamily\scriptsize, text=muted, align=center},
-  tiny/.style={font=\sffamily\tiny, text=muted, align=center}
+  label/.style={font=\sffamily\footnotesize, text=muted, align=center},
+  tiny/.style={font=\sffamily\scriptsize, text=muted, align=center}
 }
 
 \begin{document}
@@ -92,9 +92,9 @@
 \draw[tokenedge] (tt)--(tq);
 \node[tokenmodule, text width=40mm] (tmha) at (-6.15,3.85)
   {causal MHA\\$\operatorname{softmax}(q_t^\ell K_{\le t}^{\ell\top})V_{\le t}^\ell$};
-\draw[kvbus] ($(t0.south)+(0,-0.30)$)--++(-0.55,0) |- (tmha.west)
-  node[pos=0.63,left,tiny] {$W_K^\ell,W_V^\ell$};
-\draw[tokenedge] (tq) to[out=-100,in=20] (tmha.east);
+\draw[kvbus] ($(t0.south)+(0,-0.30)$)--++(-0.45,0) |- (tmha.west);
+\node[tiny, anchor=west] at (-8.62,5.30) {$W_K^\ell,W_V^\ell$};
+\draw[tokenedge] (tq.south) -- (tq.south |- tmha.north);
 \node[module, minimum width=28mm] (tblock) at (-6.15,2.65) {remaining pre-norm token blocks};
 \node[loss, minimum width=28mm] (tlogits) at (-6.15,1.40) {$W_{\rm lm}f_t$\\LM logits};
 \node[target] (tnext) at (-6.15,0.30) {$x_{t+1}$};
@@ -113,10 +113,10 @@
   {\draw[poolfine] (\a)--(\f); \draw[poolfine] (\b)--(\f);}
 \foreach \a/\b/\c/\d/\s in {lx0/lx1/lx2/lx3/lc0,lx2/lx3/lx4/lx5/lc1,lx4/lx5/lx6/lxt/lc2}
   {\draw[poolcoarse] (\a)--(\s); \draw[poolcoarse] (\b)--(\s); \draw[poolcoarse] (\c)--(\s); \draw[poolcoarse] (\d)--(\s);}
-\foreach \a/\b in {lf0/lf1,lf1/lf2,lf2/lf3,lf3/lf4,lf4/lf5} \draw[causalFine] (\a)--(\b);
-\draw[causalCoarse] (lc0)--(lc1);
-\draw[causalFine] (lf0) to[bend right=16] node[below,tiny] {$\Phi_{\rm f}$} (lf6);
-\draw[causalCoarse] (lc0) to[bend left=16] node[above,tiny] {$\Phi_{\rm c}$} (lc2);
+\foreach \a/\b in {lf0/lf1,lf1/lf2,lf2/lf3,lf3/lf4,lf4/lf5,lf5/lf6} \draw[causalFine] (\a)--(\b);
+\draw[causalCoarse] (lc0)--(lc1); \draw[causalCoarse] (lc1)--(lc2);
+\draw[causalFine] (lf0) to[bend right=16] node[pos=0.20,below,tiny] {$\Phi_{\rm f}$} (lf6);
+\draw[causalCoarse] (lc0) to[bend left=16] node[pos=0.80,above,tiny] {$\Phi_{\rm c}$} (lc2);
 % Fine candidates always use the lane above the fine row.
 \coordinate (lfbus) at ($(lf5.north)+(0,0.35)$);
 \foreach \a in {lf5,lf6} \draw[localbus] (\a.north)--(\a.north |- lfbus);
@@ -153,10 +153,10 @@
   {\draw[poolfine] (\a)--(\f); \draw[poolfine] (\b)--(\f);}
 \foreach \a/\b/\c/\d/\s in {gx0/gx1/gx2/gx3/gc0,gx2/gx3/gx4/gx5/gc1,gx4/gx5/gx6/gxt/gc2}
   {\draw[poolcoarse] (\a)--(\s); \draw[poolcoarse] (\b)--(\s); \draw[poolcoarse] (\c)--(\s); \draw[poolcoarse] (\d)--(\s);}
-\foreach \a/\b in {gf0/gf1,gf1/gf2,gf2/gf3,gf3/gf4,gf4/gf5} \draw[causalFine] (\a)--(\b);
-\draw[causalCoarse] (gc0)--(gc1);
-\draw[causalFine] (gf0) to[bend right=16] node[below,tiny] {$\Phi_{\rm f}$} (gf6);
-\draw[causalCoarse] (gc0) to[bend left=16] node[above,tiny] {$\Phi_{\rm c}$} (gc2);
+\foreach \a/\b in {gf0/gf1,gf1/gf2,gf2/gf3,gf3/gf4,gf4/gf5,gf5/gf6} \draw[causalFine] (\a)--(\b);
+\draw[causalCoarse] (gc0)--(gc1); \draw[causalCoarse] (gc1)--(gc2);
+\draw[causalFine] (gf0) to[bend right=16] node[pos=0.20,below,tiny] {$\Phi_{\rm f}$} (gf6);
+\draw[causalCoarse] (gc0) to[bend left=16] node[pos=0.80,above,tiny] {$\Phi_{\rm c}$} (gc2);
 \coordinate (gfbus) at ($(gf0.north)+(0,0.35)$);
 \foreach \a in {gf0,gf1,gf2,gf3,gf4,gf5,gf6} \draw[globalbus] (\a.north)--(\a.north |- gfbus);
 \draw[globalbus] (gfbus)-|(8.85,1.65);
@@ -214,7 +214,7 @@
 \node[tokenmodule, text width=48mm] (mtmha) at (-4.65,2.85)
   {causal token attention reads the earlier contextual key/value states};
 \draw[kvbus] ($(mtk.south)+(0,-0.34)$)--++(-0.70,0) |- (mtmha.west);
-\draw[tokenedge] (mtq) to[out=-100,in=18] (mtmha.east);
+\draw[tokenedge] (mtq.south) -- (mtq.south |- mtmha.north);
 \node[loss, minimum width=45mm] (mtloss) at (-4.65,1.45) {query CE toward the exact $v_2$};
 \draw[lossedge] (mtmha)--(mtloss);
 \node[label, text width=58mm] at (-4.65,-1.45)
@@ -227,13 +227,16 @@
   \node[fineatom] (\name) at (\x,4.75) {};
 \foreach \x/\name in {1.70/mc0,3.10/mc1,4.50/mc2}
   \node[coarseatom] (\name) at (\x,3.55) {};
-\draw[poolfine] (ms0)--(mf0); \draw[poolfine] (ms1)--(mf0);
-\draw[poolfine] (ms1)--(mf1); \draw[poolfine] (ms2)--(mf1);
-\foreach \a in {ms0,ms1,ms2,ms3} \draw[poolcoarse] (\a)--(mc0);
-\foreach \a/\b in {mf0/mf1,mf1/mf2,mf2/mf3,mf3/mf4,mf4/mf5} \draw[causalFine] (\a)--(\b);
-\draw[causalCoarse] (mc0)--(mc1);
-\draw[causalFine, line width=1.05pt] (mf0) to[bend right=16] node[below,tiny] {binding transport through $\Phi_{\rm f}$} (mf6);
-\draw[causalCoarse, line width=1.05pt] (mc0) to[bend left=16] node[above,tiny] {or $\Phi_{\rm c}$} (mc2);
+\foreach \a/\b/\f in {ms0/ms1/mf0,ms1/ms2/mf1,ms2/ms3/mf2,ms3/ms4/mf3,ms4/ms5/mf4,ms5/ms6/mf5,ms6/mst/mf6}
+  {\draw[poolfine] (\a)--(\f); \draw[poolfine] (\b)--(\f);}
+\foreach \a/\b/\c/\d/\s in {ms0/ms1/ms2/ms3/mc0,ms2/ms3/ms4/ms5/mc1,ms4/ms5/ms6/mst/mc2}
+  {\draw[poolcoarse] (\a)--(\s); \draw[poolcoarse] (\b)--(\s); \draw[poolcoarse] (\c)--(\s); \draw[poolcoarse] (\d)--(\s);}
+\draw[poolfine, draw=finegreen!75, line width=0.6pt] (ms0)--(mf0); \draw[poolfine, draw=finegreen!75, line width=0.6pt] (ms1)--(mf0);
+\foreach \a in {ms0,ms1} \draw[poolcoarse, draw=coarsered!75, line width=0.6pt] (\a)--(mc0);
+\foreach \a/\b in {mf0/mf1,mf1/mf2,mf2/mf3,mf3/mf4,mf4/mf5,mf5/mf6} \draw[causalFine] (\a)--(\b);
+\draw[causalCoarse] (mc0)--(mc1); \draw[causalCoarse] (mc1)--(mc2);
+\draw[causalFine, line width=1.05pt] (mf0) to[bend right=16] node[pos=0.30,below,tiny] {binding transport through $\Phi_{\rm f}$} (mf6);
+\draw[causalCoarse, line width=1.05pt] (mc0) to[bend left=16] node[pos=0.90,above,tiny] {or $\Phi_{\rm c}$} (mc2);
 \coordinate (mfbus) at ($(mf5.north)+(0,0.34)$);
 \foreach \a in {mf5,mf6} \draw[localbus] (\a.north)--(\a.north |- mfbus);
 \draw[localbus] (mfbus)-|(7.90,1.20);
@@ -292,7 +295,7 @@
 \node[tokenmodule, text width=40mm] (artmha) at (-6.15,2.80)
   {causal MHA reads the earlier contextual key/value states};
 \draw[kvbus] ($(art0.south)+(0,-0.34)$)--++(-0.55,0) |- (artmha.west);
-\draw[tokenedge] (artq) to[out=-100,in=18] (artmha.east);
+\draw[tokenedge] (artq.south) -- (artq.south |- artmha.north);
 \node[loss, minimum width=32mm] (artloss) at (-6.15,1.35) {NLL of target $v$};
 \draw[lossedge] (artmha)--(artloss);
 \node[label] at (-6.15,-1.75) {No routed-group ablation.};
@@ -301,8 +304,8 @@
 \foreach \x/\name in {-2.05/arf0,-1.05/arf1,-0.05/arf2,0.95/arf3,1.95/arf4} \node[fineatom] (\name) at (\x,5.45) {};
 \foreach \x/\name in {-1.45/arc0,0/arc1,1.45/arc2} \node[coarseatom] (\name) at (\x,4.25) {};
 \node[font=\tiny,text=supervise] at (arf0.center) {$uv$}; \node[font=\tiny,text=supervise] at (arc0.center) {$uv$};
-\foreach \a/\b in {arf0/arf1,arf1/arf2,arf2/arf3} \draw[causalFine] (\a)--(\b);
-\draw[causalCoarse] (arc0)--(arc1);
+\foreach \a/\b in {arf0/arf1,arf1/arf2,arf2/arf3,arf3/arf4} \draw[causalFine] (\a)--(\b);
+\draw[causalCoarse] (arc0)--(arc1); \draw[causalCoarse] (arc1)--(arc2);
 \draw[causalFine] (arf0) to[bend right=16] (arf4); \draw[causalCoarse] (arc0) to[bend left=16] (arc2);
 \coordinate (arfbus) at ($(arf3.north)+(0,0.35)$);
 \foreach \a in {arf3,arf4} \draw[localbus] (\a.north)--(\a.north |- arfbus);
@@ -311,7 +314,7 @@
 \foreach \a in {arc1,arc2} \draw[localbus] (\a.south)--(\a.south |- arcbus);
 \draw[localbus] (arcbus)-|(-2.70,1.25);
 \draw[excluded] (arf0.west)--++(-0.34,0); \draw[excluded] (arc0.west)--++(-0.34,0);
-\node[token] (arlt) at (0,3.25) {$h_t^0(u)$};
+\node[token] (arlt) at (0,3.25) {$h_t^0(u)$}; \node[tiny, anchor=east] at ($(arlt.west)+(-0.08,0)$) {thin anchor};
 \node[query] (arlq) at (0,2.25) {group queries $q_t^g$}; \draw[tokenedge] (arlt)--(arlq);
 \node[localmodule, minimum width=18mm] (arlcr) at (-1.15,1.15) {coarse router\\or zero};
 \node[localmodule, minimum width=18mm] (arlfr) at (1.15,1.15) {fine router\\or zero};
@@ -331,8 +334,8 @@
 \foreach \x/\name in {4.10/argf0,5.10/argf1,6.10/argf2,7.10/argf3,8.10/argf4} \node[fineatom] (\name) at (\x,5.45) {};
 \foreach \x/\name in {4.70/argc0,6.15/argc1,7.60/argc2} \node[coarseatom] (\name) at (\x,4.25) {};
 \node[font=\tiny,text=supervise] at (argf0.center) {$uv$}; \node[font=\tiny,text=supervise] at (argc0.center) {$uv$};
-\foreach \a/\b in {argf0/argf1,argf1/argf2,argf2/argf3} \draw[causalFine] (\a)--(\b);
-\draw[causalCoarse] (argc0)--(argc1);
+\foreach \a/\b in {argf0/argf1,argf1/argf2,argf2/argf3,argf3/argf4} \draw[causalFine] (\a)--(\b);
+\draw[causalCoarse] (argc0)--(argc1); \draw[causalCoarse] (argc1)--(argc2);
 \draw[causalFine] (argf0) to[bend right=16] (argf4); \draw[causalCoarse] (argc0) to[bend left=16] (argc2);
 \coordinate (argfbus) at ($(argf0.north)+(0,0.35)$);
 \foreach \a in {argf0,argf1,argf2,argf3,argf4} \draw[globalbus] (\a.north)--(\a.north |- argfbus);
@@ -340,7 +343,7 @@
 \coordinate (argcbus) at ($(argc0.south)+(0,-0.35)$);
 \foreach \a in {argc0,argc1,argc2} \draw[globalbus] (\a.south)--(\a.south |- argcbus);
 \draw[globalbus] (argcbus)-|(3.45,1.25);
-\node[token] (argt) at (6.15,3.25) {$h_t^0(u)$};
+\node[token] (argt) at (6.15,3.25) {$h_t^0(u)$}; \node[tiny, anchor=east] at ($(argt.west)+(-0.08,0)$) {thin anchor};
 \node[query] (argq) at (6.15,2.25) {group queries $q_t^g$}; \draw[tokenedge] (argt)--(argq);
 \node[globalmodule, minimum width=18mm] (argcr) at (5.00,1.15) {coarse router\\or zero};
 \node[globalmodule, minimum width=18mm] (argfr) at (7.30,1.15) {fine router\\or zero};
@@ -369,14 +372,14 @@
 % Page 4: LCA. The three model columns use the same vertical grammar.
 % ==========================================================================
 \begin{tikzpicture}[x=1cm,y=1cm]
-\node[title] at (0,9.20) {LCA MARKER COUNTING: DISTRIBUTED EVIDENCE AND READBACK};
-\node[subtitle] at (0,8.80) {For each supervised prefix, predict whether its marker count exceeds the configured threshold.};
+\node[title] at (0,9.55) {LCA MARKER COUNTING: DISTRIBUTED EVIDENCE AND READBACK};
+\node[subtitle] at (0,9.15) {For each supervised prefix, predict whether its marker count exceeds the configured threshold.};
 \foreach \x/\name/\lab in {-8.3/lx0/noise,-7.35/lm0/$\blacklozenge$,-6.40/lx1/$\cdots$,-5.45/lm1/$\blacklozenge$,-4.50/lx2/$\cdots$,-3.55/lm2/$\blacklozenge$,-2.60/lx3/$\cdots$,-1.65/lxt/$x_t$}
-  \node[token] (\name) at (\x,7.90) {\lab};
-\node[target] (lyt) at (0.10,7.90) {$y_t=\mathbf1\{N_t\ge\theta_t\}$}; \draw[lossedge] (lxt)--(lyt);
+  \node[token] (\name) at (\x,8.25) {\lab};
+\node[target] (lyt) at (0.10,8.25) {$y_t=\mathbf1\{N_t\ge\theta_t\}$}; \draw[lossedge] (lxt)--(lyt);
 \draw[decorate, decoration={brace,mirror,amplitude=4pt}, draw=supervise!85!black]
-  (-8.70,7.42)--(-2.15,7.42) node[midway,below=4pt,label] {$\blacklozenge$ = marker; $N_t$ counts markers in the prefix};
-\node[note, text width=61mm] at (5.50,7.90)
+  (-8.70,7.80)--(-2.15,7.80) node[midway,below=3pt,label] {$\blacklozenge$ = marker; $N_t$ counts markers in the prefix};
+\node[note, text width=61mm] at (5.50,8.25)
   {Initial calibration supervises only the final $t$; the repaired task supervises every valid prefix.};
 
 \foreach \cx/\name in {-6.15/ltt,0/lll,6.15/lgg}
@@ -386,15 +389,15 @@
 \node[paneltitle] at (6.15,6.65) {Repaired b75 global recipe};
 
 % LCA token column.
-\foreach \x/\name/\lab in {-7.65/lt0/$h_j^\ell(\blacklozenge)$,-6.45/lt1/$h_{j+1}^\ell$,-5.25/lt2/$h_k^\ell(\blacklozenge)$,-4.55/lttt/$h_t^\ell$}
+\foreach \x/\name/\lab in {-7.90/lt0/$h_j^\ell(\blacklozenge)$,-6.75/lt1/$h_{j+1}^\ell$,-5.60/lt2/$h_k^\ell(\blacklozenge)$,-4.35/lttt/$h_t^\ell$}
   \node[token] (\name) at (\x,5.55) {\lab};
 \foreach \name in {lt0,lt1,lt2,lttt} \draw[kvtap] (\name.south)--++(0,-0.34);
 \draw[kvtap] ($(lt0.south)+(0,-0.34)$)--($(lttt.south)+(0,-0.34)$);
-\node[query] (lttq) at (-4.55,4.35) {query\\$q_t^\ell$}; \draw[tokenedge] (lttt)--(lttq);
+\node[query] (lttq) at (-4.35,4.35) {query\\$q_t^\ell$}; \draw[tokenedge] (lttt)--(lttq);
 \node[tokenmodule, text width=40mm] (lttmha) at (-6.15,2.80)
   {causal MHA combines marker-bearing key/value states};
 \draw[kvbus] ($(lt0.south)+(0,-0.34)$)--++(-0.55,0) |- (lttmha.west);
-\draw[tokenedge] (lttq) to[out=-100,in=18] (lttmha.east);
+\draw[tokenedge] (lttq.south) -- (lttq.south |- lttmha.north);
 \node[loss, minimum width=34mm] (lttloss) at (-6.15,1.30) {prefix logits and CE};
 \draw[lossedge] (lttmha)--(lttloss);
 \node[label, text width=48mm] at (-6.15,-1.80) {Every query natively reads its full token prefix.};
@@ -403,8 +406,8 @@
 \foreach \x/\name in {-2.05/llf0,-1.05/llf1,-0.05/llf2,0.95/llf3,1.95/llf4} \node[fineatom] (\name) at (\x,5.45) {};
 \foreach \x/\name in {-1.45/llc0,0/llc1,1.45/llc2} \node[coarseatom] (\name) at (\x,4.25) {};
 \foreach \a in {llf0,llf2,llf3,llc0,llc1} \node[font=\tiny,text=supervise] at (\a.center) {$\blacklozenge$};
-\foreach \a/\b in {llf0/llf1,llf1/llf2,llf2/llf3} \draw[causalFine] (\a)--(\b);
-\draw[causalCoarse] (llc0)--(llc1);
+\foreach \a/\b in {llf0/llf1,llf1/llf2,llf2/llf3,llf3/llf4} \draw[causalFine] (\a)--(\b);
+\draw[causalCoarse] (llc0)--(llc1); \draw[causalCoarse] (llc1)--(llc2);
 \draw[causalFine] (llf0) to[bend right=16] (llf4); \draw[causalCoarse] (llc0) to[bend left=16] (llc2);
 \coordinate (llfbus) at ($(llf3.north)+(0,0.35)$);
 \foreach \a in {llf3,llf4} \draw[localbus] (\a.north)--(\a.north |- llfbus);
@@ -413,7 +416,7 @@
 \foreach \a in {llc1,llc2} \draw[localbus] (\a.south)--(\a.south |- llcbus);
 \draw[localbus] (llcbus)-|(-2.70,1.25);
 \draw[excluded] (llf0.west)--++(-0.34,0); \draw[excluded] (llc0.west)--++(-0.34,0);
-\node[token] (llh) at (0,3.25) {$h_t^0$};
+\node[token] (llh) at (0,3.25) {$h_t^0$}; \node[tiny, anchor=east] at ($(llh.west)+(-0.08,0)$) {thin anchor};
 \node[query] (llq) at (0,2.25) {group queries $q_t^g$}; \draw[tokenedge] (llh)--(llq);
 \node[localmodule, minimum width=18mm] (llcr) at (-1.15,1.15) {coarse router\\$|\mathcal C_t^{\rm c}|\le2$};
 \node[localmodule, minimum width=18mm] (llfr) at (1.15,1.15) {fine router\\$|\mathcal C_t^{\rm f}|\le2$};
@@ -427,14 +430,14 @@
 \node[loss, minimum width=27mm] (llloss) at (0,-3.00) {final-query CE only};
 \draw[mergeedge] (llmerge)--(llwo); \draw[mergeedge] (llwo)--(lladd); \draw[lossedge] (lladd)--(llloss);
 \draw[anchorinput] (2.25,-2.10)--(lladd.east) node[midway,above,tiny] {same $h_t^0$};
-\node[tiny] at (0,-3.45) {top-$k=16$ is nonbinding; observed: chance level};
+\node[tiny, text width=50mm] at (0,-3.55) {top-$k=16$ is nonbinding;\\observed: chance level};
 
 % LCA global set column, same geometry.
 \foreach \x/\name in {4.10/lgf0,5.10/lgf1,6.10/lgf2,7.10/lgf3,8.10/lgf4} \node[fineatom] (\name) at (\x,5.45) {};
 \foreach \x/\name in {4.70/lgc0,6.15/lgc1,7.60/lgc2} \node[coarseatom] (\name) at (\x,4.25) {};
 \foreach \a in {lgf0,lgf2,lgf3,lgc0,lgc1} \node[font=\tiny,text=supervise] at (\a.center) {$\blacklozenge$};
-\foreach \a/\b in {lgf0/lgf1,lgf1/lgf2,lgf2/lgf3} \draw[causalFine] (\a)--(\b);
-\draw[causalCoarse] (lgc0)--(lgc1);
+\foreach \a/\b in {lgf0/lgf1,lgf1/lgf2,lgf2/lgf3,lgf3/lgf4} \draw[causalFine] (\a)--(\b);
+\draw[causalCoarse] (lgc0)--(lgc1); \draw[causalCoarse] (lgc1)--(lgc2);
 \draw[causalFine] (lgf0) to[bend right=16] (lgf4); \draw[causalCoarse] (lgc0) to[bend left=16] (lgc2);
 \coordinate (lgfbus) at ($(lgf0.north)+(0,0.35)$);
 \foreach \a in {lgf0,lgf1,lgf2,lgf3,lgf4} \draw[globalbus] (\a.north)--(\a.north |- lgfbus);
@@ -442,7 +445,7 @@
 \coordinate (lgcbus) at ($(lgc0.south)+(0,-0.35)$);
 \foreach \a in {lgc0,lgc1,lgc2} \draw[globalbus] (\a.south)--(\a.south |- lgcbus);
 \draw[globalbus] (lgcbus)-|(3.45,1.25);
-\node[token] (lgh) at (6.15,3.25) {$h_t^0$};
+\node[token] (lgh) at (6.15,3.25) {$h_t^0$}; \node[tiny, anchor=east] at ($(lgh.west)+(-0.08,0)$) {thin anchor};
 \node[query] (lgq) at (6.15,2.25) {group queries $q_t^g$}; \draw[tokenedge] (lgh)--(lgq);
 \node[globalmodule, minimum width=18mm] (lgcr) at (5.00,1.15) {coarse router\\all $e_m^{\rm c}\le t$};
 \node[globalmodule, minimum width=18mm] (lgfr) at (7.30,1.15) {fine router\\all $e_m^{\rm f}\le t$};
@@ -460,7 +463,7 @@
 \foreach \x/\name in {4.15/lgy0,5.15/lgy1,6.15/lgy2,7.15/lgy3,8.15/lgy4}
   {\node[loss, minimum width=7mm, minimum height=5mm, inner sep=1pt] (\name) at (\x,-3.05) {$y$};
    \draw[lossedge] (\x,-2.55)--(\name.north);}
-\node[tiny] at (6.15,-3.48) {prefix CE at every valid position; dense scores; full all-past routing};
+\node[tiny, text width=50mm] at (6.15,-3.55) {prefix CE at every valid position;\\dense scores; full all-past routing};
 
 \node[note, text width=174mm] at (0,-5.10)
   {\textbf{Three controlled changes.}  Candidate reachability changes from two recent endpoints to every sealed past atom; routing bandwidth changes from an already nonbinding top-$k=16$ to full routing; supervision changes from one final target to every valid prefix.  Score mode changes memory materialization, not the dot-product/softmax routing equation.};
