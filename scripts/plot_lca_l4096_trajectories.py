@@ -162,6 +162,8 @@ def main() -> None:
         c.line(left, bottoms, left, top)
         c.text(left + 62, bottoms - 36, "training update", 10)
         c.text(left + 40, top + 14, title, 11)
+        c.color(0.08, 0.08, 0.08)
+        c.text(left - 34, top + 8, "validation accuracy", 7)
 
         for tick in (0, 2000, 4000, 6000, 8000):
             x = sx(tick, left)

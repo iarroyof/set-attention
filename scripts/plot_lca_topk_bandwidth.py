@@ -157,7 +157,7 @@ def main() -> None:
 
     # Peak-memory panel.
     mem_min, mem_max = 2300.0, 2730.0
-    draw_axes(lefts[1], "peak training VRAM", mem_min, mem_max,
+    draw_axes(lefts[1], "peak training VRAM (MiB)", mem_min, mem_max,
               (2300.0, 2400.0, 2500.0, 2600.0, 2700.0), lambda value: f"{int(value)}")
 
     def mem_y(value: float) -> float:

@@ -12,7 +12,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
 endobj
 5 0 obj
-<< /Length 8650 >>
+<< /Length 8847 >>
 stream
 BT /F1 13 Tf 150.00 372.00 Td (LCA L=4096 validation trajectories \(3 seeds, one host\)) Tj ET
 0.080 0.080 0.080 rg 0.080 0.080 0.080 RG
@@ -21,6 +21,8 @@ BT /F1 13 Tf 150.00 372.00 Td (LCA L=4096 validation trajectories \(3 seeds, one
 60.00 70.00 m 60.00 340.00 l S
 BT /F1 10 Tf 122.00 34.00 Td (training update) Tj ET
 BT /F1 11 Tf 100.00 354.00 Td (with dropout \(0.1\)) Tj ET
+0.080 0.080 0.080 rg 0.080 0.080 0.080 RG
+BT /F1 7 Tf 26.00 348.00 Td (validation accuracy) Tj ET
 0.860 0.860 0.860 rg 0.860 0.860 0.860 RG
 0.50 w
 60.00 70.00 m 60.00 340.00 l S
@@ -97,6 +99,8 @@ BT /F1 8 Tf 26.00 337.00 Td (1.0) Tj ET
 415.00 70.00 m 415.00 340.00 l S
 BT /F1 10 Tf 477.00 34.00 Td (training update) Tj ET
 BT /F1 11 Tf 455.00 354.00 Td (dropout-free) Tj ET
+0.080 0.080 0.080 rg 0.080 0.080 0.080 RG
+BT /F1 7 Tf 381.00 348.00 Td (validation accuracy) Tj ET
 0.860 0.860 0.860 rg 0.860 0.860 0.860 RG
 0.50 w
 415.00 70.00 m 415.00 340.00 l S
@@ -194,5 +198,5 @@ xref
 0000000311 00000 n 
 trailer << /Size 6 /Root 1 0 R >>
 startxref
-9013
+9210
 %%EOF

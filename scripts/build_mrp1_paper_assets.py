@@ -616,7 +616,7 @@ def write_blur_path_frontier(cells: dict[tuple[int, int, str], dict[str, str]]) 
             if (L, B) == (4096, 4):
                 lines.append("\\node[anchor=west,align=left,font=\\scriptsize,text=gray!65!black] at (0.10,0.33) {token, b0, b25 censored};")
             lines.append("\\end{scope}")
-    legend_y = -top_pad - len(row_Ls) * (panel_h + y_gap) + 0.18
+    legend_y = -top_pad - len(row_Ls) * (panel_h + y_gap) - 0.30
     legend_x = left_pad
     for name in ROWS:
         color = ROW_COLOR[name]
@@ -859,7 +859,7 @@ def write_mechanism_allocation(cells: dict[tuple[int, int, str], dict[str, str]]
                 lines.append(f"\\filldraw[fill={path_color},draw=white,line width=0.25pt,opacity=0.92] ({px:.2f},{py:.2f}) circle (1.55pt);")
             if len(coords) > 1:
                 lines.append(f"\\draw[{path_color},{dash},line width=0.88pt,opacity=0.82] " + " -- ".join(coords) + ";")
-        lines.append(f"\\node[anchor=west,font=\\scriptsize,text={color}] at (0.12,{panel_h-0.30:.2f}) {{{group} route}};")
+        lines.append(f"\\node[anchor=west,font=\\scriptsize,text={color},fill=white,fill opacity=0.82,text opacity=1,inner sep=1.5pt] at (0.12,{panel_h-0.14:.2f}) {{{group} route}};")
         lines.append("\\end{scope}")
 
     draw_route_panel(0, "fine", "blue!70")
@@ -870,7 +870,7 @@ def write_mechanism_allocation(cells: dict[tuple[int, int, str], dict[str, str]]
     for L in (512, 1024, 2048, 3584, 4096):
         lines.append(f"\\draw[{color_by_L[L]},line width=0.95pt] ({lx:.2f},{legend_y:.2f}) -- ({lx+0.38:.2f},{legend_y:.2f});")
         lines.append(f"\\node[anchor=west,font=\\scriptsize] at ({lx+0.45:.2f},{legend_y:.2f}) {{$L={L}$}};")
-        lx += 1.42
+        lx += 1.95
     lines.append(f"\\draw[black,dash pattern=on 3.6pt off 2.0pt,line width=0.85pt] ({lx+0.28:.2f},{legend_y:.2f}) -- ({lx+0.75:.2f},{legend_y:.2f});")
     lines.append(f"\\node[anchor=west,font=\\scriptsize] at ({lx+0.84:.2f},{legend_y:.2f}) {{B3}};")
     lines.append(f"\\draw[black,line width=0.85pt] ({lx+1.55:.2f},{legend_y:.2f}) -- ({lx+2.02:.2f},{legend_y:.2f});")
@@ -947,7 +947,7 @@ def _write_bar_figure(
 def write_routing_diagnostics(cells: dict[tuple[int, int, str], dict[str, str]], seed_rows: dict[tuple[int, int, str], list[dict[str, str]]]) -> None:
     ROUTING_TEX.parent.mkdir(parents=True, exist_ok=True)
     panel_w = 3.18
-    panel_h = 1.88
+    panel_h = 1.88 * 1.3
     x_gap = 0.50
     y_gap = 0.92
     metrics = [
@@ -1076,21 +1076,25 @@ def write_routing_diagnostics(cells: dict[tuple[int, int, str], dict[str, str]],
             if r_idx == len(metrics) - 1:
                 lines.append(f"\\node[anchor=north,font=\\tiny,text=gray!70!black] at ({panel_w/2:.2f},-0.38) {{coarse-head fraction}};")
             lines.append("\\end{scope}")
+    # Two-row legend: group/color on row 1, batch/line-style on row 2, each
+    # entry spaced >=2.3 units apart so long labels ("coarse w4/s2") cannot
+    # run into the next entry's marker.
     legend_y = -len(metrics) * (panel_h + y_gap) + 0.20
     lines.append(f"\\fill[blue!72] (0,{legend_y:.2f}) rectangle (0.18,{legend_y+0.12:.2f});")
     lines.append(f"\\node[anchor=west,font=\\scriptsize] at (0.25,{legend_y+0.06:.2f}) {{fine w2/s1}};")
-    lines.append(f"\\fill[orange!88] (1.55,{legend_y:.2f}) rectangle (1.73,{legend_y+0.12:.2f});")
-    lines.append(f"\\node[anchor=west,font=\\scriptsize] at (1.80,{legend_y+0.06:.2f}) {{coarse w4/s2}};")
-    lines.append(f"\\draw[black,dash pattern=on 3.6pt off 2.0pt,line width=0.70pt] (3.35,{legend_y+0.06:.2f}) -- (3.85,{legend_y+0.06:.2f});")
-    lines.append(f"\\filldraw[fill=black,draw=white,line width=0.28pt] (3.60,{legend_y+0.06:.2f}) circle (0.052);")
-    lines.append(f"\\node[anchor=west,font=\\scriptsize] at (3.98,{legend_y+0.06:.2f}) {{B3}};")
-    lines.append(f"\\draw[black,line width=0.55pt,opacity=0.60] (4.65,{legend_y+0.06:.2f}) -- (5.15,{legend_y+0.06:.2f});")
-    lines.append(f"\\filldraw[fill=black,draw=black,line width=0.20pt,opacity=0.60] (4.87,{legend_y+0.015:.2f}) rectangle (4.96,{legend_y+0.105:.2f});")
-    lines.append(f"\\node[anchor=west,font=\\scriptsize] at (5.27,{legend_y+0.06:.2f}) {{B4}};")
-    lines.append(f"\\draw[black,dash pattern=on 0.8pt off 1.6pt,line width=0.70pt] (5.95,{legend_y+0.06:.2f}) -- (6.45,{legend_y+0.06:.2f});")
-    lines.append(f"\\filldraw[fill=black,draw=white,line width=0.28pt] (6.20,{legend_y+0.12:.2f}) -- (6.14,{legend_y+0.01:.2f}) -- (6.26,{legend_y+0.01:.2f}) -- cycle;")
-    lines.append(f"\\node[anchor=west,font=\\scriptsize] at (6.58,{legend_y+0.06:.2f}) {{B16}};")
-    lines.append(f"\\node[anchor=west,align=left,font=\\scriptsize,text width=17.3cm] at (0,{legend_y-0.42:.2f}) {{Five-seed means with 95\\% t-intervals. Effective range uses log y; entropy/top-1 use zoomed linear y. Fine traces run b0$\\to$b75, coarse traces run b25$\\to$b100; endpoints appear only when that group exists.}};")
+    lines.append(f"\\fill[orange!88] (2.30,{legend_y:.2f}) rectangle (2.48,{legend_y+0.12:.2f});")
+    lines.append(f"\\node[anchor=west,font=\\scriptsize] at (2.55,{legend_y+0.06:.2f}) {{coarse w4/s2}};")
+    legend_y2 = legend_y - 0.40
+    lines.append(f"\\draw[black,dash pattern=on 3.6pt off 2.0pt,line width=0.70pt] (0.00,{legend_y2+0.06:.2f}) -- (0.50,{legend_y2+0.06:.2f});")
+    lines.append(f"\\filldraw[fill=black,draw=white,line width=0.28pt] (0.25,{legend_y2+0.06:.2f}) circle (0.052);")
+    lines.append(f"\\node[anchor=west,font=\\scriptsize] at (0.63,{legend_y2+0.06:.2f}) {{B3}};")
+    lines.append(f"\\draw[black,line width=0.55pt,opacity=0.60] (2.30,{legend_y2+0.06:.2f}) -- (2.80,{legend_y2+0.06:.2f});")
+    lines.append(f"\\filldraw[fill=black,draw=black,line width=0.20pt,opacity=0.60] (2.51,{legend_y2+0.015:.2f}) rectangle (2.60,{legend_y2+0.105:.2f});")
+    lines.append(f"\\node[anchor=west,font=\\scriptsize] at (2.93,{legend_y2+0.06:.2f}) {{B4}};")
+    lines.append(f"\\draw[black,dash pattern=on 0.8pt off 1.6pt,line width=0.70pt] (4.60,{legend_y2+0.06:.2f}) -- (5.10,{legend_y2+0.06:.2f});")
+    lines.append(f"\\filldraw[fill=black,draw=white,line width=0.28pt] (4.85,{legend_y2+0.12:.2f}) -- (4.79,{legend_y2+0.01:.2f}) -- (4.91,{legend_y2+0.01:.2f}) -- cycle;")
+    lines.append(f"\\node[anchor=west,font=\\scriptsize] at (5.23,{legend_y2+0.06:.2f}) {{B16}};")
+    lines.append(f"\\node[anchor=west,align=left,font=\\scriptsize,text width=17.3cm] at (0,{legend_y2-0.42:.2f}) {{Five-seed means with 95\\% t-intervals. Effective range uses log y; entropy/top-1 use zoomed linear y. Fine traces run b0$\\to$b75, coarse traces run b25$\\to$b100; endpoints appear only when that group exists.}};")
     lines.extend(["\\end{tikzpicture}", "\\end{document}", ""])
     ROUTING_TEX.write_text("\n".join(lines), encoding="utf-8")
 

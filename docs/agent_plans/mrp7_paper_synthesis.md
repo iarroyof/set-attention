@@ -624,7 +624,9 @@ Rebuilt via `scripts/build_benchmark_task_diagrams.sh` (copies to
 figure; all four diagram pages and paper pages 6 and 12 inspected at
 110–200 dpi.  Paper rebuild: 61 pages, 0 undefined, 0 overfull, 0 errors.
 
-### T3b — Generated-plot and table cleanliness (S–M, Sonnet)
+### T3b — Generated-plot and table cleanliness — DONE 2026-09-09 (Sonnet 5); record in `audit/MRP_7_paper_synthesis.md` ("T3b (generated-plot and table cleanliness)")
+
+(S–M, Sonnet)
 
 Edit generators, never the emitted `.tex`/`.pdf`:
 - `scripts/build_mrp1_paper_assets.py`
@@ -1028,8 +1030,8 @@ turn the memory theorem and the allocation theorem from qualitative
 paragraphs into measured tables, using only artifacts that already exist.
 
 Original order: T0 → T1 → T3 → T7 → T2 → T8 → T10 → T4 → T9 → T5 → T6.
-As of 2026-09-09, T0, T1, T2, T3a, T8, T10.3 and the theory half of T9 are
-done, so the remaining order is: **T3b → T7 → T4 → T9 (narrative) →
+As of 2026-09-09, T0, T1, T2, T3a, T3b, T8, T10.3 and the theory half of T9
+are done, so the remaining order is: **T7 → T4 → T9 (narrative) →
 T5 → T6**, with T10.1–2 optional at any point.  T7 still precedes T4 so the
 manifest covers its emitted TSVs, and T9 still precedes the T5 split so both
 versions inherit the revised prose.  T7.1 must regenerate
@@ -1037,64 +1039,78 @@ versions inherit the revised prose.  T7.1 must regenerate
 
 ## Durable Handoff
 
-Status: ACTIVE.  Executed so far: T0 (all items) and T1 (2026-09-09, Sonnet
-5); T2, T8, T10.3 and the theory half of T9 (2026-09-09, Fable 5.1); T3a,
-the Section 3.2 task diagrams and the architecture figure (2026-09-09,
-Opus 5).  T5 is decided (long-form master plus a derived 9-page version) but
-not executed.  Remaining: T3b, T7, T4, T9 (narrative), T5 (execution), T6,
-and optionally T10.1–2.
+Status: ACTIVE.  Executed so far: T0, T1, and T3b (2026-09-09, Sonnet 5);
+T2, T8, T10.3 and the theory half of T9 (2026-09-09, Fable 5.1); T3a, the
+Section 3.2 task diagrams and the architecture figure (2026-09-09, Opus 5).
+T5 is decided (long-form master plus a derived 9-page version) but not
+executed.  Remaining: T7, T4, T9 (narrative), T5 (execution), T6, and
+optionally T10.1–2.
 
-Build state: 57 pages (down from 61 after the T1 Future Work purge; main
-text is correspondingly shorter before References), 0 undefined
-citations/references, 0 overfull boxes, 0 TeX errors;
-`tests/theory/test_mrp6e_observable_laws.py` 11/11 and
-`tests/theory/test_mrp6b_memory_frontier.py` pass (re-verified after T1).
+Build state: 57 pages (down from 61 after the T1 Future Work purge; T3b did
+not change the page count), 0 undefined citations/references, 0 overfull
+boxes, 0 TeX errors; `tests/theory/test_mrp6e_observable_laws.py` 11/11 and
+`tests/theory/test_mrp6b_memory_frontier.py` pass (re-verified after T1; not
+re-run after T3b since T3b touched no theory/appendix content).
 
-Last completed action (2026-09-09, Sonnet 5): T0.1/T0.3/T0.4/T0.5 and T1.
-T0: confirmed the existing build already met the 61-page/0/0/0 baseline;
-deleted the three dead `.bib` entries (`langley00`, `kearns89`,
-`anonymous`, none referenced); removed the unused `todonotes` package;
-created `audit/MRP_7_paper_synthesis.md`.  T1: rewrote Future Work (deleted
-the five legacy subsections — Set-Dictionary Span, Compressive-Memory
-Evaluation, Hybrid Token--Set Bridge Pilot, Long-Context Data and Memory
-Tasks, Near-2 Compression Targets — replacing them with "Tokenizer-Matched
-Transfer (Registered Follow-Up)" and "Aggregation Operator and Fixed-VRAM
-Long-Context Protocol"; archived the deleted 356-line block to
-`docs/archive/deprecated_paper_content/future_work_legacy_20260908.tex` with
-one README row per deleted subsection); reworded the four named Appendix
-C/D subsections and deleted "Dropped Historical Parity Slice"; fixed the
-reverse-bridge paragraph's island labeling (L512/B16 vs L512/B4) and added
-the missing $\pm26.9$ (verified against `tables/sd_grid_final_matrix.tex`,
-not from memory); confirmed the F5 line-1076 nit was already resolved by an
-earlier session; ran the `\iffalse`-depth-aware legacy grep and logged every
-residual hit's justification in `audit/MRP_7_paper_synthesis.md`.  MRP-7A is
-now DONE (see its own Durable Handoff).
+Last completed action (2026-09-09, Sonnet 5): T0 (T0.1/T0.3/T0.4/T0.5), T1,
+and T3b, committed as `88f7f0e` (T0/T1) plus this session's T3b changes
+(uncommitted, see below).  T0/T1 summary: confirmed the 61-page/0/0/0
+baseline; removed three dead `.bib` entries and the unused `todonotes`
+package; rewrote Future Work (five legacy subsections replaced by two
+approval-gated follow-up subsections, archived to
+`docs/archive/deprecated_paper_content/future_work_legacy_20260908.tex`);
+reworded four Appendix C/D subsections and deleted "Dropped Historical
+Parity Slice"; fixed the reverse-bridge paragraph's island labeling and a
+missing CI; ran the legacy grep (all residual hits are named survivors).
+MRP-7A is now DONE.  T3b summary: found the actual current page numbers for
+Figs 6/8/9 and Table 7 differ from the 2026-09-08 audit's numbering (61 vs
+57 pages, floats reflow) and located them by caption-text search before
+editing; fixed Fig 6's legend/tick-label overlap (`legend_y` shifted down
+0.48 units); rebuilt Fig 8's legend as two rows and scaled `panel_h` x1.3;
+moved Fig 9's "fine/coarse route" annotations off the data (white-fill
+background) and fixed its bottom legend's entry spacing (1.42 -> 1.95);
+added/verified y-axis titles on the three LCA hand-rolled-canvas figures
+(`plot_lca_blur_frontier.py` already had them; `plot_lca_l4096_trajectories.py`
+gained "validation accuracy"; `plot_lca_topk_bandwidth.py`'s VRAM title
+gained its "(MiB)" unit); fixed Table 7's `$L$`-column vertical misalignment
+against its two-line `\shortstack` cells.  Also found and fixed a second,
+still-live instance of the F5 missing-noun sentence ("more specific and more
+interesting: under ...") that T1's single-line grep had missed because the
+word "interesting" wraps to the next source line — T1's claim that this nit
+was "already resolved" was wrong; it is now fixed at (post-edit) line 1120.
+Every visual fix was verified by rendering the affected page at 130-300 dpi
+and inspecting it directly, both before (to confirm the defect) and after
+(to confirm the fix), per the plan's visual-verification rule.
 
-Files changed: `out/final_paper_bundle/overleaf_ready/example_paper.tex`,
-`out/final_paper_bundle/overleaf_ready/example_paper.bib`,
-`docs/archive/deprecated_paper_content/README.md`,
-`docs/archive/deprecated_paper_content/future_work_legacy_20260908.tex` (new),
-`audit/MRP_7_paper_synthesis.md` (new), this file, and
-`docs/agent_plans/mrp7a_legacy_paper_content_deprecation.md`.
+Files changed (T3b, on top of the committed T0/T1 diff):
+`scripts/build_mrp1_paper_assets.py`,
+`scripts/plot_lca_l4096_trajectories.py`,
+`scripts/plot_lca_topk_bandwidth.py`,
+`out/final_paper_bundle/overleaf_ready/tables/lca_frontier.tex`,
+`out/final_paper_bundle/overleaf_ready/example_paper.tex` (one-word fix),
+`out/final_paper_bundle/plots/main/fig_lca_l4096_trajectories.pdf` (tracked
+regenerated output), `audit/MRP_7_paper_synthesis.md`, this file.
+`scripts/plot_lca_blur_frontier.py` was inspected but needed no change.
 
-Commands/tests and outcomes: `bash scripts/compile_paper_bundle.sh "$PWD"
-example_paper.tex` (absolute root, docker texlive wrappers) — BUILD
-SUCCEEDED, 57 pages, 0 undefined citations/references, 0 overfull boxes, 0
-TeX errors (only pre-existing Underfull warnings remain); Future Work
-verified by `pdftotext -layout` page-splitting to run from document line
-946 to 996, comfortably within one page; `tests/theory/test_mrp6e_observable_laws.py`
-11/11 and `tests/theory/test_mrp6b_memory_frontier.py` (exit 0) re-verified
-green after the appendix prose edits.
+Commands/tests and outcomes: regenerated the affected TikZ sources
+(`python3 scripts/build_mrp1_paper_assets.py`) and LCA canvas PDFs
+(`python3 scripts/plot_lca_*.py`, host stdlib-only); compiled the four
+affected standalone TikZ figures via the docker `pdflatex` wrapper (all
+succeeded); ran `bash scripts/compile_paper_bundle.sh "$PWD"
+example_paper.tex` (absolute root) — BUILD SUCCEEDED, 57 pages, 0 undefined,
+0 overfull, 0 TeX errors; rendered and visually confirmed pages 17, 21, 22,
+26, 28, 30 clean after the fix.
 
-Artifacts and digests: `out/final_paper_bundle/checks/compile_logs/run_ljX2GA/`
-(latest clean build, 57 pages); manifest to be produced by T4.
+Artifacts and digests: `out/final_paper_bundle/checks/compile_logs/run_JnKG40/`
+(latest clean build, 57 pages, T3b); manifest to be produced by T4.
 
 Host/PID/log/ETA: no host work; Lizmark reachable as `ssh lizmark` from
 blue-demon (key auth).
 
 Decision or gate result: closeout is unblocked; T5 decided (long-form master
-+ derived 9-page version); T10 step 4 (any rerun) remains user-gated.  T1's
-changes are uncommitted pending user approval (see below).
++ derived 9-page version); T10 step 4 (any rerun) remains user-gated.  T3b's
+changes are uncommitted pending user approval (see below); T0/T1 are already
+committed (`88f7f0e`).
 
 Known incident or limitation: `out/` is gitignored; bib/sty/checklist and
 generated tables were force-added on 2026-09-08 (T0 item 2 done early);
@@ -1105,13 +1121,17 @@ missing on this host (`final_artifact_index.tsv`,
 `causal_experiment_report_index.tsv`); T4 must resolve them (restore or
 repoint).  The "Historical Experiment Record" subsection (retitled by T1)
 still needs the current-record table T4 adds immediately after it.
+Plan/audit page-number references pinned to the 2026-09-08 build (e.g. in
+F4) are stale after T1's 4-page cut; always relocate a figure/table by
+caption-text search (`pdftotext -layout` + a page-split script) rather than
+trusting an old page number.
 
-Next atomic action: T3b (generated-plot legend/axis-title cleanup and the
-Table 7 row-label fix), then T7 (its generator must reproduce
+Next atomic action: T7 (nine evidence tables from `cells.tsv`/`pairwise.tsv`
+via a new `scripts/build_mrp1_extra_tables.py`; its generator must reproduce
 `tab:vram-quadratic-law` from `cells.tsv` and may replace the hand-computed
-table), then T4, T9 (narrative), T5, T6.
+table T8 added), then T4, T9 (narrative), T5, T6.
 
 Inputs required for that action: none; user approval before each commit.
-This session's T1 changes (see "Files changed" above) are staged in the
+This session's T3b changes (see "Files changed" above) are staged in the
 working tree but not committed — the user should review and approve a
 commit before the next session continues.
