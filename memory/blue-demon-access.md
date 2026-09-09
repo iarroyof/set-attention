@@ -48,5 +48,43 @@ ACCESS PATTERN: from WSL/Linux use
 `set-attention:latest` container. For multi-line remote commands, prefer a checked-in script or
 `ssh ... 'bash -s'`.
 
+FROM BLUE-DEMON ITSELF TO LIZMARK (set up 2026-09-07): blue-demon has no
+`sshpass`/password file of its own (that pattern is WSL/Windows-workspace
+only) and had no prior key trust to Lizmark. A dedicated keypair now exists:
+`~/.ssh/id_lizmark` on blue-demon (ed25519, no passphrase, scoped only to
+this one purpose — not reused for GitHub or anything else), installed into
+Lizmark's `~/.ssh/authorized_keys`. `~/.ssh/config` on blue-demon has a
+`Host lizmark` alias (`HostName 192.168.241.205`, `User iarroyof`,
+`IdentityFile ~/.ssh/id_lizmark`), so from blue-demon just run
+`ssh lizmark <cmd>` / `scp ... lizmark:...` — no password, no sshpass, no
+`scripts/sa_ssh.sh` needed for this leg. Verified with `-o BatchMode=yes`
+(pure key auth, no password fallback). If this trust is ever lost (new
+Lizmark install, rotated keys), re-bootstrap once via `ssh-copy-id` with the
+Lizmark password, then it's durable again.
+
+CLAUDE CODE PERMISSION PROMPTS FOR THIS LEG: `.claude/settings.local.json` on
+blue-demon (gitignored, host-local, not synced by git/GitHub) carries an
+allowlist so routine `ssh lizmark ...` / `scp ... lizmark:...` calls don't
+prompt every time:
+
+```json
+{
+  "permissions": {
+    "allow": [
+      "Bash(ssh lizmark *)",
+      "Bash(scp * lizmark:*)",
+      "Bash(scp lizmark:* *)"
+    ]
+  }
+}
+```
+
+Deliberately narrow: no generic `ssh *`, no `docker run`, no launch/training
+scripts — those must keep prompting. Because this file is gitignored, a fresh
+clone or a different agent/host will NOT have it; recreate it (same content,
+under `~/set-attention/.claude/settings.local.json` on blue-demon) if it's
+missing and the key-auth setup above is already in place. Do not commit it —
+it's host-local convenience, not project policy.
+
 Follow `docs/sd_dense_paper5_matrix.md` for host ownership and `audit/phase_sd_status.md` for live
 state. Verify completion from processes, metadata, epoch rows, and logs before summarizing.

@@ -1,4 +1,8 @@
 # -----------------------------
+# Claude Code local/per-host settings (not team-shared)
+.claude/settings.local.json
+
+# -----------------------------
 # Python
 __pycache__/
 *.py[cod]
