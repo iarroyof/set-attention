@@ -1,10 +1,12 @@
 # MRP-7A: Legacy Manuscript Content Deprecation And Current-Model Rewrite
 
-Status: ACTIVE; current-evidence figure/table/prose pass compiled
+Status: DONE (2026-09-09, Sonnet 5, as MRP-7's T1)
 
-Owner: current paper-update worker until reassigned
+Owner: closed; see `docs/agent_plans/mrp7_paper_synthesis.md` (MRP-7) for
+remaining closeout work.
 
-Updated: 2026-07-15 after full-matrix/short-B3 Results audit and MRP-3 null summary.
+Updated: 2026-09-09 after the Future Work rewrite and Appendix C/D legacy
+framing pass closed this subplan's last open item.
 
 ## Mission
 
@@ -131,7 +133,7 @@ encodings for scalar diagnostics that are not counts.
 
 ## Durable Handoff
 
-Status: ACTIVE; current-evidence rewrite in progress.
+Status: DONE.
 
 Last completed action: subplan created, deprecated-content index added, main
 plan delegation updated, active Results rewritten around the final MRP-1
@@ -220,11 +222,29 @@ The main `example_paper.pdf` may be locked by a viewer; use the temporary
 compile product for validation or close the locked PDF before regenerating the
 canonical file.
 
-Next atomic action: continue rewriting Future Work, Conclusion, and appendices
-to remove remaining legacy A-series claims from active prose, keeping only
-provenance references and replacing active claims with current MRP-1/MRP-6D
-wording.  After MRP-2 completes, add the registered AR-hit result; include
-MRP-3 only as a completed null/inconclusive MQAR probe unless a future approved
-protocol replaces it.
+Next atomic action (2026-09-09): closed. Future Work, Conclusion, and the
+Appendix C/D legacy framing were rewritten under MRP-7 task T1: Future Work
+lines 2365-2720 (pre-edit numbering) were replaced with two new
+approval-gated/forward-looking subsections ("Tokenizer-Matched Transfer" and
+"Aggregation Operator and Fixed-VRAM Long-Context Protocol"), and the deleted
+356-line block was archived to
+`docs/archive/deprecated_paper_content/future_work_legacy_20260908.tex` with
+one README row per deleted subsection. Appendix "Legacy Evidence Exclusion",
+"LR-Normalized Matched-Grid Provenance", "Complete Post-A1 Causal LM
+Experiment Record" (retitled "Historical Experiment Record
+(Pre-Multiresolution)"), and "Implementation Notes" were reworded per the
+plan; "Dropped Historical Parity Slice" was deleted and indexed. A
+post-purge `\iffalse`-depth-aware grep found only the plan's named intended
+survivors (Related-Work citations, the two archived-provenance sentences,
+the historical A-series index table, the legacy-disposition ledger) plus
+harmless coincidental term matches unrelated to legacy backend framing; full
+detail and line-by-line justification is in `audit/MRP_7_paper_synthesis.md`
+("T1 (MRP-7A legacy-wording purge)"). Clean docker rebuild: 57 pages (down
+from 61), 0 undefined, 0 overfull, 0 errors. MRP-2's registered AR-hit result
+and MRP-3's null MQAB verdict were already integrated into the active Results
+section by prior sessions (see `audit/phase_sd_status.md`), so no further
+action was needed here.
 
-Inputs required: none beyond current MRP-1 artifacts.
+Inputs required: none. Remaining MRP-7 closeout work (T3b, T7, T4, T9
+narrative, T5, T6, T10.1-2) continues under
+`docs/agent_plans/mrp7_paper_synthesis.md`.

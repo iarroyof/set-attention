@@ -429,7 +429,9 @@ so it stops living in chat.
 Sizes: S ≤ 1 h, M ≈ half day, L ≈ 1–2 days of agent time. "Model" is the
 cheapest agent class that can do it safely.
 
-### T0 — Preflight and versioning of the Overleaf bundle (S, Sonnet)
+### T0 — Preflight and versioning of the Overleaf bundle — T0.1/T0.3/T0.4/T0.5 DONE 2026-09-09 (Sonnet 5); T0.2 was already done 2026-09-08
+
+(S, Sonnet)
 
 1. Run the build recipe; confirm 60 pages, 0 undefined, 0 overfull.
 2. `git add -f` the untracked Overleaf-ready sources so they can never be
@@ -443,7 +445,9 @@ cheapest agent class that can do it safely.
 DoD: clean build; `git status` shows the five sources staged; audit file
 exists.
 
-### T1 — MRP-7A legacy-wording purge (M, Sonnet)
+### T1 — MRP-7A legacy-wording purge — DONE 2026-09-09 (Sonnet 5); record in `audit/MRP_7_paper_synthesis.md` ("T1 (MRP-7A legacy-wording purge)") and `docs/agent_plans/mrp7a_legacy_paper_content_deprecation.md` (now DONE)
+
+(M, Sonnet)
 
 This closes the last open MRP-7A item ("Future Work, Conclusion, and
 appendices").
@@ -1024,8 +1028,8 @@ turn the memory theorem and the allocation theorem from qualitative
 paragraphs into measured tables, using only artifacts that already exist.
 
 Original order: T0 → T1 → T3 → T7 → T2 → T8 → T10 → T4 → T9 → T5 → T6.
-As of 2026-09-09, T0.2, T2, T3a, T8, T10.3 and the theory half of T9 are
-done, so the remaining order is: **T1 → T3b → T7 → T4 → T9 (narrative) →
+As of 2026-09-09, T0, T1, T2, T3a, T8, T10.3 and the theory half of T9 are
+done, so the remaining order is: **T3b → T7 → T4 → T9 (narrative) →
 T5 → T6**, with T10.1–2 optional at any point.  T7 still precedes T4 so the
 manifest covers its emitted TSVs, and T9 still precedes the T5 split so both
 versions inherit the revised prose.  T7.1 must regenerate
@@ -1033,51 +1037,81 @@ versions inherit the revised prose.  T7.1 must regenerate
 
 ## Durable Handoff
 
-Status: ACTIVE.  Executed so far: T0.2 (force-add of the Overleaf sources,
-2026-09-08); T2, T8, T10.3 and the theory half of T9 (2026-09-09, Fable
-5.1); T3a, the Section 3.2 task diagrams and the architecture figure
-(2026-09-09, Opus 5).  T5 is decided (long-form master plus a derived
-9-page version) but not executed.  Remaining: T1, T3b, T7, T4, T9
-(narrative), T5 (execution), T6, and optionally T10.1–2.
+Status: ACTIVE.  Executed so far: T0 (all items) and T1 (2026-09-09, Sonnet
+5); T2, T8, T10.3 and the theory half of T9 (2026-09-09, Fable 5.1); T3a,
+the Section 3.2 task diagrams and the architecture figure (2026-09-09,
+Opus 5).  T5 is decided (long-form master plus a derived 9-page version) but
+not executed.  Remaining: T3b, T7, T4, T9 (narrative), T5 (execution), T6,
+and optionally T10.1–2.
 
-Build state: 61 pages (main text still 34 before References), 0 undefined
+Build state: 57 pages (down from 61 after the T1 Future Work purge; main
+text is correspondingly shorter before References), 0 undefined
 citations/references, 0 overfull boxes, 0 TeX errors;
 `tests/theory/test_mrp6e_observable_laws.py` 11/11 and
-`tests/theory/test_mrp6b_memory_frontier.py` pass.
+`tests/theory/test_mrp6b_memory_frontier.py` pass (re-verified after T1).
 
-Last completed action: 2026-09-08 audit on blue-demon of the full manuscript,
-rendered figures, theory appendices, checklist, bibliography, bundle
-tracking, and evidence file availability (Findings F1–F7), plus a
-quantitative pass over `cells.tsv`/`pairwise.tsv` and the backend/router
-code that established the eight regularities in F8 (quadratic memory law
-realized to ±0.015, bank-existence asymmetry, allocation-premise check,
-two-candidate routing identities, ablation deltas in nats, Pareto fronts,
-paired CIs, AR decomposition identity, LCA quadratic share).
+Last completed action (2026-09-09, Sonnet 5): T0.1/T0.3/T0.4/T0.5 and T1.
+T0: confirmed the existing build already met the 61-page/0/0/0 baseline;
+deleted the three dead `.bib` entries (`langley00`, `kearns89`,
+`anonymous`, none referenced); removed the unused `todonotes` package;
+created `audit/MRP_7_paper_synthesis.md`.  T1: rewrote Future Work (deleted
+the five legacy subsections — Set-Dictionary Span, Compressive-Memory
+Evaluation, Hybrid Token--Set Bridge Pilot, Long-Context Data and Memory
+Tasks, Near-2 Compression Targets — replacing them with "Tokenizer-Matched
+Transfer (Registered Follow-Up)" and "Aggregation Operator and Fixed-VRAM
+Long-Context Protocol"; archived the deleted 356-line block to
+`docs/archive/deprecated_paper_content/future_work_legacy_20260908.tex` with
+one README row per deleted subsection); reworded the four named Appendix
+C/D subsections and deleted "Dropped Historical Parity Slice"; fixed the
+reverse-bridge paragraph's island labeling (L512/B16 vs L512/B4) and added
+the missing $\pm26.9$ (verified against `tables/sd_grid_final_matrix.tex`,
+not from memory); confirmed the F5 line-1076 nit was already resolved by an
+earlier session; ran the `\iffalse`-depth-aware legacy grep and logged every
+residual hit's justification in `audit/MRP_7_paper_synthesis.md`.  MRP-7A is
+now DONE (see its own Durable Handoff).
 
-Files changed: this subplan only.
+Files changed: `out/final_paper_bundle/overleaf_ready/example_paper.tex`,
+`out/final_paper_bundle/overleaf_ready/example_paper.bib`,
+`docs/archive/deprecated_paper_content/README.md`,
+`docs/archive/deprecated_paper_content/future_work_legacy_20260908.tex` (new),
+`audit/MRP_7_paper_synthesis.md` (new), this file, and
+`docs/agent_plans/mrp7a_legacy_paper_content_deprecation.md`.
 
-Commands/tests and outcomes: full pipeline + `scripts/compile_paper_bundle.sh`
-on 2026-09-07/08 — BUILD SUCCEEDED, 60 pages, 0 undefined citations/
-references, 0 overfull boxes; all 12 L4096 eval-curve CSVs pulled from
-Lizmark so `plot_lca_l4096_trajectories.py` regenerates.
+Commands/tests and outcomes: `bash scripts/compile_paper_bundle.sh "$PWD"
+example_paper.tex` (absolute root, docker texlive wrappers) — BUILD
+SUCCEEDED, 57 pages, 0 undefined citations/references, 0 overfull boxes, 0
+TeX errors (only pre-existing Underfull warnings remain); Future Work
+verified by `pdftotext -layout` page-splitting to run from document line
+946 to 996, comfortably within one page; `tests/theory/test_mrp6e_observable_laws.py`
+11/11 and `tests/theory/test_mrp6b_memory_frontier.py` (exit 0) re-verified
+green after the appendix prose edits.
 
-Artifacts and digests: `out/final_paper_bundle/checks/compile_logs/run_alSgRH/`
-(latest clean build); manifest to be produced by T4.
+Artifacts and digests: `out/final_paper_bundle/checks/compile_logs/run_ljX2GA/`
+(latest clean build, 57 pages); manifest to be produced by T4.
 
 Host/PID/log/ETA: no host work; Lizmark reachable as `ssh lizmark` from
 blue-demon (key auth).
 
 Decision or gate result: closeout is unblocked; T5 decided (long-form master
-+ derived 9-page version); T10 step 4 (any rerun) remains user-gated.
++ derived 9-page version); T10 step 4 (any rerun) remains user-gated.  T1's
+changes are uncommitted pending user approval (see below).
 
 Known incident or limitation: `out/` is gitignored; bib/sty/checklist and
 generated tables were force-added on 2026-09-08 (T0 item 2 done early);
 the 91 Lizmark-only LCA artifacts are now local but gitignored, so the T4
-manifest is their only versioned record.
+manifest is their only versioned record.  The "LR-Normalized Matched-Grid
+Provenance" appendix sentence still points at the two TSVs F6 records as
+missing on this host (`final_artifact_index.tsv`,
+`causal_experiment_report_index.tsv`); T4 must resolve them (restore or
+repoint).  The "Historical Experiment Record" subsection (retitled by T1)
+still needs the current-record table T4 adds immediately after it.
 
-Next atomic action: T1 (Future Work purge) together with T0.1 and T0.3–T0.5
-in the same session; then T3b, then T7 (its generator must reproduce
+Next atomic action: T3b (generated-plot legend/axis-title cleanup and the
+Table 7 row-label fix), then T7 (its generator must reproduce
 `tab:vram-quadratic-law` from `cells.tsv` and may replace the hand-computed
 table), then T4, T9 (narrative), T5, T6.
 
 Inputs required for that action: none; user approval before each commit.
+This session's T1 changes (see "Files changed" above) are staged in the
+working tree but not committed — the user should review and approve a
+commit before the next session continues.

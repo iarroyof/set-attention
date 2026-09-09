@@ -53,8 +53,6 @@
 \theoremstyle{remark}
 \newtheorem{remark}[theorem]{Remark}
 
-\usepackage[textsize=tiny]{todonotes}
-
 \title{Multiresolution Set-Dictionary Attention}
 
 \author{Anonymous Authors}
@@ -1884,11 +1882,11 @@ Figure~\ref{fig:benchmark-lm-paths} show exactly what this bridge changes:
 candidate eligibility, score materialization, and post-score bandwidth precede
 the same routed-span readout and all-position LM loss.  Re-running two
 WikiText-2 islands under that routing
-recipe with dropout disabled degrades every set row: at $L=512$
+recipe with dropout disabled degrades every set row: at $L=512$/batch 16
 (three seeds) b25 moves from $861.6\pm24.2$ to $1070.9\pm39.2$ validation
 perplexity ($+24$\%) and b75 from $972.4\pm27.7$ to $1155.5\pm70.7$
 ($+19$\%); at $L=3584$/batch 3 (five seeds) b25 moves from $893.5\pm26.8$ to
-$1125.7\pm46.0$ ($+26$\%) and b75 from $1006.4$ to $1120.5\pm28.7$ ($+11$\%),
+$1125.7\pm46.0$ ($+26$\%) and b75 from $1006.4\pm26.9$ to $1120.5\pm28.7$ ($+11$\%),
 while the token control is nearly unchanged ($990.6\pm15.0$, $+4.8$\%).
 Train perplexity degrades alongside validation, so this is not overfitting.
 Two attribution controls isolate the cause.  First, restoring dropout 0.1 to
@@ -1896,7 +1894,7 @@ the b25 row under the global-candidate-fiber routing recipe leaves quality uncha
 ($1125.0\pm42.5$) while raising
 peak memory by $31$\%: dropout is quality-neutral for the set row on
 WikiText-2, so the degradation is not a regularization side effect.  Second,
-and decisively, a candidate-fiber control at $L=512$ (three seeds) holds the
+and decisively, a candidate-fiber control at $L=512$/batch 4 (three seeds) holds the
 routing bandwidth at the original top-$k{=}16$ while opening only the
 candidate fiber to \texttt{all\_past}: it lands at $1209.3\pm86.7$,
 statistically indistinguishable from the full-routing row
@@ -2364,360 +2362,43 @@ architectures, which are usually trained around a compression interface rather
 than evaluated only as a drop-in token-attention substitute
 \citep{lee2019settransformer,jaegle2021perceiverio}.
 
-\subsection{Set-Dictionary Span as a Diagnostic Branch}
-\label{sec:future-set-dictionary}
+\subsection{Tokenizer-Matched Transfer (Registered Follow-Up)}
+\label{sec:future-pg19-transfer}
 
-Section~\ref{sec:model-overview} defines the current set-dictionary branch and
-Figure~\ref{fig:set-dictionary-architecture} gives its computation graph.  The
-diagnostic branch terminology is retained here only to explain earlier capacity
-probes: those probes varied the candidate fiber, the trained-anchor auxiliary
-target, and atom width while keeping the same \texttt{anchor\_span} readout
-\eqref{eq:main-anchor-span}.  In all cases the contextual token representation
-is the routed span $\operatorname{span}_t=W_o r_t$ from
-\eqref{eq:set-dictionary-span}; the language-model head does not receive a
-separate contextual token tower.
+The interior multiresolution frontier reported in Section~\ref{sec:results} is
+measured on WikiText-2 under one tokenizer and one training budget. Whether it
+transfers to a different long-document corpus without retuning blur is a
+separate, registered follow-up (MRP-5), not part of the evidence reported
+here. The frozen protocol fixes one public byte-level subword tokenizer for
+both corpora, so that no vocabulary or segmentation difference can explain a
+quality change; trains exactly four rows per dataset --- exact token, all-fine
+b0, the frozen interior-optimum b25, and all-coarse b100 --- with no
+additional blur points and no corpus-specific retuning; matches the training
+budget across corpora at ten tokenizer-matched WikiText-2 passes, so that
+WikiText-2 and the transfer corpus see the same number of next-token targets;
+and reports bits per byte alongside perplexity, since perplexity is not
+comparable across tokenizers or corpora. Every comparison in this follow-up is
+within one dataset, never across the two. This protocol is approval-gated and
+has not been run; no transfer result is reported in this paper.
 
-The earlier capacity probes also tested two causal candidate fibers.  The
-endpoint-window fiber used by the main strict-past experiments is group-local:
-\begin{equation}
-\mathcal C_t^{g,\mathrm{win}}=\{m:t-w_g<e_m^g\le t\},
-\end{equation}
-where $e_m^g$ is the endpoint of atom $m$ in group $g$.  The maximal causal
-fiber used in the \texttt{all\_past} diagnostic is
-\begin{equation}
-\mathcal C_t^{g,\mathrm{all}}=\{m:e_m^g\le t\}.
-\end{equation}
-Both are causal; \(\mathcal C_t^{g,\mathrm{all}}\) removes the local
-candidate-count ceiling by allowing every sealed past atom to compete for each
-token.
+\subsection{Aggregation Operator and Fixed-VRAM Long-Context Protocol}
+\label{sec:future-aggregation-protocol}
 
-The trained-anchor capacity probe used an auxiliary objective that is not part
-of the final SD matrix.  It gave the span a predictive target without using
-that target at inference: a shallow causal pre-encoder produced $h_t^\star$ and
-had its own next-token CE head.  During those diagnostic runs only, the
-objective was
-\begin{equation}
-\label{eq:set-dictionary-anchor-loss}
-\mathcal L
-=\mathcal L_{\mathrm{CE}}
-+\lambda_{\mathrm{pre}}\mathcal L_{\mathrm{CE,pre}}
-+\lambda_h\,\frac1L\sum_{t=1}^L
-\left\|\operatorname{LN}(\operatorname{span}_t)
--\operatorname{sg}\!\left(\operatorname{LN}(h_t^\star)\right)\right\|_2^2,
-\end{equation}
-where $\operatorname{sg}$ stops gradients through the anchor target.  The
-pre-encoder and its head are training-only and are excluded from inference
-accounting.  This auxiliary loss was not used for the exact-dense
-multiresolution results in Section~\ref{sec:results-sd-grid-final}; those rows
-use ordinary next-token CE with trained anchor disabled.  The guard matters for
-the diagnostic ladder only: if $h_t^\star$ is not trained, the anchor is a
-random target and the reconstruction diagnostic is uninterpretable.
-
-The related experiments are grouped in Table~\ref{tab:sd-capacity-ladder},
-Figure~\ref{fig:sd-capacity-ladder}, and
-Table~\ref{tab:sd-width-comparison}.  They test three increasingly direct
-interventions: a valid trained anchor, the maximal causal fiber, and
-over-provisioned dictionary atoms wider than the matched token baseline.
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.92\textwidth]{../plots/main/fig_sd_capacity_ladder.pdf}
-\caption{Set-dictionary capacity ladder at $L=512$ and LR $10^{-4}$.  The
-trained-anchor run is valid: the anchor reconstruction error is below the
-pre-registered guard threshold and corresponds to a normalized cosine plateau
-near $0.30$.  Nevertheless, perplexity is flat.  Widening the candidate fiber
-to all sealed past atoms helps the more compressed $(16,8)$ topology but
-plateaus far above the dense token baseline; doubling atom width at $(4,2)$
-recovers only part of the remaining gap.}
-\label{fig:sd-capacity-ladder}
-\end{figure*}
-
-\begin{table*}[t]
-\centering
-\caption{Validated set-dictionary ladder.  All rows use dense exact
-set-processing, \texttt{anchor\_span} output, strict-past causality, three
-seeds, and WikiText-2 at $L=512$.  The trained-anchor row uses a causal
-pre-encoder with its own next-token CE loss; the \texttt{all\_past} rows use
-the maximal causal fiber.}
-\label{tab:sd-capacity-ladder}
-\scriptsize
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{llccccc}
-\toprule
-Intervention & Candidate fiber / width & Anchor valid? & Recon. err. & $(16,8)$ PPL $\downarrow$ & $(4,2)$ PPL $\downarrow$ & Span-carried? \\
-\midrule
-Endpoint CE only & endpoint window, $d_s=d_\phi=384$ & -- & -- & 1510.9 & 1297.9 & yes \\
-Trained predictive anchor & endpoint window, $d_s=d_\phi=384$ & yes & 1.18 & 1510.4 & 1289.0 & yes \\
-Maximal causal fiber & \texttt{all\_past}, $d_s=d_\phi=384$ & -- & -- & 1363.9 & 1288.6 & yes \\
-Over-provisioned atoms & \texttt{all\_past}, $d_s=d_\phi=768$ & -- & -- & -- & 1241.5 & yes \\
-\bottomrule
-\end{tabular}%
-}
-\end{table*}
-
-The important pattern is convergence across interventions.  The trained-anchor
-run is no longer confounded by an untrained random target: its final
-reconstruction error is $1.18$, below the validity guard, and the equivalent
-normalized cosine plateau is about $0.30$.  This confirms that a predictive
-signal reaches the span, but validation perplexity remains statistically flat
-relative to the endpoint CE-only row.  The maximal causal fiber then removes
-the local candidate-count ceiling.  It materially improves $(16,8)$ from
-$1510.9$ to $1363.9$ PPL, but still remains far from the dense token baseline
-at $781.1$ PPL; at $(4,2)$, where the local fiber was already stronger, the
-result is essentially unchanged.  Finally, the over-provisioned atom-width
-check improves the best set-dictionary $(4,2)$ result to $1241.5$ PPL, but
-Table~\ref{tab:sd-width-comparison} shows that this still trails the dense
-token baseline by $460.4$ PPL.
-
-\begin{table}[t]
-\centering
-\caption{Over-provisioned atom-width check at $(w,s)=(4,2)$.  The wide
-set-dictionary row uses $d_\phi=d_s=768$, while the matched dense token
-baseline has width $D=384$.  VRAM is peak train memory.}
-\label{tab:sd-width-comparison}
-\scriptsize
-\begin{tabular}{lrr}
-\toprule
-Model & Val. PPL $\downarrow$ & Peak VRAM MiB \\
-\midrule
-Dense token baseline & 781.1 & 13407.2 \\
-Best SD all\_past, $d_s=d_\phi=384$ & 1288.6 & 11913.5 \\
-SD all\_past, $d_s=d_\phi=768$ & 1241.5 & 12764.1 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-These results make the negative result cleaner rather than weaker.  Three
-valid capacity probes point to the same ceiling: a trained anchor supplies a
-predictive target but the span absorbs only a limited fraction of it; the
-maximal causal fiber cannot close the gap; and atoms wider than the token
-baseline still remain far behind token attention.  Span-ablation deltas remain
-very large throughout, so the anchor is not silently solving the task.  The
-most parsimonious explanation is an upstream pooling-stage ceiling: once a bank
-atom is formed by compressing token states into a finite set summary, later
-routing, anchoring, and atom widening cannot recover all token-resolution
-predictive detail.  This is a publishable mechanism result, consistent with
-the paper's candidate-count, concentration, and transport framing.
-
-\FloatBarrier
-
-\subsection{Compressive-Memory Evaluation and Compression Baselines}
-\label{sec:future-compressive-memory}
-
-The set-dictionary ladder in Section~\ref{sec:future-set-dictionary} suggests
-that the next research direction should not be another short-context capacity
-sweep.  The better framing is compressive memory: set states should be judged
-as learned summaries of past context under explicit memory budgets, not only as
-a drop-in replacement for token attention at $L=512$.  A useful follow-up
-should therefore pair long-context evaluation with matched compression
-baselines.  Examples include sliding-window token attention with the same peak
-VRAM, recurrent or chunked memory with the same retained-state budget,
-landmark-token baselines with matched memory, and retrieval-style baselines
-that expose how much information survives in a compact state.  The key metric
-should be a quality--memory frontier over increasing $L$, with per-family
-token controls and set-mediated models compared at fixed training budget and
-fixed peak memory.
-
-This reframing also clarifies the role of the current negative results.  The
-trained-anchor, \texttt{all\_past}, and doubled-width probes show that simply
-giving the router more candidates, a predictive target, or wider atoms is not
-enough in the short-context token-replacement setting.  But those failures are
-precisely the diagnostics one wants before treating the set bank as a
-compressed memory.  Future experiments should ask whether the same bank gives a
-better long-context tradeoff when the baseline is an explicit compression
-system rather than unconstrained dense token attention.  The most informative
-protocol is a fixed-VRAM long-context suite: evaluate continuation,
-needle-style retrieval, associative recall, and long-document language
-modeling while comparing against token-window and compressed-memory baselines
-at the same memory budget.
-
-We therefore propose four targeted follow-up experiments after the routing
-memory fix.  First, use a compression curriculum: start from nearly
-token-equivalent banks such as $(w,s)=(1,1)$ or $(2,1)$ and gradually move to
-$(4,2)$ and $(8,4)$, instead of asking the model to learn language modeling,
-routing, pooling, and compression simultaneously.  Second, train with a matched
-token-attention teacher, adding logit distillation and optionally hidden-state
-matching so that set states learn which predictive information must survive
-compression.  Third, evaluate under a fixed-VRAM long-context protocol at larger
-$L$, comparing exact token controls against b0, the frozen b25 row, and the
-all-coarse boundary row under the same backend.  Fourth, because the current
-matrix suggests that interior blur helps under memory pressure, add an
-auxiliary compression objective: reconstruct teacher hidden states, token
-windows, or next-token distributions from the set states before or alongside
-the causal LM loss.
-
-	Two architectural variants are also worth isolating.  The first is activation
-	sharing: compute routing queries from a lightweight descriptor rather than
-	keeping a full token stream solely for routing, checkpoint or recompute token
-	states that are routing-only, or drop token activations after pooling except at
-	positions whose candidate fiber is empty.  These variants are more invasive than
-	candidate-gather routing and may affect quality, but they address the audit
-	observation that the singleton limit carries both token and set states.  The
-	second is hybrid attention: use token attention in some layers and set attention
-	in others.  This is closer to practical long-context systems, where local/global
-	sparse attention, recurrent memory, or retrieval often complements rather than
-	fully replaces token attention
-	\citep{dai2019transformerxl,beltagy2020longformer,wu2022memorizing}.
-	
-	\subsection{Hybrid Token--Set Bridge Pilot}
-	\label{sec:hybrid-token-set-pilot}
-	
-	We ran a small hybrid pilot to test whether preserving token-attention layers
-	can bridge fine-grained token information through a set-mediated stack.  The
-	hybrid model uses one shared token hidden stream $X\in\mathbb R^{B\times L\times
-	d}$: token layers and set layers both update this same sequence, rather than
-	forming disconnected token and set towers.  A token layer therefore transports
-	ordinary token-attention features forward to later layers, while a set layer
-	pools the current shared stream into strict-past endpoint sets, processes those
-	sets, and routes the resulting context back to token positions.  This shared
-	stream is the intended information bridge.  It does not make the architecture
-	equivalent to token attention, because positions with nonempty candidate fibers
-	still pass through pooling, set attention, routing projections, and the
-	\texttt{empty\_only} output policy.
-	
-	\begin{table*}[t]
-	\centering
-	\caption{Sparse local-band hybrid pilot at $D=384$, $d_{\mathrm{ff}}=1536$,
-	$L=512$, and LR $10^{-4}$.  Hybrid rows use strict-past set layers with
-	progressive set topologies $(w,s)=(4,2)$ followed by $(8,4)$.  Sparse token and
-	calibrated sparse-set rows are included as operating-point references from the
-	validated A7 summary.}
-	\label{tab:hybrid-token-set-pilot}
-	\scriptsize
-	\resizebox{\textwidth}{!}{%
-	\begin{tabular}{llrrrrr}
-	\toprule
-	Model & Pattern / topology & Seeds & Val. PPL $\downarrow$ & Train PPL & Peak VRAM MiB & Comment \\
-	\midrule
-	Token sparse & -- & 5 & 742.4 & 228.7 & 13408.7 & Matched sparse local-band baseline. \\
-	Set sparse \texttt{empty\_only} & $(1,1)$ & 5 & 747.9 & 228.8 & 13936.6 & Near-token calibration point. \\
-	Set sparse \texttt{empty\_only} & $(4,2)$ & 3 & 1438.5 & 481.3 & 11807.3 & First near-2 compressed set point. \\
-	\midrule
-	Hybrid sparse & TTSSSS, $4{:}2;4{:}2;8{:}4;8{:}4$ & 3 & 2623.9 & 946.3 & 13407.1 & Token bridge only in first two layers. \\
-	Hybrid sparse & TSTSTS, $4{:}2;4{:}2;8{:}4$ & 3 & 2576.9 & 911.8 & 13517.2 & Alternating token/set bridge. \\
-	Hybrid sparse & TTTTSS, $4{:}2;8{:}4$ & 3 & 2393.4 & 881.5 & 13401.1 & Best pilot; still far from controls. \\
-	\bottomrule
-	\end{tabular}%
-	}
-	\end{table*}
-	
-	Table~\ref{tab:hybrid-token-set-pilot} shows a clear negative result, but the
-	diagnostics make it informative.  Keeping more token layers helps monotonically
-	among the tested patterns: TTTTSS is better than TSTSTS and TTSSSS, which
-	supports the bridge intuition.  However, even the best hybrid row remains much
-	worse than both the sparse token baseline and the single-stack sparse set model
-	at comparable compression.  This is not simply a candidate-count failure.  The
-	single-stack sparse set row at $(w,s)=(4,2)$ has mean candidate count about
-	$1.98$ and reaches PPL $1438.5$, whereas the hybrid TTTTSS uses the same
-	near-2 set topology in one set layer plus an $(8,4)$ layer with mean candidate
-	count about $1.96$, yet degrades to PPL $2393.4$.  Repeated compression through
-	multiple set layers appears more damaging than one compressed set stack, even
-	when token layers provide a shared-stream bridge.
-	
-	The broader architecture evidence points in the same direction.  Historical
-	capacity ablations are now deprecated as active evidence, but they remain
-	useful provenance: widening $d_\phi$, widening set states, or increasing
-	set-stack depth did not reliably close the older model's gap.  The corrected
-	exact-dense matrix points instead to allocation across fine and coarse groups.
-	An earlier quality--efficiency sweep shows that compressed set rows can reduce
-	VRAM but pay large PPL gaps, while an $L=8192$ linear-backend follow-up shows a strong memory
-	benefit without a matching quality recovery.  The hybrid pilot adds one more
-	constraint: token/set layer mixing alone does not solve either side of the
-	tradeoff.  It also does not create a memory win in this implementation: peak
-	VRAM is essentially the same as sparse token attention because the model still
-	carries the token stream, set states, and dense token-to-set routing tensors.
-	
-	The minimal promising path is therefore not ``add set layers to a token model''
-	by itself.  It should combine hybrid placement with changes that target the
-	measured failure modes.  First, candidate-gather routing should remove dense
-	$[B,H,L,M]$ routing tensors; this is mainly a memory fix, but it restores the
-	purpose of compression.  Second, the set layers need a training signal that
-	tells them what token-level information must survive compression, such as a
-	compression curriculum, logit distillation, or hidden-state reconstruction from
-	a matched token teacher.  Third, if hybrid layers remain useful, they should
-	include explicit residual or cross-layer bridges from early token states into
-	later set layers, so compression is not forced to preserve all predictive detail
-	through a single routed context.  The observed ordering
-	TTTTSS $<$ TSTSTS $<$ TTSSSS in perplexity suggests that a still milder
-	pattern, such as a late single set layer or a gated set residual added on top of
-	token attention, is a more plausible next test than deeper set-heavy stacks.
-	
-\FloatBarrier
-
-\subsection{Long-Context Data and Memory Tasks}
-\label{sec:future-long-context-memory-tasks}
-
-Finally, the larger-data question should be tested, but not treated as the first
-fix.  The 30-epoch convergence panel argues against ``just train longer'' as the
-whole explanation, yet the set path has additional routing and compression
-machinery that may be undertrained on WikiText-2 scale.  A serious follow-up is
-a fixed-token-budget run on WikiText-103 or a fixed OpenWebText subset, using a
-compact grid of dense, sparse, and landmark token baselines against matching SKA
-families at $(w,s)\in\{(1,1),(2,1),(4,2),(6,2),(16,8)\}$.  This would test whether the
-observed compression loss is fundamental under the current architecture or a
-small-data/training-regime artifact.
-
-Set states should also be evaluated directly as compressed memories, not
-only through next-token perplexity.  Memory and retrieval continuation tasks are
-a natural fit: books, code, math, long-document continuation, associative
-recall, and needle-style retrieval can test whether a set state preserves the
-right information under compression.  This follows the motivation behind
-compressive and memorizing sequence models, where useful long-context behavior
-comes from storing or retrieving compact representations of past inputs rather
-than from exact short-context token replacement
-\citep{rae2019compressive,wu2022memorizing}.
-
-\FloatBarrier
-
-\subsection{Near-2 Compression Targets}
-\label{sec:near2-targets}
-
-The first implementation follow-up should not start with a broad topology
-sweep.  The most useful target is the near-2 compression regime, where $L/M$ is
-close to 2 and the candidate fiber still has roughly two or more sets per token.
-Table~\ref{tab:near2-targets} summarizes the evidence from the causal
-empty-only calibration runs.  The important comparison is that $(w,s)=(2,2)$
-and $(4,2)$ both have $L/M\simeq 2$, but $(2,2)$ leaves only about one candidate
-per token and performs much worse.  Thus compression factor alone is not the
-right control variable; near-2 compression should be paired with sufficient
-candidate support.
-
-\begin{table*}[t]
-\centering
-\caption{Near-2 compression evidence from the causal empty-only calibration
-summary at $D=384$, $d_{\mathrm{ff}}=1536$, $L=512$, and LR $10^{-4}$.  Values
-are mean validation perplexity and peak VRAM over the available seeds from
-\texttt{a7\_backend\_family\_empty\_only\_augmented\_summary.tsv}.}
-\label{tab:near2-targets}
-\scriptsize
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{llrrrrrl}
-\toprule
-Family & $(w,s)$ & $M$ & $L/M$ & Mean $|\mathcal C_t|$ & Seeds & Val PPL $\downarrow$ & Interpretation \\
-\midrule
-Set Dense & $(2,2)$ & 256 & 2.000 & 0.998 & 3 & 1429.0 & Near-2 but too few candidates. \\
-Set Dense & $(4,2)$ & 255 & 2.008 & 1.984 & 3 & 1273.6 & Best observed dense near-2 point. \\
-Set Dense & $(8,4)$ & 127 & 4.031 & 1.965 & 3 & 1311.7 & More compression, worse PPL. \\
-Set Linear & $(2,2)$ & 256 & 2.000 & 0.998 & 3 & 1693.6 & Near-2 but too few candidates. \\
-Set Linear & $(4,2)$ & 255 & 2.008 & 1.984 & 3 & 1356.2 & Best observed linear near-2 point. \\
-Set Linear & $(8,4)$ & 127 & 4.031 & 1.965 & 3 & 1394.9 & More compression, worse PPL. \\
-\bottomrule
-\end{tabular}%
-}
-\end{table*}
-
-This motivates a narrow implementation benchmark after candidate-gather routing:
-use $(w,s)=(4,2)$ as the primary quality-preserving compression target and test
-$(6,2)$ as the first unobserved variant.  For $L=512$, $(6,2)$ has
-$M=\lfloor(512-6)/2\rfloor+1=254$ and $L/M=2.016$, so it preserves the near-2
-compression factor while raising the expected interior candidate count from
-about 2 to about 3.  The hypothesis is that this additional overlap can reduce
-perplexity without leaving the intended compression regime.  The midpoint
-$(5,2)$ should be kept as a fallback if $(6,2)$ improves quality but costs too
-much memory or over-smooths routing diagnostics.  Larger-$L$ runs should carry
-forward whichever of $(4,2)$ and $(6,2)$ wins at $L=512$, starting with
-$L=4096$ smoke tests and treating $L=8192$ as a second-stage smoke only after
-the matched token and SKA memory paths are validated.
+Two further directions follow directly from the LCA memory-frontier result and
+its claim boundary (Section~\ref{sec:results-lca-claim-boundary}). First,
+counting is a sum while softmax routing computes a normalized average, and the
+oracle-count result shows the task is solvable once the count is represented;
+an additive-routing variant is therefore a motivated aggregation-operator
+test, not a predicted repair for selective retrieval. A hybrid
+linear\,$+$\,sparse-retrieval branch may follow that diagnosis; if pursued, it
+will be labeled as a new architecture with separate memory accounting and will
+not be used to revise the set-only claims of this paper. Second, the
+multiresolution memory edge should be tested under a fixed-peak-VRAM protocol
+at longer context lengths than reported here, comparing exact token attention
+against compressed-memory and sliding-window token baselines matched to the
+same peak memory, rather than against unconstrained dense token attention.
+This directly extends the quality--memory frontier of
+Section~\ref{sec:results-lca-frontier} instead of introducing a new task.
 
 \FloatBarrier
 \bibliography{example_paper}
@@ -4199,9 +3880,10 @@ Main-text legacy four labels & Replaced & Replaced by contextual-path factorizat
 \subsection{Legacy Evidence Exclusion}
 \label{app:legacy-evidence-exclusion}
 
-Earlier drafts contained appendix tables and figures generated before the A1
-strict-past causal LM correction, or from artifacts whose per-run metadata did
-not establish the post-A1 causal LM protocol.  Those displays are excluded from
+Earlier drafts contained appendix tables and figures generated before the
+strict-past causal correction that preceded the current matrix, or from
+artifacts whose per-run metadata did not establish the post-A1 causal LM
+protocol.  Those displays are excluded from
 the active manuscript evidence record.  The underlying files remain preserved
 for internal audit only, but reviewer-facing tables, figures, and claims in this
 revision use only validated post-A1 causal LM manifests under
@@ -4379,9 +4061,9 @@ Sparse & 0.200 & 0.641 & 10.104 & 15.725 & 0.263 & 0.398 & 0.119 & 359.6 & 71.9 
 \subsection{LR-Normalized Matched-Grid Provenance}
 \label{app:partial-lrnorm-slice}
 
-The completed LR-normalized grids are retained as external provenance artifacts rather than reproduced as an additional appendix table. This avoids mixing older dense-baseline-only slices with the current exact-dense multiresolution claims. Source paths and hashes are recorded in \texttt{audit/A5\_4\_handoff.md} and \texttt{out/paper\_integrated\_evidence/checks/final\_artifact\_index.tsv}; the current paper-level comparison is Table~\ref{tab:sd-grid-final-matrix}.
+The completed LR-normalized grids are retained as external provenance artifacts rather than reproduced as an additional appendix table, with source paths and hashes recorded in \texttt{audit/A5\_4\_handoff.md} and \texttt{out/paper\_integrated\_evidence/checks/final\_artifact\_index.tsv}; the current paper-level comparison is Table~\ref{tab:sd-grid-final-matrix}.
 
-\subsection{Complete Post-A1 Causal LM Experiment Record}
+\subsection{Historical Experiment Record (Pre-Multiresolution)}
 \label{app:complete-experiment-record}
 
 Table~\ref{tab:complete-causal-experiment-record} lists every stabilized
@@ -4495,12 +4177,7 @@ The implementation includes an optional pre-pooling token MLP,
 \[
 \operatorname{TokenMLP}(h)=W_2\,\operatorname{GELU}(W_1h),
 \]
-applied after token and positional embeddings and before bank pooling. This module was disabled in the experiments emphasized in the main paper and was not part of the topology, temperature, pooling, dense, sparse, or linear family sweeps. Preliminary checks with the module enabled did not materially change the qualitative behavior of the model, so it is treated as an implementation extension rather than a core architectural component.
-
-\subsection{Dropped Historical Parity Slice}
-\label{app:parity-support}
-
-Earlier drafts contained an appendix-only parity slice with baseline values that could not be reconciled with the canonical LR-normalized artifacts. The audit in \texttt{audit/A1\_3\_reconciliation.md} therefore treats that slice as unrecoverable for paper use. The active comparisons in this paper are the matched-control and long-context tables in the main Results section, with provenance recorded in the final reproducibility handoff.
+applied after token and positional embeddings and before bank pooling. This module was disabled in the experiments emphasized in the main paper and was not part of the registered matrix and diagnostics. Preliminary checks with the module enabled did not materially change the qualitative behavior of the model, so it is treated as an implementation extension rather than a core architectural component.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
