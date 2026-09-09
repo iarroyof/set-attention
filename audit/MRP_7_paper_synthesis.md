@@ -440,3 +440,136 @@ tracked table files under `out/final_paper_bundle/overleaf_ready/tables/`
 TSVs under `out/paper_integrated_evidence/checks/`, which are not
 individually tracked — same as `cells.tsv`/`pairwise.tsv`), T9 (narrative),
 T5, T6, T10.1-2.
+
+### 2026-09-09 — T4 (reproducibility record and manifest) (Sonnet 5)
+
+**Item 3 (the two missing TSVs) resolved by finding, not rewriting.**
+Searched this host (blue-demon has no `/mnt/d/...` WSL path, so the plan's
+primary search location does not apply here) and found both
+`final_artifact_index.tsv` and `causal_experiment_report_index.tsv` intact
+in `~/repo_audit_copies/set-attention_pre_mrp_lca_cmp_sd_repair_20260717_175927/out/paper_integrated_evidence/checks/`
+— a pre-repair backup from the 2026-07-17 branch/host repair incident
+(`audit/incident_branch_host_context_20260717.md`). Inspected both (A-series
+provenance index files, dated May/June 2026, well-formed headers and hashes)
+before restoring: copied to their originally-cited path under
+`out/paper_integrated_evidence/checks/` and to `docs/` for tracking. Both of
+T1's existing citation sentences (already pointing at these exact paths)
+needed no further edit once the files existed.
+
+**Found and fixed a second real gap while assembling the manifest: the MQAR
+primary `summary.tsv` never existed on this host.** The plan names
+`out/mqar_primary_B4_lr0p001_u12500/summary.tsv`; `out/mqar_primary_B4_lr0p001_u12500/`
+did not exist at all under `~/set-attention`. Traced the audit
+(`audit/MRP_3_mqar_mechanism.md`) to the actual pull location,
+`~/set-attention-anchor-span-sync/out/mqar_primary_B4_lr0p001_u12500/`
+(a deprecated alternate checkout per `audit/phase_sd_status.md`), found all
+18 raw per-seed CSVs intact there, copied them into the current tree, and
+regenerated `summary.tsv` by re-running the existing
+`scripts/summarize_mqar.py` on them (pure CSV aggregation, no GPU, no
+training — validated 18/18 rows). Verified the regenerated summary
+reproduces every number in the main-text Table 3 exactly (accuracy_mean
+0.000263/0.000247/0.000247/0.000245/0.000251/0.000263 and loss_mean
+8.3424/8.5166/8.4891/8.4958/8.5118/8.5226 for
+token/b0/b25/b50/b75/b100) before trusting the restoration.
+
+**Item 1 (manifest).** Wrote `scripts/build_paper_manifest.py` (host
+stdlib-only: hashlib/csv/pathlib). Covers every path named in
+`audit/PAPER_theory_results_update_20260810.md`'s Evidence Map plus the T4
+task's own additions (MRP-2 local/bridge eval+aggregate+gate files, the
+restored MQAR primary CSVs+summary, the nine T7 `tab_*.tsv` files per the
+prior session's handoff note, and the active configs under
+`configs/set_dictionary/`, `configs/lca_cmp/`, `configs/eval/ar_hits/`,
+`configs/mqar/`, `configs/paper_lr_norm/baseline_dense_exact.yaml`). Found
+and fixed one real bug in my own first draft: a non-recursive glob
+(`"*_evalcurve.csv"` instead of `"**/*_evalcurve.csv"`) silently missed all
+12 L4096 eval-curve CSVs (they live under `{family}/L4096/` subdirectories,
+not directly in the family root) — caught by explicitly counting the
+expected 12 after the first run returned 0. Final manifest: 134 files,
+`(path, sha256, bytes, role, audit)`, written to
+`out/paper_integrated_evidence/checks/paper_manifest_20260909.tsv` and
+copied to the tracked `docs/paper_manifest_20260909.tsv`. Also wrote a
+small fingerprints sidecar (`config_fingerprint`, dataset, seq_len, applied/
+torch-initial seed from one representative CSV per family) — read one CSV
+per family, per the task's instruction, rather than hashing every row.
+
+**Item 2 (experiment record table).** Hand-authored (not
+script-generated, matching the style of the existing pre-multiresolution
+"Historical Experiment Record" table, which is also hand-typed prose/counts,
+not computed) a new appendix subsection "Current Set-Dictionary Experiment
+Record" with `tab:current-experiment-record`, immediately after the
+retitled historical table per T1's earlier note. Row counts were pulled
+from the *dated* audit entries, re-verified by direct grep rather than
+recalled from memory, in particular: WT2 matrix 255
+(`audit/SD_dense_paper5_final_20260708.md`); short-B3 bridge 60
+(`audit/SD_short_b3_bridge_20260713.md`); MRP-2 local 12 + bridge 12
+(`audit/MRP_2_natural_ar_hits.md`); MQAR 18
+(`audit/MRP_3_mqar_mechanism.md`, "18 registered rows" confirmed verbatim);
+LCA calibration 36, prefixblur 12, topksweep 21 (`audit/LCA_calibration_20260718.md`,
+each an exact "N/N rows exit 0" quote); a consolidated "LCA
+diagnostic/frontier probe series" bucket at 49 (sum of the *specific*
+sub-wave counts I could confirm by grep — fiber probe 1, router-dense probe
+1, prefix3 9, l2048pilot 9 (3+6), l2048budget 5 (2+3), l2048nd 6, l4096admission
+2, l4096tj 6 (explicitly stated "6 rows" in the audit), l4096nd 6 — with a
+footnote that a handful of additional single/few-row diagnostic probes in
+the same file, the mechanistic P0--P3 series, the lr-decay probe, and the
+oscillation-origin probes, are not separately tallied, rather than asserting
+a false-precision grand total I could not fully verify); WT2 reverse bridge
++ fiber isolation 38 (`audit/WT2_recipe_regression_20260806.md`: L512/B16
+3-seed $\times$ 4 conditions = 12, L3584/B3 "All 20 rows complete" quoted
+verbatim, fiber-isolation 3-seed $\times$ 2 conditions = 6; 12+20+6=38).
+
+**Items 4-5 (Compute Resources, Assets and Licenses paragraphs).** Added
+both as new appendix subsections after the experiment-record table.
+Compute resources: blue-demon (2$\times$ RTX 4090, 24GB) / Lizmark
+(2$\times$ RTX 6000 Ada, 48GB), the host-preference rule, the 513-row total
+(sum of the ten experiment-record families; verified by hand:
+255+60+12+12+18+36+12+21+49+38=513), and the already-published 42min/4.9h
+L4096 wall-times (Section 4.11's existing sentence). Assets and licenses:
+WikiText-2 (CC BY-SA 3.0, cites Merity et al.), PyTorch 2.5.1+cu124 and
+HuggingFace `datasets` 4.4.1 (versions read directly from the project
+container image via `docker run ... pip show`, not guessed), the MQAR
+generator (Zoology-inspired, cites Arora et al.), and the LCA generator
+(ours). Updated checklist Q8 and Q12 to `\answerYes{}` citing these new
+subsections; left Q5/Q13 at their existing `\answerNo{}` since no user
+decision to release an anonymized repository has been made in this session.
+
+**Bug caught and fixed before the final build:** the edit inserting the new
+experiment-record table and the two new appendix subsections accidentally
+dropped the `\iffalse` that should precede the "Legacy dense-only mechanism
+figures" block immediately after (my `old_string`/`new_string` boundary cut
+right before it). This produced `Extra \fi` at the matching `\fi` later in
+the file and, because that whole legacy-figures block became live TeX
+instead of skipped, six spurious `File ... not found` warnings for PNGs that
+were never generated for this build. Restored the `\iffalse`; both symptoms
+resolved together, confirming they shared one root cause. Also caught and
+fixed a factual error in the Compute Resources paragraph before finalizing:
+first draft said "153 historical A-series rows" but 153 is only the A2
+family's own count from `tab:complete-causal-experiment-record`, not that
+table's total (correct total, hand-summed from all 16 rows of that table:
+414).
+
+**Full rebuild after T4.** `bash scripts/compile_paper_bundle.sh "$PWD"
+example_paper.tex` — first attempt failed on the missing-`\iffalse` bug
+above (correctly caught by the build, not by inspection); second attempt
+succeeded with the stale "153" number still in place; a manual review of
+the rendered page caught that number before a third and final rebuild:
+**BUILD SUCCEEDED, 62 pages** (up from 61), **0 undefined, 0 overfull, 0 TeX
+errors, 0 "not found" warnings**. Rendered and visually inspected the new
+experiment-record/compute/licenses page and the two changed checklist pages
+(Q8 and Q12) — all render cleanly with correct auto-numbered cross-references
+(Table 20/21, Appendix C.6/C.7). Re-ran both required theory test suites
+(11/11, exit 0); no theorem/lemma/proposition statement or label was
+touched.
+
+**Files changed:** `scripts/build_paper_manifest.py` (new),
+`out/final_paper_bundle/overleaf_ready/example_paper.tex`,
+`out/final_paper_bundle/overleaf_ready/neurips_checklist.tex`,
+`docs/final_artifact_index.tsv` (restored, new),
+`docs/causal_experiment_report_index.tsv` (restored, new),
+`docs/paper_manifest_20260909.tsv` (new). Also restored (not tracked, `out/`
+is gitignored, but now reproducible on this host):
+`out/paper_integrated_evidence/checks/final_artifact_index.tsv`,
+`out/paper_integrated_evidence/checks/causal_experiment_report_index.tsv`,
+`out/mqar_primary_B4_lr0p001_u12500/*.csv` and `summary.tsv`.
+
+**Not done in this session:** T9 (narrative), T5, T6, T10.1-2.

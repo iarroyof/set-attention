@@ -127,11 +127,14 @@ The checklist answers below describe the current manuscript and artifact state.
 
 \item {\bf Experiments compute resources}
     \item[] Question: For each experiment, does the paper provide sufficient information on the computer resources (type of compute workers, memory, time of execution) needed to reproduce the experiments?
-    \item[] Answer: \answerNo{}
-    \item[] Justification: The paper reports peak allocated GPU memory and the
-    directly observed launcher wall times needed for the main long-context
-    comparison, but it does not yet provide a complete hardware inventory and
-    total project-compute accounting.
+    \item[] Answer: \answerYes{}
+    \item[] Justification: Appendix~\ref{app:compute-resources} gives the
+    complete hardware inventory (two lab-owned hosts, GPU models and memory,
+    no cloud/cluster resources), the host-assignment rule, representative
+    per-update wall-clock times at the largest context length, and the total
+    row count across every current-model experiment family
+    (Table~\ref{tab:current-experiment-record}); peak allocated GPU memory
+    per row is reported throughout the main tables.
     \item[] Guidelines:
     \begin{itemize}
         \item The answer NA means that the paper does not include experiments.
@@ -184,10 +187,14 @@ The checklist answers below describe the current manuscript and artifact state.
 
 \item {\bf Licenses for existing assets}
     \item[] Question: Are the creators or original owners of assets (e.g., code, data, models), used in the paper, properly credited and are the license and terms of use explicitly mentioned and properly respected?
-    \item[] Answer: \answerNo{}
-    \item[] Justification: WikiText-2 and relevant prior methods are cited, but
-    the current manuscript does not yet include an explicit asset-license
-    inventory; this remains a release-preparation item.
+    \item[] Answer: \answerYes{}
+    \item[] Justification: Appendix~\ref{app:assets-and-licenses} credits and
+    licenses every third-party asset used: WikiText-2 (cited, CC BY-SA 3.0),
+    PyTorch and the HuggingFace \texttt{datasets} library (cited by version,
+    used under their open-source licenses, not redistributed), and the
+    Zoology-inspired MQAR task construction (cited); it also states that the
+    LCA generator is original to this paper and that no new dataset is
+    released.
     \item[] Guidelines:
     \begin{itemize}
         \item The answer NA means that the paper does not use existing assets.

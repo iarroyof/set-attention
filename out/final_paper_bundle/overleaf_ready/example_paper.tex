@@ -4157,6 +4157,103 @@ A8-hybrid & Hybrid token/set sparse pilot & 9 & Token--set bridge diagnostic for
 }
 \end{table*}
 
+\subsection{Current Set-Dictionary Experiment Record}
+\label{app:current-experiment-record}
+
+Table~\ref{tab:current-experiment-record} indexes every executed-model
+(exact-dense multiresolution) training and evaluation family behind the
+active claims of this paper, as a counterpart to
+Table~\ref{tab:complete-causal-experiment-record}'s pre-multiresolution
+record. Row counts and hosts are taken from the dated entries of
+\texttt{audit/phase\_sd\_status.md} and the family-specific audits named in
+the table; the LCA probe-series row sums only the sub-waves explicitly
+enumerated in \texttt{audit/LCA\_calibration\_20260718.md} (fiber probe,
+router-dense probe, the combined prefix 3-seed mini-calibration, the L2048
+pilot/budget/dropout-free waves, and the L4096 admission/Stage-B/trajectory/
+dropout-free waves); a handful of additional single- or few-row diagnostic
+probes recorded in that same file (the mechanistic P0--P3 series, the
+lr-decay probe, and the oscillation-origin probes) are not separately
+tallied here.
+
+\begin{table*}[t]
+\centering
+\caption{Current (exact-dense multiresolution) set-dictionary experiment
+record. This is an index, not a replacement for the source artifacts: full
+CSV/TSV paths and per-row provenance are in the named audits and, for the
+manifested subset, in the reproducibility manifest of
+Appendix~\ref{app:current-experiment-record}.}
+\label{tab:current-experiment-record}
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrll}
+\toprule
+Family & Description & Rows & Host(s) & Audit \\
+\midrule
+WT2 matrix & Registered five-seed exact-dense WikiText-2 matrix (Table~\ref{tab:sd-grid-final-matrix}) & 255 & blue-demon+Lizmark & \texttt{audit/SD\_dense\_paper5\_final\_20260708.md} \\
+WT2 short-B3 bridge & L512/B3 and L1024/B3 five-seed bridge islands & 60 & blue-demon+Lizmark & \texttt{audit/SD\_short\_b3\_bridge\_20260713.md} \\
+MRP-2 AR-hit, local recipe & Natural repeated-bigram AR evaluation, local candidate fiber (Table~\ref{tab:mrp2-ar-hits}) & 12 & blue-demon & \texttt{audit/MRP\_2\_natural\_ar\_hits.md} \\
+MRP-2 AR-hit, global bridge & Same evaluation, global-candidate-fiber/dense/full-routing/nodrop bridge & 12 & blue-demon & \texttt{audit/MRP\_2\_natural\_ar\_hits.md} \\
+MRP-3 MQAR & Synthetic multi-query associative-recall calibration and primary matrix (Table~\ref{tab:mqar-prototype-comparison}) & 18 & blue-demon & \texttt{audit/MRP\_3\_mqar\_mechanism.md} \\
+LCA calibration & Gate-1/Gate-2 learnability calibration, all-chance verdict for set rows & 36 & blue-demon & \texttt{audit/LCA\_calibration\_20260718.md} \\
+LCA blur-allocation frontier & \texttt{prefixblur} sweep at L1024 (Figure~\ref{fig:lca-blur-frontier}) & 12 & blue-demon & \texttt{audit/LCA\_calibration\_20260718.md} \\
+LCA top-$k$ bandwidth sweep & \texttt{topksweep} at L1024/b75 (Figure~\ref{fig:lca-topk-bandwidth}) & 21 & blue-demon & \texttt{audit/LCA\_calibration\_20260718.md} \\
+LCA diagnostic/frontier probe series & Fiber probe, router-dense probe, prefix 3-seed mini-calibration, L2048 pilot/budget/dropout-free, L4096 admission/Stage-B/trajectory/dropout-free & 49 & blue-demon+Lizmark & \texttt{audit/LCA\_calibration\_20260718.md} \\
+WT2 reverse bridge + fiber isolation & Global-recipe LM regression at L512/B16 (3 seeds) and L3584/B3 (5 seeds), plus the L512/B4 fiber-isolation control (3 seeds) & 38 & blue-demon+Lizmark & \texttt{audit/WT2\_recipe\_regression\_20260806.md} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+The ten families above total 513 trained/evaluated rows. Every path,
+SHA-256 digest, and byte count behind this table and every table in the
+main text is recorded by \texttt{scripts/build\_paper\_manifest.py} in the
+tracked manifest \texttt{docs/paper\_manifest\_20260909.tsv} (134 files:
+per-run CSVs/JSONs, per-family summary TSVs, the twelve $L{=}4096$
+periodic-validation curves, and the active configuration files under
+\texttt{configs/}), together with a small fingerprint sidecar recording the
+dataset identity, sequence length, and applied/torch-initial seed logged in
+one representative run per family.
+
+\subsection{Compute Resources}
+\label{app:compute-resources}
+
+All training and evaluation in this paper ran on two lab-owned GPU hosts:
+blue-demon (2$\times$ NVIDIA RTX 4090, 24\,GB each) and Lizmark
+(2$\times$ NVIDIA RTX 6000 Ada, 48\,GB each); no cloud or shared cluster
+resources were used. The host-preference rule throughout was to use
+blue-demon's faster 4090s for anything that fits in 24\,GB and Lizmark
+otherwise (the $L{=}4096$ islands and the largest LCA rows). The 513 rows
+of Table~\ref{tab:current-experiment-record} are the current-model total;
+the 414 historical A-series rows of
+Table~\ref{tab:complete-causal-experiment-record} are pre-multiresolution
+provenance and are not re-counted here. Measured wall-clock launcher
+times (not framework-internal timers) give a representative sense of
+cost: at $L{=}4096$ a token row took about 42 minutes and a b75 row about
+4.9 hours per 4000 updates on the same host, roughly a $7\times$ slowdown
+from the denser routed computation (Section~\ref{sec:results}). No single
+run exceeded the 4000--8000-update budgets stated in the corresponding
+results sections, and no run in this record used more than two GPUs
+concurrently.
+
+\subsection{Assets and Licenses}
+\label{app:assets-and-licenses}
+
+WikiText-2 \citep{merity2017pointer} is redistributed under the Creative
+Commons Attribution-ShareAlike 3.0 license; we use it only for training
+and evaluation, unmodified except for the standard word-level
+tokenization already used by prior work on this benchmark. Dataset
+loading and caching go through the HuggingFace \texttt{datasets} library
+(version 4.4.1, pinned in the project container image) and PyTorch
+(version 2.5.1+cu124, from \texttt{requirements.txt}); both are used
+under their respective open-source licenses (Apache 2.0 and BSD-3-Clause)
+and neither is redistributed. The synthetic MQAR generator
+(\texttt{src/data/mqar.py} and related modules) is our own
+reimplementation of the associative-recall task construction described by
+Zoology \citep{arora2024zoology}; it is not a copy of that codebase. The
+LCA (learned-count aggregation) marker-counting task generator
+(\texttt{src/data/lca\_cmp.py}) is introduced in this paper and is ours
+in full. No new dataset is released with this submission.
+
 \iffalse
 Legacy dense-only mechanism figures intentionally hidden from the active PDF.
 They were generated before the current post-A1 causal LM evidence boundary and
