@@ -276,3 +276,167 @@ regenerated output). `scripts/plot_lca_blur_frontier.py` was inspected but
 not modified (already compliant).
 
 **Not done in this session:** T7, T4, T9 (narrative), T5, T6, T10.1-2.
+
+### 2026-09-09 — T7 (additional evidence tables from existing artifacts) (Sonnet 5)
+
+Implemented one new generator, `scripts/build_mrp1_extra_tables.py` (host
+stdlib-only), producing all nine tables from `cells.tsv`, the raw per-run
+CSVs under `out/paper_mechanisms/sd_grid_seeded_v1/`, `tables/lca_frontier.tex`,
+and `audit/MRP_2_natural_ar_hits.md` — no number hand-typed. Every table's
+numbers were independently verified against F8's cited reference values
+before wiring (verification log below); everywhere they were checked they
+matched to the reported precision, which is strong evidence the generator
+(not F8's narrative rounding) is the source of truth going forward.
+
+**Statistical convention note (important, cost real time to find):** the
+codebase has *three* different "95% CI" conventions in different files —
+`scripts/summarize_sd9_multiresolution.py` and (by inspection) the existing
+`pairwise.tsv` use the normal approximation `1.96*sd/sqrt(n)`;
+`scripts/build_mrp1_paper_assets.py`'s own `_mean_ci` uses a genuine
+Student-$t$ critical value (2.776 for n=5); `scripts/plot_lca_*.py` use a
+genuine $t$ for n=3 (4.303). T7.5's paired-b25-token CI initially computed
+with a proper $t$-value did NOT reproduce F8.6's cited numbers (e.g.
+$-88.6\pm35.8$ came out as $-88.6\pm50.7$); tracing the arithmetic backward
+showed F8.6's cited CI used $z=1.96$, matching `pairwise.tsv`'s own
+convention. Fixed `mean_ci95` to use $1.96\,\mathrm{sd}/\sqrt n$ (matching
+`pairwise.tsv`, since T7.5 is explicitly extending that specific file) and
+kept the Figure 9 route-removal-nats regeneration on `build_mrp1_paper_assets.py`'s
+own $t=2.776$ convention (matching that file's other confidence intervals
+in the same figure). Do not assume one CI convention applies project-wide.
+
+**Per-table verification against F8** (all values recomputed independently,
+not copied from the plan text):
+1. `tab:vram-quadratic-law`: $b/b_{\mathrm{token}}$ ratios 1.008/1.009,
+   0.824, 0.639/0.641, 0.452, 0.251/0.253 vs F8.1's 1.009/1.008, 0.824,
+   0.639/0.642, 0.452/0.453, 0.251/0.253 — matches to the last reported
+   digit (any ±0.001 difference is a `round()` banker's-rounding boundary
+   artifact, e.g. true ratio 1.0085). Replaced the T8 hand-computed table in
+   Appendix B (same numbers, now generated) with `\input{tables/vram_quadratic_law}`;
+   widened it to `table*` + `\resizebox` after the wider 8-column version
+   overflowed the page (the only Overfull box hit during this session,
+   fixed before commit).
+2. `tab:vram-bank-steps`: reproduced F8.2's two explicit worked examples
+   exactly (L4096/B3: 3.47/3.98/3.87/5.08 GiB; L3584/B4: 3.51/4.09/3.96/5.31
+   GiB) and the "≈2.4–2.6" ratio band on 6 of 7 available L≥1024 islands
+   (1024/4 gives 2.62, 2048/4 gives 2.36 — both just outside the "≈" band,
+   not a bug). **Discrepancy noted**: F8.2 says the ratio pattern holds "in
+   all eight islands with L≥1024"; only seven registered islands have a
+   complete five-row blur chain at L≥1024 (4096/B4 is missing b0/b25
+   entirely, so its step chain cannot be computed) — F8.2's "eight" appears
+   to be an off-by-one in the audit prose, not a generator bug, since both
+   of its cited worked examples reproduce exactly.
+3. `tab:allocation-premise`: reproduces F8.3's "8/10 islands" exactly, and
+   the two named failures exactly: L1024/B4's $G$ sequence
+   $(-27.5,+7.6,-93.2,-383.0)$ matches F8.3's $(-27.5,+7.6,-93,-383)$
+   digit-for-digit; L2048/B3's $G(4),G(6)=(-71.7,-63.1)$ (non-monotone,
+   argmin still b25) also matches exactly.
+4. `tab:pareto-fronts`: b0 on no island's front (confirmed); token on the
+   front only at L512/B16 and L1024/B4 (confirmed, matches F8.6 exactly).
+5. `tab:paired-b25-token`: reproduces every one of F8.6's cited CIs exactly
+   once the $z=1.96$ convention was used (see above); extended to the two
+   previously-missing islands (L512/B3: $-104.3\pm20.6$, excludes zero,
+   favors b25; L1024/B3: $-18.9\pm42.6$, overlaps zero).
+6. `tab:two-candidate-routing`: coarse $\bar P_{\mathrm{new}}$ at b25 in the
+   spot-checked islands is 0.504–0.507 (F8.4: "0.504–0.511"), logged
+   entropy 0.668–0.672 (F8.4: exact match), logged top-1 0.575–0.583 (F8.4:
+   exact match); fine $\bar P_{\mathrm{new}}$ at b0 is 0.63–0.69 (F8.4:
+   exact match). Both consistency inequalities hold in "53/53" cells,
+   matching F8.4's "all 53 cells" exactly.
+7. `tab:route-removal-nats`: b0 fine-removal 3.90–4.25 nats and the
+   monotone $\approx4.0\to3.0\to2.0\to1.0$ progression for b0/b25/b50/b75
+   both match F8.5 closely. **Investigated a real discrepancy**: F8.5's
+   prose states b0-fine-removal *and* b100-coarse-removal are both
+   "≈3.9–4.2 nats", but this script computes b100-coarse-removal at
+   3.27–3.73 nats — lower, not matching. Traced to raw per-seed data
+   (`val/ppl`, `val/span_ablation_coarse_delta_ppl`) and confirmed the
+   asymmetry is real (b100's own baseline PPL is higher than b0's, which
+   lowers the ratio); this is NOT a generator bug. Confirmation: Appendix
+   B's Proposition B.26 (added by an earlier T8 session, independent of
+   this table) item 5 states the precise, asymmetric ranges "3.9–4.2 nats
+   in b0 and 3.2–3.7 nats in b100" — matching this table's output exactly
+   and showing F8.5's plain-language summary (not the formal proposition)
+   was the imprecise one.
+8. `tab:ar-decomposition`: local recipe b25 decomposition
+   ($-0.0155=+0.0104-0.0259$) matches F8.7 and the existing
+   `rem:ar-decomposition` remark digit-for-digit; b0 and b100 local rows and
+   all three bridge rows reconstruct their $\Delta_{\mathrm{all}}$ from the
+   weighted AR/non-AR terms to within rounding. Used $w=0.076$ for both
+   recipes (only the local recipe's share is stated explicitly in the
+   audit; verified $w=0.076$ also reconstructs the bridge's token-nodrop
+   overall NLL to within 0.0001, confirming it is the right value for both
+   since both evaluate the same L2048/B4 WikiText-2 validation split).
+9. `tab:lca-quadratic-share`: measured $b_{\mathrm{b75}}/b_{\mathrm{token}}$
+   ratio from a two-parameter (no-constant) fit over Table 7's with-dropout
+   VRAM values is 0.68, matching F8.8 exactly; the 0.44/0.54 theoretical
+   predictions are reported as documented constants (not re-derived, since
+   deriving them requires the full router-tensor accounting already spelled
+   out in F8.8, not a data-fitting exercise).
+
+**Wiring.** Added a new appendix subsection "Current-Model Evidence Tables"
+(`app:current-model-evidence-tables`, in the "Extended Experimental Tables"
+appendix) holding `\input`s for tables 2–9; table 1
+(`tab:vram-quadratic-law`) replaces the existing hand-computed table in
+Appendix B's Tier A section in place. Added exactly one prose citation per
+table in the main text (two for `tab:allocation-premise`, per the task's
+own explicit "cite from 4.4 and after Theorem 3.4" instruction): a new
+sentence after Theorem 3.3's "In words" paragraph (bank-existence
+asymmetry); a citation added to Theorem 3.4's "In words" paragraph
+(allocation premise); two new sentences at the end of 4.4 (Pareto fronts,
+plus a correction distinguishing the Pareto question from the allocation
+premise — an earlier draft of this sentence incorrectly implied they name
+the same two islands, which is false: the allocation premise fails at
+L1024/B4 and L2048/B3, while token is Pareto-competitive at L512/B16 and
+L1024/B4 — fixed before commit); a clause added to 4.3's "many intervals
+overlap" sentence (paired b25-token); two sentences appended in 4.6
+(two-candidate routing); the AR-decomposition arithmetic added to 4.8's
+existing "carried by the non-AR subset" sentence; a new sentence in Future
+Work's "Routing Memory" subsection (LCA quadratic share). Also completed
+T7.1's own remaining item: deleted the now-redundant vague sentence in 4.5
+("b50, b75, and b100 are generally progressively cheaper...") since the
+precise quantitative paragraph three sentences later already replaces it.
+
+**Figure 9 nats conversion (T7.7).** Rewrote `collect_route_series` in
+`scripts/build_mrp1_paper_assets.py` to compute
+$\Delta\mathrm{NLL}=\ln(1+\Delta\mathrm{PPL}/\mathrm{PPL})$ per seed from
+that seed's own raw `(delta_ppl, ppl)` pair before averaging (the log
+transform does not commute with averaging raw PPL deltas), instead of
+linearly scaling the raw $\Delta$PPL. Updated the panel y-axis label,
+the top-of-figure caption math, and the main-text Figure 9 caption and the
+"Route-removal ablations..." paragraph in 4.6 to describe nats instead of
+"thousands of PPL points".
+
+**Bonus fix caught while reading Appendix B (not part of T7's own scope but
+free while inspecting the rendered page):** none this time — Proposition
+B.26 (T8's independent theory statement) was found to already anticipate
+and confirm several of these tables' exact numbers, which is a good
+independent cross-check but required no edit (its content is frozen).
+
+**Full rebuild after T7.** Regenerated all nine tables
+(`python3 scripts/build_mrp1_extra_tables.py`) and the affected TikZ
+sources (`python3 scripts/build_mrp1_paper_assets.py`); compiled the
+modified `fig_sd_mechanism_allocation.tex` standalone via the docker
+`pdflatex` wrapper (succeeded); ran
+`bash scripts/compile_paper_bundle.sh "$PWD" example_paper.tex` twice — the
+first pass surfaced one Overfull hbox in the 8-column
+`vram_quadratic_law` table (fixed with `table*` + `\resizebox`, matching
+`sd_grid_final_matrix.tex`'s own pattern), the second pass: **BUILD
+SUCCEEDED, 61 pages** (up from 57 — nine new tables), **0 undefined, 0
+overfull, 0 TeX errors** (only pre-existing Underfull warnings). Rendered
+and visually inspected every new table's page (all render cleanly, no
+overlaps) and Figure 9's bottom row (now correctly labeled
+"$\Delta$NLL$_{remove}$ (nats)", curves visually sane: fine-removal falls
+~4.0→~0.2, coarse-removal rises ~0→~4.0). Re-ran both required theory test
+suites (11/11 and exit 0) since `build_mrp1_paper_assets.py` and the
+Appendix B table were touched; no theorem/lemma/proposition statement or
+label was edited.
+
+**Files changed:** `scripts/build_mrp1_extra_tables.py` (new),
+`scripts/build_mrp1_paper_assets.py`,
+`out/final_paper_bundle/overleaf_ready/example_paper.tex`, and the nine new
+tracked table files under `out/final_paper_bundle/overleaf_ready/tables/`
+(force-added, matching the existing pattern for that directory).
+
+**Not done in this session:** T4 (the manifest must list the nine emitted
+TSVs under `out/paper_integrated_evidence/checks/`, which are not
+individually tracked — same as `cells.tsv`/`pairwise.tsv`), T9 (narrative),
+T5, T6, T10.1-2.

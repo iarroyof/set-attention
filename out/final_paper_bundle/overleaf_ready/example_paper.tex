@@ -829,7 +829,13 @@ theorem is a count, not a memory model, but the measured peak VRAM of the
 registered matrix follows its quadratic coefficient to within $0.015$ for
 every row (Table~\ref{tab:vram-quadratic-law}); the small excess is the
 share of bias and mask tensors that the backend stores alongside the scores
-(Proposition~\ref{prop:refined-memory-law}).
+(Proposition~\ref{prop:refined-memory-law}).  The same head- and
+batch-independent term also explains a memory asymmetry within each blur
+step: the first step (creating the coarse bank) saves less peak VRAM than
+the interior steps, and the last step (removing the fine bank) saves more,
+with a last-excess/first-deficit ratio of roughly $2.4$--$2.6$ in every
+registered island with $L\ge1024$ and a complete blur chain
+(Table~\ref{tab:vram-bank-steps}).
 
 \begin{theorem}[Conditional interior allocation]
 \label{thm:main-conditional-interior-allocation}
@@ -842,7 +848,8 @@ first coarse head helps, the last fine head is still needed, and the
 marginal gains shrink monotonically in between.  These premises are
 checkable from the matrix --- they hold on eight of the ten token-comparable
 islands, where b25 is indeed the minimizer, and fail on L1024/B4, where b0 is
-the best set row (Proposition~\ref{prop:matrix-regularities}) --- but the
+the best set row (Proposition~\ref{prop:matrix-regularities},
+Table~\ref{tab:allocation-premise}) --- but the
 theorem does not say which interior row wins.
 \section{Results}
 \label{sec:results}
@@ -1085,7 +1092,10 @@ $916.4\pm27.1$ perplexity and $18117$ MiB versus token at $942.8\pm15.6$ and
 $18633$ MiB; at $L=4096$/B3, b25 reaches $864.6\pm21.7$ and $35365$ MiB
 versus token at $909.3\pm28.8$ and $37955$ MiB.  Many five-seed confidence
 intervals overlap, so this is a mean quality--memory frontier result, not a
-theorem or a settled universal superiority claim.  The direction is
+theorem or a settled universal superiority claim: the paired b25-versus-token
+PPL difference excludes zero in favor of b25 on only four of the ten
+token-comparable islands and in favor of token on one, with the rest
+overlapping zero (Table~\ref{tab:paired-b25-token}).  The direction is
 nevertheless coherent: a small coarse allocation often improves the set
 frontier relative to making all heads as fine as possible.
 
@@ -1166,15 +1176,24 @@ observed pattern is neither.  All-coarse consistently pays a large quality
 cost, all-fine is usually not the optimum, and b25 is the stable quality row
 in the larger fully comparable islands.  The set dictionary is therefore acting as a
 multiresolution allocation, not merely as a degraded token attention surrogate.
+The per-island Pareto front over (PPL, peak VRAM) makes this precise: b0 is
+Pareto-dominated in every island, while token is on the front only at
+L512/B16 and L1024/B4 (Table~\ref{tab:pareto-fronts}).  This is a token-versus-set
+comparison and is conceptually separate from
+Theorem~\ref{thm:main-conditional-interior-allocation}'s allocation premise,
+which asks only whether the set-only quality curve has an interior optimum;
+that premise in fact holds at L512/B16 (b25 is still the best \emph{set} row
+there, even though token remains best overall) and fails instead at
+L1024/B4 and, within seed noise, at L2048/B3
+(Table~\ref{tab:allocation-premise}).
 
 \subsection{Blur Sweep and Capacity Boundary}
 \label{sec:results-blur-capacity}
 
 The blur sweep gives a compact view of the quality--memory curve.  Moving from
 b0 to b100 reduces the number of dense set--set scores contributed by coarse
-heads, and the measured peak-memory branch follows that pressure: b50, b75,
-and b100 are generally progressively cheaper than b25 and b0 once the context
-is large enough for score tensors to matter.  The short rows show why this is
+heads, and the measured peak-memory branch follows that pressure precisely
+(quantified below).  The short rows show why this is
 not a one-dimensional memory story: L512/B16 favors token quality despite the
 availability of all blur settings, and L1024/B4 favors token quality while b0
 is the best set row.  Quality is therefore not monotone in blur.  b25 usually
@@ -1239,7 +1258,12 @@ router of b25 sits at $0.50$--$0.51$ --- within $0.01$ of the uniform
 two-atom average --- in every island, and moves toward selection only as
 more heads become coarse (Proposition~\ref{prop:matrix-regularities}).  The
 mixed rows therefore pair a sharper fine router with a coarse router that is
-close to a fixed average of its two atoms.
+close to a fixed average of its two atoms.  Table~\ref{tab:two-candidate-routing}
+lists the inferred mass $\bar P_{\mathrm{new}}$ for every island and row
+together with the two consistency checks that Proposition~\ref{prop:two-candidate-identities}
+predicts (logged entropy at most $h(\bar P_{\mathrm{new}})$, logged top-1 at
+least $\max(\bar P_{\mathrm{new}},1-\bar P_{\mathrm{new}})$); both hold in
+every one of the 53 populated cells of the matrix.
 
 \begin{figure*}[t]
 \centering
@@ -1258,10 +1282,15 @@ path.}
 
 Route-removal ablations give the complementary picture.  Zeroing the fine
 contribution usually hurts far more than zeroing the coarse contribution in
-mixed rows: b25 fine-removal deltas are roughly $15$--$23$ thousand PPL points
-across the main islands, whereas b25 coarse-removal deltas are near zero.
-As the allocation moves toward b75, fine-removal deltas fall because fewer fine
-heads remain, and coarse-removal deltas rise because the coarse stream now
+mixed rows: reported in nats as $\Delta\mathrm{NLL}_{remove}=\ln(1+\Delta
+\mathrm{PPL}_{remove}/\mathrm{PPL})$, b25 fine-removal costs roughly
+$2.9$--$3.2$ nats across the main islands, whereas b25 coarse-removal costs
+are near zero, several with a confidence interval that contains zero
+(Table~\ref{tab:route-removal-nats}).  As the allocation moves toward b75,
+fine-removal deltas fall because fewer fine
+heads remain --- monotonically from about $4.0$ nats at b0 (eight fine
+heads) to about $1.0$--$1.3$ nats at b75 (two fine heads) --- and
+coarse-removal deltas rise because the coarse stream now
 carries more of the routed signal.  The coarse stream's value at b25 is
 therefore subtler than direct replacement: its standalone ablation delta is
 small, yet adding a small coarse group often improves b25 over b0 and reduces
@@ -1297,12 +1326,13 @@ $y=\mathrm{PPL}_{set}-\mathrm{PPL}_{token}$, so the favorable quadrant is
 lower/right.  L512/B16 remains a short-control island in
 Table~\ref{tab:sd-grid-final-matrix} and
 Figure~\ref{fig:sd-operating-regime-map}, not part of either fixed-batch B3/B4
-path.  Bottom panels are within-model route-removal probes:
-$\Delta\mathrm{PPL}_{remove}=\mathrm{PPL}_{removed}-\mathrm{PPL}_{original}$,
-reported in thousands of PPL points after zeroing either the fine routed
-contribution or the coarse routed contribution at evaluation time.  Each trace
-is a fixed $(L,B)$ island, points are five-seed means, and vertical bars are
-95\% t-intervals.  These ablations are not token-relative losses.}
+path.  Bottom panels are within-model route-removal probes, reported in nats as
+$\Delta\mathrm{NLL}_{remove}=\ln(1+\Delta\mathrm{PPL}_{remove}/\mathrm{PPL})$
+after zeroing either the fine routed contribution or the coarse routed
+contribution at evaluation time (Table~\ref{tab:route-removal-nats}).  Each
+trace is a fixed $(L,B)$ island, points are five-seed means computed per seed
+before averaging, and vertical bars are 95\% confidence intervals.  These
+ablations are not token-relative losses.}
 \label{fig:sd-mechanism-allocation}
 \end{figure*}
 
@@ -1426,7 +1456,12 @@ lowest AR NLL on every seed.  The b25 and b0 means are nearly identical on AR
 targets, while b100 is clearly worse.  Conversely, b25 has the lowest non-AR
 and all-target mean NLL.  Thus the small all-target language-modeling advantage
 of b25 at this island is not an AR-target advantage; it is carried by the
-much larger non-AR subset.
+much larger non-AR subset --- arithmetically, not merely descriptively: with
+AR share $w=0.076$, b25's $\Delta_{\mathrm{all}}=-0.0155$ against token
+decomposes exactly into $+0.0104$ from the AR subset and $-0.0259$ from the
+non-AR subset (Remark~\ref{rem:ar-decomposition},
+Table~\ref{tab:ar-decomposition}, which also gives the same decomposition
+for every row under both the local and the global-recipe bridge).
 
 The registered mechanism gate makes that distinction formal.  For each set
 endpoint $e\in\{\mathrm{b0},\mathrm{b100}\}$ it requires both lower paired AR
@@ -2334,7 +2369,13 @@ probabilities.  Candidate-gather mode avoids that dense score tensor for a
 small local candidate count $C$, but its current key gather materializes
 $[B,H,L,C,d_\phi]$; with \texttt{all\_past}, both $C$ and the duplicated
 $d_\phi$ dimension grow large and this path exceeds GPU memory.  Top-$k$ after
-dense scoring therefore cannot provide a sparse-memory claim.
+dense scoring therefore cannot provide a sparse-memory claim.  The dense-router
+path also materializes more quadratic memory than the set-score count alone
+predicts: on the LCA global recipe, the measured b75/token quadratic-VRAM
+ratio is $0.68$, above the $0.44$ predicted from set scores only and closer
+to the $0.54$ predicted once the dense router's own $O(L\cdot M_g)$
+probability and mask tensors are added (Table~\ref{tab:lca-quadratic-share}),
+which is exactly the accounting gap a routing-memory fix should close.
 
 A semantics-preserving implementation direction is chunked dense scoring,
 which computes the same masked scores without retaining the full score matrix,
@@ -3699,29 +3740,7 @@ evaluation time at almost no cost.  Whether the sharper fine routing is
 caused by the coarse group's presence during training is not established by
 these observations; the proposition records co-occurrence only.
 
-\begin{table}[t]
-\centering
-\caption{Quadratic coefficient of measured peak VRAM relative to the matched
-token row, from three-parameter least-squares fits $c+aL+bL^2$ over the
-registered context lengths of each batch island (B4: $L\in\{512,1024,2048,
-3584\}$, plus $4096$ for b50--b100; B3: $L\in\{512,\ldots,4096\}$), compared
-with the coefficient $1-3p/4$ of Theorem~\ref{thm:exact-dense-score-memory}.
-Peak VRAM is seed-invariant; maximal relative residual of every fit is below
-$10^{-3}$.  Values computed from the corrected matrix underlying
-Table~\ref{tab:sd-grid-final-matrix}.}
-\label{tab:vram-quadratic-law}
-\begin{tabular}{lcccc}
-\toprule
-Row & coarse fraction $p$ & $b/b_{\mathrm{token}}$ (B4) & $b/b_{\mathrm{token}}$ (B3) & $1-3p/4$ \\
-\midrule
-b0   & 0    & 1.009 & 1.008 & 1.0000 \\
-b25  & 0.25 & 0.824 & 0.824 & 0.8125 \\
-b50  & 0.50 & 0.639 & 0.642 & 0.6250 \\
-b75  & 0.75 & 0.452 & 0.453 & 0.4375 \\
-b100 & 1    & 0.251 & 0.253 & 0.2500 \\
-\bottomrule
-\end{tabular}
-\end{table}
+\input{tables/vram_quadratic_law}
 
 \begin{remark}[Decomposition of a partitioned NLL difference]
 \label{rem:ar-decomposition}
@@ -3876,6 +3895,36 @@ Main-text legacy four labels & Replaced & Replaced by contextual-path factorizat
 \end{longtable}
 \section{Extended Experimental Tables}
 \label{app:extended-experimental-tables}
+
+\subsection{Current-Model Evidence Tables}
+\label{app:current-model-evidence-tables}
+
+The eight tables in this subsection make the observable regularities of
+Section~\ref{sec:results} and Appendix~\ref{sec:theory} explicit and
+reproducible. Every table is generated by
+\texttt{scripts/build\_mrp1\_extra\_tables.py} from \texttt{cells.tsv},
+\texttt{pairwise.tsv}, the raw per-run CSVs under
+\texttt{out/paper\_mechanisms/sd\_grid\_seeded\_v1/}, the LCA frontier table
+(Table~\ref{tab:lca-frontier}), or \texttt{audit/MRP\_2\_natural\_ar\_hits.md};
+none is hand-typed.
+
+\input{tables/vram_bank_steps}
+
+\input{tables/allocation_premise}
+
+\input{tables/pareto_fronts}
+
+\input{tables/paired_b25_token}
+
+\input{tables/two_candidate_routing}
+
+\input{tables/route_removal_nats}
+
+\input{tables/ar_decomposition}
+
+\input{tables/lca_quadratic_share}
+
+\FloatBarrier
 
 \subsection{Legacy Evidence Exclusion}
 \label{app:legacy-evidence-exclusion}

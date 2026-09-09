@@ -690,7 +690,9 @@ must not be re-edited without re-inspecting them visually.)
 DoD: manifest exists and is tracked; record table compiles; checklist Q8/Q12
 updated with justifications; clean build.
 
-### T7 — Additional evidence tables from existing artifacts (M, Sonnet; no experiments)
+### T7 — Additional evidence tables from existing artifacts — DONE 2026-09-09 (Sonnet 5); record in `audit/MRP_7_paper_synthesis.md` ("T7 (additional evidence tables from existing artifacts)")
+
+(M, Sonnet; no experiments)
 
 Implement as one new generator `scripts/build_mrp1_extra_tables.py` that
 reads `cells.tsv`, `pairwise.tsv`, and — for seed-level intervals — the raw
@@ -1030,108 +1032,107 @@ turn the memory theorem and the allocation theorem from qualitative
 paragraphs into measured tables, using only artifacts that already exist.
 
 Original order: T0 → T1 → T3 → T7 → T2 → T8 → T10 → T4 → T9 → T5 → T6.
-As of 2026-09-09, T0, T1, T2, T3a, T3b, T8, T10.3 and the theory half of T9
-are done, so the remaining order is: **T7 → T4 → T9 (narrative) →
-T5 → T6**, with T10.1–2 optional at any point.  T7 still precedes T4 so the
-manifest covers its emitted TSVs, and T9 still precedes the T5 split so both
-versions inherit the revised prose.  T7.1 must regenerate
-`tab:vram-quadratic-law`, which T8 added by hand, from `cells.tsv`.
+As of 2026-09-09, T0, T1, T2, T3a, T3b, T7, T8, T10.3 and the theory half of
+T9 are done, so the remaining order is: **T4 → T9 (narrative) → T5 → T6**,
+with T10.1–2 optional at any point.  T9 still precedes the T5 split so both
+versions inherit the revised prose.  T4's manifest must list the nine new
+TSVs T7 emitted under `out/paper_integrated_evidence/checks/`
+(`tab_*.tsv`).
 
 ## Durable Handoff
 
-Status: ACTIVE.  Executed so far: T0, T1, and T3b (2026-09-09, Sonnet 5);
-T2, T8, T10.3 and the theory half of T9 (2026-09-09, Fable 5.1); T3a, the
-Section 3.2 task diagrams and the architecture figure (2026-09-09, Opus 5).
-T5 is decided (long-form master plus a derived 9-page version) but not
-executed.  Remaining: T7, T4, T9 (narrative), T5 (execution), T6, and
+Status: ACTIVE.  Executed so far: T0, T1, T3b, and T7 (2026-09-09, Sonnet
+5); T2, T8, T10.3 and the theory half of T9 (2026-09-09, Fable 5.1); T3a,
+the Section 3.2 task diagrams and the architecture figure (2026-09-09,
+Opus 5).  T5 is decided (long-form master plus a derived 9-page version)
+but not executed.  Remaining: T4, T9 (narrative), T5 (execution), T6, and
 optionally T10.1–2.
 
-Build state: 57 pages (down from 61 after the T1 Future Work purge; T3b did
-not change the page count), 0 undefined citations/references, 0 overfull
-boxes, 0 TeX errors; `tests/theory/test_mrp6e_observable_laws.py` 11/11 and
-`tests/theory/test_mrp6b_memory_frontier.py` pass (re-verified after T1; not
-re-run after T3b since T3b touched no theory/appendix content).
+Build state: 61 pages (57 after T1's Future Work purge, +4 from T7's nine
+new tables), 0 undefined citations/references, 0 overfull boxes, 0 TeX
+errors; `tests/theory/test_mrp6e_observable_laws.py` 11/11 and
+`tests/theory/test_mrp6b_memory_frontier.py` pass (re-verified after T7).
 
-Last completed action (2026-09-09, Sonnet 5): T0 (T0.1/T0.3/T0.4/T0.5), T1,
-and T3b, committed as `88f7f0e` (T0/T1) plus this session's T3b changes
-(uncommitted, see below).  T0/T1 summary: confirmed the 61-page/0/0/0
-baseline; removed three dead `.bib` entries and the unused `todonotes`
-package; rewrote Future Work (five legacy subsections replaced by two
-approval-gated follow-up subsections, archived to
-`docs/archive/deprecated_paper_content/future_work_legacy_20260908.tex`);
-reworded four Appendix C/D subsections and deleted "Dropped Historical
-Parity Slice"; fixed the reverse-bridge paragraph's island labeling and a
-missing CI; ran the legacy grep (all residual hits are named survivors).
-MRP-7A is now DONE.  T3b summary: found the actual current page numbers for
-Figs 6/8/9 and Table 7 differ from the 2026-09-08 audit's numbering (61 vs
-57 pages, floats reflow) and located them by caption-text search before
-editing; fixed Fig 6's legend/tick-label overlap (`legend_y` shifted down
-0.48 units); rebuilt Fig 8's legend as two rows and scaled `panel_h` x1.3;
-moved Fig 9's "fine/coarse route" annotations off the data (white-fill
-background) and fixed its bottom legend's entry spacing (1.42 -> 1.95);
-added/verified y-axis titles on the three LCA hand-rolled-canvas figures
-(`plot_lca_blur_frontier.py` already had them; `plot_lca_l4096_trajectories.py`
-gained "validation accuracy"; `plot_lca_topk_bandwidth.py`'s VRAM title
-gained its "(MiB)" unit); fixed Table 7's `$L$`-column vertical misalignment
-against its two-line `\shortstack` cells.  Also found and fixed a second,
-still-live instance of the F5 missing-noun sentence ("more specific and more
-interesting: under ...") that T1's single-line grep had missed because the
-word "interesting" wraps to the next source line — T1's claim that this nit
-was "already resolved" was wrong; it is now fixed at (post-edit) line 1120.
-Every visual fix was verified by rendering the affected page at 130-300 dpi
-and inspecting it directly, both before (to confirm the defect) and after
-(to confirm the fix), per the plan's visual-verification rule.
+Last completed action (2026-09-09, Sonnet 5): T0+T1 committed as `88f7f0e`;
+T3b committed as `47237a0`; T7 is this session's work, uncommitted (see
+below).  T7 summary: implemented `scripts/build_mrp1_extra_tables.py` (host
+stdlib-only) producing all nine T7 tables from `cells.tsv`, the raw
+per-run CSVs, `tables/lca_frontier.tex`, and
+`audit/MRP_2_natural_ar_hits.md`; independently verified every table's
+numbers against F8's cited reference values (all matched to the reported
+precision — full verification log in `audit/MRP_7_paper_synthesis.md`,
+"T7"); discovered the codebase has three different "95% CI" conventions in
+different files (normal-approximation `1.96*sd/sqrt(n)` in the SD-grid
+summarizer/`pairwise.tsv`, a genuine Student-$t$ in
+`build_mrp1_paper_assets.py`'s own `_mean_ci`, and a different genuine $t$
+for $n=3$ in the LCA plot scripts) and matched each new computation to the
+convention of the file/artifact it extends, rather than picking one
+project-wide; wired all nine tables into the manuscript (a new appendix
+subsection "Current-Model Evidence Tables" for eight of them, plus
+replacing the T8 hand-computed `tab:vram-quadratic-law` in Appendix B with
+a generated `\input`) with exactly one prose citation per table (two for
+`tab:allocation-premise`, per that task's own explicit instruction);
+converted Figure 9's bottom row from raw ΔPPL/1000 to
+$\Delta\mathrm{NLL}=\ln(1+\Delta\mathrm{PPL}/\mathrm{PPL})$ in nats,
+computed per seed before averaging; deleted T7.1's targeted redundant
+sentence in 4.5.  Also found and fixed a second, still-live instance of the
+T1 F5 missing-noun sentence during T3b (see that entry) — already
+committed.
 
-Files changed (T3b, on top of the committed T0/T1 diff):
+Files changed (T7, uncommitted): `scripts/build_mrp1_extra_tables.py` (new),
 `scripts/build_mrp1_paper_assets.py`,
-`scripts/plot_lca_l4096_trajectories.py`,
-`scripts/plot_lca_topk_bandwidth.py`,
-`out/final_paper_bundle/overleaf_ready/tables/lca_frontier.tex`,
-`out/final_paper_bundle/overleaf_ready/example_paper.tex` (one-word fix),
-`out/final_paper_bundle/plots/main/fig_lca_l4096_trajectories.pdf` (tracked
-regenerated output), `audit/MRP_7_paper_synthesis.md`, this file.
-`scripts/plot_lca_blur_frontier.py` was inspected but needed no change.
+`out/final_paper_bundle/overleaf_ready/example_paper.tex`, and nine new
+tracked table files under `out/final_paper_bundle/overleaf_ready/tables/`
+(`vram_quadratic_law.tex`, `vram_bank_steps.tex`, `allocation_premise.tex`,
+`pareto_fronts.tex`, `paired_b25_token.tex`, `two_candidate_routing.tex`,
+`route_removal_nats.tex`, `ar_decomposition.tex`, `lca_quadratic_share.tex`
+— force-added, matching the existing pattern for that gitignored
+directory), plus `audit/MRP_7_paper_synthesis.md` and this file.
 
-Commands/tests and outcomes: regenerated the affected TikZ sources
-(`python3 scripts/build_mrp1_paper_assets.py`) and LCA canvas PDFs
-(`python3 scripts/plot_lca_*.py`, host stdlib-only); compiled the four
-affected standalone TikZ figures via the docker `pdflatex` wrapper (all
-succeeded); ran `bash scripts/compile_paper_bundle.sh "$PWD"
-example_paper.tex` (absolute root) — BUILD SUCCEEDED, 57 pages, 0 undefined,
-0 overfull, 0 TeX errors; rendered and visually confirmed pages 17, 21, 22,
-26, 28, 30 clean after the fix.
+Commands/tests and outcomes: `python3 scripts/build_mrp1_extra_tables.py`
+and `python3 scripts/build_mrp1_paper_assets.py` (regenerate); compiled the
+modified `fig_sd_mechanism_allocation.tex` via the docker `pdflatex`
+wrapper (succeeded); `bash scripts/compile_paper_bundle.sh "$PWD"
+example_paper.tex` — first pass hit one Overfull hbox in the new 8-column
+`vram_quadratic_law` table (fixed with `table*`+`\resizebox`, matching
+`sd_grid_final_matrix.tex`'s pattern), second pass: BUILD SUCCEEDED, 61
+pages, 0 undefined, 0 overfull, 0 TeX errors; rendered and visually
+inspected every new table's page and Figure 9's converted bottom row (all
+clean); re-ran both required theory test suites (11/11, exit 0).
 
-Artifacts and digests: `out/final_paper_bundle/checks/compile_logs/run_JnKG40/`
-(latest clean build, 57 pages, T3b); manifest to be produced by T4.
+Artifacts and digests: `out/final_paper_bundle/checks/compile_logs/run_GxLqka/`
+(latest clean build, 61 pages, T7); the nine emitted TSVs live under
+`out/paper_integrated_evidence/checks/tab_*.tsv` (gitignored, same as
+`cells.tsv`/`pairwise.tsv`) and still need to be listed in T4's manifest.
 
 Host/PID/log/ETA: no host work; Lizmark reachable as `ssh lizmark` from
 blue-demon (key auth).
 
 Decision or gate result: closeout is unblocked; T5 decided (long-form master
-+ derived 9-page version); T10 step 4 (any rerun) remains user-gated.  T3b's
-changes are uncommitted pending user approval (see below); T0/T1 are already
-committed (`88f7f0e`).
++ derived 9-page version); T10 step 4 (any rerun) remains user-gated.  T7's
+changes are uncommitted pending user approval (see below); T0/T1/T3b are
+already committed (`88f7f0e`, `47237a0`).
 
-Known incident or limitation: `out/` is gitignored; bib/sty/checklist and
-generated tables were force-added on 2026-09-08 (T0 item 2 done early);
-the 91 Lizmark-only LCA artifacts are now local but gitignored, so the T4
-manifest is their only versioned record.  The "LR-Normalized Matched-Grid
-Provenance" appendix sentence still points at the two TSVs F6 records as
-missing on this host (`final_artifact_index.tsv`,
-`causal_experiment_report_index.tsv`); T4 must resolve them (restore or
-repoint).  The "Historical Experiment Record" subsection (retitled by T1)
-still needs the current-record table T4 adds immediately after it.
-Plan/audit page-number references pinned to the 2026-09-08 build (e.g. in
-F4) are stale after T1's 4-page cut; always relocate a figure/table by
-caption-text search (`pdftotext -layout` + a page-split script) rather than
-trusting an old page number.
+Known incident or limitation: `out/` is gitignored; the T4 manifest still
+needs to (a) list the nine new T7 TSVs, (b) resolve the two missing TSVs
+named in the "LR-Normalized Matched-Grid Provenance" appendix sentence
+(`final_artifact_index.tsv`, `causal_experiment_report_index.tsv`), and
+(c) add the current-record table after the retitled "Historical Experiment
+Record" subsection.  F8.2's "eight islands with L≥1024" claim appears to be
+an off-by-one (only seven registered islands have a complete five-row blur
+chain at that length; both of F8.2's own worked numeric examples still
+reproduced exactly) — noted in the T7 audit log, not corrected in F8 itself
+since F8 is a frozen historical finding record, not manuscript prose.
+Plan/audit page-number references pinned to the 2026-09-08 build are stale
+after T1's cut and T7's 4-page addition; always relocate a figure/table by
+caption-text search rather than trusting an old page number.
 
-Next atomic action: T7 (nine evidence tables from `cells.tsv`/`pairwise.tsv`
-via a new `scripts/build_mrp1_extra_tables.py`; its generator must reproduce
-`tab:vram-quadratic-law` from `cells.tsv` and may replace the hand-computed
-table T8 added), then T4, T9 (narrative), T5, T6.
+Next atomic action: T4 (reproducibility manifest — must cover the nine T7
+TSVs in addition to the plan's original list; also resolve the two missing
+provenance TSVs and add the current-record table), then T9 (narrative),
+T5, T6.
 
 Inputs required for that action: none; user approval before each commit.
-This session's T3b changes (see "Files changed" above) are staged in the
+This session's T7 changes (see "Files changed" above) are staged in the
 working tree but not committed — the user should review and approve a
 commit before the next session continues.

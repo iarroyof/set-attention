@@ -718,7 +718,7 @@ def write_mechanism_allocation(cells: dict[tuple[int, int, str], dict[str, str]]
         "\\definecolor{Lfour}{HTML}{B65A4A}",
         "\\begin{document}",
         "\\begin{tikzpicture}[font=\\sffamily\\small]",
-        f"\\node[anchor=west,font=\\scriptsize,text=gray!70!black] at (0,{panel_h+0.38:.2f}) {{Top: $x=\\mathrm{{GiB}}_{{token}}-\\mathrm{{GiB}}_{{set}}$, $y=\\mathrm{{PPL}}_{{set}}-\\mathrm{{PPL}}_{{token}}$; lower/right is better. Bottom: route-removal $\\Delta\\mathrm{{PPL}}=\\mathrm{{PPL}}_{{removed}}-\\mathrm{{PPL}}_{{original}}$.}};",
+        f"\\node[anchor=west,font=\\scriptsize,text=gray!70!black] at (0,{panel_h+0.38:.2f}) {{Top: $x=\\mathrm{{GiB}}_{{token}}-\\mathrm{{GiB}}_{{set}}$, $y=\\mathrm{{PPL}}_{{set}}-\\mathrm{{PPL}}_{{token}}$; lower/right is better. Bottom: route-removal $\\Delta\\mathrm{{NLL}}_{{remove}}=\\ln(1+\\Delta\\mathrm{{PPL}}_{{remove}}/\\mathrm{{PPL}})$, in nats.}};",
     ]
 
     def draw_axes(x0: float, y0: float, w: float, h: float, title: str, xlabel: str, ylabel: str) -> None:
@@ -805,7 +805,11 @@ def write_mechanism_allocation(cells: dict[tuple[int, int, str], dict[str, str]]
     draw_frontier_panel(1, 3, "B=3: allocation vs token")
 
     def collect_route_series(group: str) -> tuple[list[tuple[int, int, list[tuple[float, float, float]]]], float, float]:
-        metric = f"val/span_ablation_{group}_delta_ppl"
+        # Route-removal cost in nats: DeltaNLL = ln(1 + DeltaPPL/PPL), computed
+        # per seed from that seed's own (delta_ppl, ppl) pair before averaging,
+        # since the log transform does not commute with averaging raw PPL
+        # deltas (T7.7 / F8.5).
+        delta_key = f"val/span_ablation_{group}_delta_ppl"
         row_names = ["b0", "b25", "b50", "b75"] if group == "fine" else ["b25", "b50", "b75", "b100"]
         series: list[tuple[int, int, list[tuple[float, float, float]]]] = []
         values: list[float] = []
@@ -815,10 +819,22 @@ def write_mechanism_allocation(cells: dict[tuple[int, int, str], dict[str, str]]
             pts: list[tuple[float, float, float]] = []
             for name in row_names:
                 runs = seed_rows.get((L, B, name), [])
-                stat = _mean_ci(runs, metric, scale=1.0 / 1000.0) if runs else None
-                if stat is None:
+                nats: list[float] = []
+                for row in runs:
+                    dppl = row.get(delta_key, "")
+                    ppl = row.get("val/ppl", "")
+                    if dppl in ("", "NA", "nan", "None") or ppl in ("", "NA", "nan", "None"):
+                        continue
+                    nats.append(math.log(1.0 + float(dppl) / float(ppl)))
+                if not nats:
                     continue
-                mean, ci, _n = stat
+                mean = statistics.fmean(nats)
+                if len(nats) == 1:
+                    ci = 0.0
+                else:
+                    sd = statistics.stdev(nats)
+                    tcrit = 2.776 if len(nats) <= 5 else 1.96
+                    ci = tcrit * sd / math.sqrt(len(nats))
                 pts.append((BLUR_VALUE[name], mean, ci))
                 values.extend([mean - ci, mean + ci])
             if pts:
@@ -831,7 +847,7 @@ def write_mechanism_allocation(cells: dict[tuple[int, int, str], dict[str, str]]
         x0 = idx * (panel_w + x_gap)
         y0 = bottom_y
         series, ymin, ymax = collect_route_series(group)
-        draw_axes(x0, y0, panel_w, panel_h, f"{group.capitalize()} contribution removed", "", "$\\Delta$PPL$_{remove}$ / 1000")
+        draw_axes(x0, y0, panel_w, panel_h, f"{group.capitalize()} contribution removed", "", "$\\Delta$NLL$_{remove}$ (nats)")
         if ymin < 0 < ymax:
             zy = _scale(0.0, ymin, ymax, panel_h)
             lines.append(f"\\draw[gray!50,dashed] (0,{zy:.2f}) -- ({panel_w:.2f},{zy:.2f});")

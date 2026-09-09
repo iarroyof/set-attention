@@ -1,0 +1,28 @@
+\begin{table}[t]
+\centering
+\caption{Theorem~\ref{thm:main-conditional-interior-allocation}'s allocation
+premise, checked on the ten token-comparable islands. $E(n)$ is five-seed mean
+PPL at $n\in\{0,2,4,6,8\}$ coarse heads (rows b0,b25,b50,b75,b100); $G(n)$ is
+the marginal gain $E(n-2)-E(n)$. The premise holds when $G$ is nonincreasing
+with $G(2)>0>G(8)$; it holds on 8/10 islands (F8.3). $G$ uses
+five-seed means; the L2048/B3 near-violation sits inside one confidence
+interval (see prose).}
+\label{tab:allocation-premise}
+\scriptsize
+\begin{tabular}{lrrrrrrrrrcc}
+\toprule
+$L$/$B$ & $E(0)$ & $E(2)$ & $E(4)$ & $E(6)$ & $E(8)$ & $G(2)$ & $G(4)$ & $G(6)$ & $G(8)$ & holds? & argmin \\
+\midrule
+512/3 & 1040.0 & 943.7 & 955.8 & 1080.6 & 1517.9 & 96.3 & -12.1 & -124.9 & -437.3 & yes & b25 \\
+512/4 & 1015.7 & 933.4 & 1004.6 & 1107.2 & 1506.0 & 82.3 & -71.2 & -102.6 & -398.8 & yes & b25 \\
+512/16 & 881.2 & 861.6 & 898.3 & 972.4 & 1260.7 & 19.6 & -36.7 & -74.1 & -288.3 & yes & b25 \\
+1024/3 & 987.6 & 969.2 & 979.2 & 1101.0 & 1490.5 & 18.4 & -10.0 & -121.9 & -389.5 & yes & b25 \\
+1024/4 & 941.1 & 968.7 & 961.0 & 1054.2 & 1437.2 & -27.5 & 7.6 & -93.2 & -383.0 & no & b0 \\
+2048/3 & 973.5 & 942.5 & 1014.1 & 1077.3 & 1354.8 & 31.0 & -71.7 & -63.1 & -277.5 & no & b25 \\
+2048/4 & 956.5 & 916.4 & 962.1 & 1043.9 & 1335.8 & 40.2 & -45.8 & -81.7 & -291.9 & yes & b25 \\
+3584/3 & 913.4 & 893.5 & 934.8 & 1006.4 & 1277.4 & 19.9 & -41.3 & -71.6 & -270.9 & yes & b25 \\
+3584/4 & 894.9 & 875.7 & 904.7 & 993.5 & 1238.9 & 19.2 & -29.0 & -88.8 & -245.4 & yes & b25 \\
+4096/3 & 898.5 & 864.6 & 921.7 & 996.1 & 1288.1 & 33.9 & -57.1 & -74.3 & -292.1 & yes & b25 \\
+\bottomrule
+\end{tabular}
+\end{table}
