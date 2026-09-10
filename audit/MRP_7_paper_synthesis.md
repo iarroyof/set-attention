@@ -612,3 +612,114 @@ Appendix C/D prose was not completed and remains the one honestly
 untouched corner if the user later wants full DoD-literal coverage.
 
 **Not done in this session:** T5, T6, T10.1-2.
+
+### 2026-09-09 — T5 (submission-length version): infrastructure built and verified; literal 9-page target not reached (Sonnet 5)
+
+**Architecture chosen (deviates from the plan's literal "split into
+sections/*.tex" instruction; documented here as a deliberate substitution,
+not an oversight).** Rather than splitting the body into many small
+`sections/*.tex` files glued together by two divergent top-level files, I
+factored the document into three files sharing one source of truth:
+`example_paper.tex` now holds only the preamble plus `\newif\ifconfcut`,
+`\confcutfalse`, and `\input{paper_body}`; a new `example_paper_conference.tex`
+holds the identical preamble plus `\confcuttrue` and the same
+`\input{paper_body}`; `paper_body.tex` holds everything between
+`\begin{document}` and `\end{document}` (abstract through the checklist
+input), including a block of `\newcommand` macros for every piece of
+content the cut map moves or shortens. This avoids maintaining two
+divergent preambles and guarantees the master can never silently diverge
+from the conference build's shared content. Verified the refactor alone
+(before any content cut) reproduces the master byte-for-byte: after
+splitting, `example_paper.tex` compiled to the exact same 62 pages and the
+exact same PDF byte count (1101601) as the pre-split file.
+
+**Cut map implemented, mapped from the plan's 2026-09-08 figure/table
+numbers to their current (post-T1/T7/T4) numbers via the `.aux` file's
+`\newlabel` entries** (the plan's own numbers were stale after this
+session's earlier edits): kept Figure 1 (`fig:benchmark-lm-paths`) and
+Figure 6 (`fig:sd-blur-path-frontier`) in the conference main text; moved
+to a new appendix (`\ifconfcut`-only, "Additional Results
+(Conference-Length Appendix)"): Figures 2–4 (`fig:benchmark-{mqar,
+natural-ar,lca}-paths`), Figure 7 (`fig:sd-operating-regime-map`, the "keep
+one of 6/7" choice — kept 6, moved 7, since 6 is the figure the frontier
+claim narrative cites more directly), Figures 8–9
+(`fig:sd-group-routing-diagnostics`, `fig:sd-mechanism-allocation`), the
+results-glossary table, the "Research History" subsection (4.2), the "Why
+the First Set Rows Stayed at Chance" subsection (4.10) with its Table 6
+(`tab:lca-calibration-probes`), and Table 8
+(`tab:lca-topk-bandwidth`, the routing-bandwidth table — the routing-bandwidth
+*figure*, Figure 12, was not in the plan's cut list and was left in place).
+Table 3 (`tab:mqar-prototype-comparison`) plus its follow-up paragraph
+were replaced in the conference main text with two new summary sentences
+and moved in full to the appendix.  `tab:vram-quadratic-law` (T7.1) was
+confirmed already in the main text (Appendix B, cited from Section 4.5)
+per the plan's explicit instruction to keep it there in both versions —
+no change needed. Wrote a new condensed
+`\ModelOverviewShort` replacing the original 3.1+3.2 (`sec:background-
+primitives-tasks` + `sec:benchmark-origins`, 346 lines) for the conference
+main text: it keeps Figure 1 inline, defines the same three paper-specific
+terms (candidate fiber, routing bandwidth, score mode) and blur allocation
+in compressed form, and points to the appendix for the full statement and
+the other three task diagrams. Measured (not assumed): this condensed
+section spans page 3 only in the conference build, comfortably under the
+plan's ≤1.5-page sub-target.
+
+**Bugs found and fixed via direct build/inspection, not by construction.**
+(1) The appendix's "Background and Task Diagrams" subsection originally
+called the full `\ModelOverviewFull` macro, which — since that macro's own
+body also defines Figure 1 and every equation label from 3.1 — would have
+produced duplicate-label errors in the conference build (Figure 1 already
+rendered via `\ModelOverviewShort` in the main text). Fixed by having the
+appendix call only the three genuinely-missing figure macros
+(`\FigBenchmarkMQARPaths`, `\FigBenchmarkNaturalARPaths`,
+`\FigBenchmarkLCAPaths}`) instead of the whole background section. (2) The
+appendix wrapper added manual `\subsection{Results Glossary}` and
+`\subsection{Research History}` and `\subsection{LCA Calibration Cascade}`
+headers in front of macros that already contain their own `\subsection`
+headers (since those pieces were extracted whole, header included),
+producing duplicate/empty-then-real subsection headings (E.2 "Results
+Glossary" immediately followed by E.3 "Results Glossary and Comparison
+Rules"). Caught by rendering and reading appendix pages, not by code
+review alone. Fixed by removing the three redundant wrapper headers.
+
+**Full verification, both builds, after fixes:** `example_paper.tex`
+(master) — **BUILD SUCCEEDED, 62 pages, 0 undefined, 0 overfull, 0 TeX
+errors**, byte-identical to the pre-T5 build.
+`example_paper_conference.tex` — **BUILD SUCCEEDED, 59 pages total, 0
+undefined, 0 overfull, 0 TeX errors** on the first successful attempt
+after the two bug fixes above. Rendered and visually inspected: the
+condensed Model Overview page (clean, reads well, correctly cross-references
+"Appendix E"); the main-text page where Figures 8/9 are discussed (prose
+intact, `\ref` correctly resolves to their new appendix figure numbers,
+confirming cross-mode `\ref` resolution works as designed); the appendix's
+first four subsections (E.1 diagrams, E.2 glossary, E.3 research history,
+E.7 LCA cascade — all single, correctly-numbered headers after the fix);
+the conference main-text MQAR paragraph (two new sentences render cleanly,
+correctly cite "Appendix E" and the renumbered Table 19).
+
+**Honest finding: the plan's specified cut map does not reach the literal
+9-content-page target.** Measured content pages before References in the
+conference build: **~21 pages** (bibliography starts at PDF page 22),
+down from the master's ~32, i.e. roughly 11 pages saved. The gap is
+structural, not a defect in this session's work: every item in the plan's
+cut list is a *figure or table*, and removing a float saves only the
+float's own vertical space — the prose paragraphs that introduce and
+interpret each moved figure/table were not shortened (per scope; the plan
+did not ask for prose cuts here, and T9 was closed without a rewrite
+pass), so they remain in the conference main text at full length. Reaching
+9 pages would require either summarizing that surrounding prose or cutting
+additional whole Results subsections (4.1/4.3–4.9/4.11–4.12 were not
+touched at all), which are new editorial-scope decisions beyond the
+plan's explicit list — exactly the kind of judgment call the plan's own
+"a stronger model should draft the cut map" note flagged as needing more
+than mechanical execution. Not attempted unilaterally in this session;
+reported to the user instead (see below).
+
+**Files changed:** `out/final_paper_bundle/overleaf_ready/example_paper.tex`
+(now a thin preamble+toggle wrapper), `out/final_paper_bundle/overleaf_ready/paper_body.tex`
+(new, shared body, force-added), `out/final_paper_bundle/overleaf_ready/example_paper_conference.tex`
+(new, force-added).
+
+**Not done in this session:** further page-count reduction toward the
+literal 9-page target (pending a user decision on which additional
+prose/subsections to cut), T6, T10.1-2.

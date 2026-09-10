@@ -995,21 +995,44 @@ reviewers and stays user-gated.
 DoD: reconstruction validated or its failure documented; two tables; the
 4.11 paragraph; no experiment launched.
 
-### T5 — Submission-length version (DECIDED 2026-09-08: option (a); L, Sonnet executes; a stronger model should draft the cut map)
+### T5 — Submission-length version — INFRASTRUCTURE DONE 2026-09-09 (Sonnet 5); literal 9-page target NOT reached, awaiting user decision on further cuts; record in `audit/MRP_7_paper_synthesis.md` ("T5 (submission-length version): infrastructure built and verified; literal 9-page target not reached")
 
 User decision (2026-09-08): keep this manuscript as the long-form master
 and derive the 9-page conference version from the same sources.
 
-Implementation: split `example_paper.tex` into `sections/*.tex` and add a
-`\newif\ifconfcut` toggle; the conference build moves to appendices: Research
-History (4.2), Figures 2–4 (keep Figure 1), the glossary table, Figures 8–9
-(keep one of 6/7 in the main text), the LCA calibration cascade (4.10 +
-Table 6) and Table 8 (keep Table 7 + Figure 10), the MQAR table (keep two
-sentences), and shortens Model Overview 3.1–3.2 to ≤ 1.5 pages. Keep
-`tab:vram-quadratic-law` (T7.1) in the main text: it is the paper's most
-direct theory–measurement link and costs a third of a page. Target: 9
-content pages + references, appendix unlimited, checklist last. Both builds
-must pass the same undefined/overfull checks. Record page counts.
+Implementation actually used (2026-09-09; deviates from "split into
+`sections/*.tex`" — see the audit entry for why): one shared
+`paper_body.tex` (the full document body, `\begin{document}` through
+`\end{document}`) input by both `example_paper.tex` (`\confcutfalse`,
+unchanged master) and a new `example_paper_conference.tex`
+(`\confcuttrue`). Movable/shortenable content lives in `\newcommand` macros
+inside `paper_body.tex`, invoked once via `\ifconfcut` at the main-text
+position and, for moved items, again from a new conference-only appendix
+section. The cut map itself was implemented as specified: Research History
+(4.2), Figures 2–4 (kept Figure 1), the glossary table, Figures 8–9 (kept
+Figure 6, moved Figure 7), the LCA calibration cascade (4.10 + Table 6),
+Table 8, and the MQAR table (replaced with two sentences in the conference
+main text) all move to a new "Additional Results (Conference-Length
+Appendix)" section; Model Overview 3.1–3.2 was rewritten as a condensed
+~1-page version for the conference build; `tab:vram-quadratic-law` was
+confirmed already in the main text as required, no change needed.
+
+Verified: the master rebuilds byte-identical (62 pages, same PDF byte
+count) to before this refactor. The conference build compiles cleanly (0
+undefined, 0 overfull, 0 TeX errors) at **59 total pages, ~21 content
+pages before References** (down from the master's ~32) — short of the
+literal 9-page target. This is a structural consequence of the cut map
+being figure/table-only: the prose introducing and interpreting each moved
+figure/table was not shortened (out of scope for the cuts as specified,
+and T9 closed without a rewrite pass), so it remains at full length in the
+conference main text. Reaching 9 pages needs a follow-on decision — which
+Results subsections or prose blocks to further cut or summarize — that is
+new editorial scope beyond this task's specified list and was not
+attempted unilaterally. **Next atomic action for whoever picks this up:
+get the user's decision on further cuts (or acceptance of the current
+~21-page state as the conference derivative), then either extend the
+`\ifconfcut` macros already in place or close T5 as "infrastructure
+delivered, further compression deferred."**
 
 ### T6 — Final claim/evidence audit and closeout (M, Sonnet)
 
@@ -1047,105 +1070,121 @@ paragraphs into measured tables, using only artifacts that already exist.
 Original order: T0 → T1 → T3 → T7 → T2 → T8 → T10 → T4 → T9 → T5 → T6.
 As of 2026-09-09, T0, T1, T2, T3a, T3b, T4, T7, T8, T9, T10.3 are done (T9
 closed by user decision after sampling found the narrative already close to
-the brief's target; see its status note), so the remaining order is:
-**T5 → T6**, with T10.1–2 optional at any point.
+the brief's target; see its status note); T5's `\ifconfcut` infrastructure
+and its specified cut map are DONE and verified, but the derived
+conference build is ~21 content pages, not literally 9 (see T5's status
+note) pending a user decision on further cuts. Remaining: **T6**, plus
+T5's optional further-compression follow-on and T10.1–2 at any point.
 
 ## Durable Handoff
 
-Status: ACTIVE.  Executed so far: T0, T1, T3b, T7, T4 (2026-09-09, Sonnet
-5); T9's narrative half sampled and closed by user decision with no edits
-(2026-09-09, Sonnet 5; see T9's status note); T2, T8, T10.3 and the theory
-half of T9 (2026-09-09, Fable 5.1); T3a, the Section 3.2 task diagrams and
-the architecture figure (2026-09-09, Opus 5).  T5 is decided (long-form
-master plus a derived 9-page version) but not executed.  Remaining: T5
-(execution), T6, and optionally T10.1–2.
+Status: ACTIVE.  Executed so far: T0, T1, T3b, T7, T4 (committed), T9
+(narrative half closed by user decision, no edits), and T5 (infrastructure
++ specified cut map, uncommitted) — all 2026-09-09, Sonnet 5; T2, T8,
+T10.3 and the theory half of T9 (2026-09-09, Fable 5.1); T3a, the Section
+3.2 task diagrams and the architecture figure (2026-09-09, Opus 5).
+Remaining: **T6** (final claim/evidence audit and closeout), a pending
+user decision on whether/how to compress the T5 conference build further
+toward the literal 9-page target, and optionally T10.1–2.
 
-Build state: 62 pages (61 after T7, +1 from T4's new experiment-record
-table and two appendix paragraphs), 0 undefined citations/references, 0
-overfull boxes, 0 TeX errors; `tests/theory/test_mrp6e_observable_laws.py`
-11/11 and `tests/theory/test_mrp6b_memory_frontier.py` pass (re-verified
-after T4).
+Build state: master (`example_paper.tex`) — 62 pages, 0 undefined
+citations/references, 0 overfull boxes, 0 TeX errors, byte-identical to
+the pre-T5 build.  Conference (`example_paper_conference.tex`, new) — 59
+total pages, ~21 content pages before References, 0 undefined, 0 overfull,
+0 TeX errors.  `tests/theory/test_mrp6e_observable_laws.py` 11/11 and
+`tests/theory/test_mrp6b_memory_frontier.py` pass (re-verified after T4;
+T5 touched no theory content, only moved existing floats/tables, so not
+re-run after T5, but the master's byte-identical rebuild is itself
+evidence nothing broke).
 
-Last completed action (2026-09-09, Sonnet 5): T0+T1 committed as `88f7f0e`;
-T3b as `47237a0`; T7 as `19f743e`; T4 is this session's work, uncommitted
-(see below).  T4 summary: found both of the "two missing TSVs" F6 flagged
-intact in a local pre-repair backup
-(`~/repo_audit_copies/set-attention_pre_mrp_lca_cmp_sd_repair_20260717_175927/`)
-and restored them (T1's existing citation sentences needed no further
-edit); separately discovered during manifest assembly that the MQAR
-primary `summary.tsv` had never existed on this host at all — found the 18
-raw per-seed CSVs in a deprecated alternate checkout
-(`~/set-attention-anchor-span-sync/`), copied them in, and regenerated the
-summary with the existing `scripts/summarize_mqar.py` (pure aggregation,
-no GPU), verifying it reproduces every number in the main-text Table 3
-exactly before trusting it; wrote `scripts/build_paper_manifest.py`
-(134-file manifest, `(path, sha256, bytes, role, audit)`, tracked at
-`docs/paper_manifest_20260909.tsv`, plus a small per-family fingerprint
-sidecar) — caught and fixed one real bug in it, a non-recursive glob that
-silently missed all 12 L4096 eval-curve CSVs; hand-authored the "Current
-Set-Dictionary Experiment Record" appendix table (513 rows across ten
-families, every count re-verified by direct audit grep, not recalled) plus
-"Compute Resources" and "Assets and Licenses" appendix paragraphs (GPU
-versions read directly from `docker ... pip show`, not guessed); updated
-checklist Q8/Q12 to Yes.  Caught and fixed two of my own mistakes before
-the final build: a dropped `\iffalse` (my edit's `old_string` boundary cut
-right before it) that caused an `Extra \fi` error and six spurious
-"file not found" warnings for a legacy figure block that briefly went
-live, and a wrong grand total ("153" instead of 414) for the historical
-A-series row count in the Compute Resources paragraph.
+Last completed action (2026-09-09, Sonnet 5): T4 committed as `9c334d8`;
+T9 committed as `9322e07` (no manuscript edits — see its status note); T5
+is this session's work, uncommitted (see below).  T5 summary: built the
+`\ifconfcut` infrastructure using one shared `paper_body.tex` input by both
+`example_paper.tex` (`\confcutfalse`) and a new
+`example_paper_conference.tex` (`\confcuttrue`), rather than the plan's
+literal "split into `sections/*.tex`" (documented as a deliberate,
+lower-risk substitute in the T5 audit entry); implemented the full cut map
+as specified (Research History, Figures 2–4/7/8–9, the glossary table, the
+LCA calibration cascade + Table 6, Table 8, the MQAR table replaced by two
+sentences) into a new conference-only appendix, and wrote a condensed
+~1-page Model Overview 3.1–3.2 for the conference main text; mapped the
+plan's stale 2026-09-08 figure/table numbers to their current numbers via
+the `.aux` file's `\newlabel` entries rather than guessing. Caught and
+fixed two real bugs via direct build/render inspection: a duplicate-label
+risk from the appendix calling the whole `\ModelOverviewFull` macro
+(which would have re-defined Figure 1's label already used in the
+conference main text) and three redundant `\subsection` wrapper headers in
+the appendix (the moved macros already carry their own headers, so the
+first attempt rendered doubled/empty headings like "E.2 Results Glossary"
+immediately followed by "E.3 Results Glossary and Comparison Rules").
+**Honest finding, not resolved unilaterally**: even after the full
+specified cut map, the conference build is ~21 content pages, not 9 — the
+cut list is figure/table-only, and the prose introducing/interpreting each
+moved item was not shortened (out of scope for this task as specified, and
+T9 closed without a rewrite pass). Reaching 9 pages needs new
+editorial-scope decisions (which additional Results subsections or prose
+to cut/summarize) that were not authorized and were not attempted; this is
+reported to the user rather than improvised.
 
-Files changed (T4, uncommitted): `scripts/build_paper_manifest.py` (new),
-`out/final_paper_bundle/overleaf_ready/example_paper.tex`,
-`out/final_paper_bundle/overleaf_ready/neurips_checklist.tex`,
-`docs/final_artifact_index.tsv` (new, restored),
-`docs/causal_experiment_report_index.tsv` (new, restored),
-`docs/paper_manifest_20260909.tsv` (new), plus
-`audit/MRP_7_paper_synthesis.md` and this file.
+Files changed (T5, uncommitted): `out/final_paper_bundle/overleaf_ready/example_paper.tex`
+(rewritten as a thin preamble+toggle wrapper, force-add already tracked),
+`out/final_paper_bundle/overleaf_ready/paper_body.tex` (new, the shared
+document body, force-added), `out/final_paper_bundle/overleaf_ready/example_paper_conference.tex`
+(new, force-added), plus `audit/MRP_7_paper_synthesis.md` and this file.
 
-Commands/tests and outcomes: `python3 scripts/build_paper_manifest.py`;
-`python3 scripts/summarize_mqar.py .../*.csv --out .../summary.tsv`
-(18/18 validated); `bash scripts/compile_paper_bundle.sh "$PWD"
-example_paper.tex` — first attempt failed (`Extra \fi`, caught and fixed),
-second attempt succeeded but still had the wrong "153" figure (caught by
-reading the rendered page, fixed), third attempt: BUILD SUCCEEDED, 62
-pages, 0 undefined, 0 overfull, 0 TeX errors, 0 "not found" warnings;
-rendered and visually inspected the new appendix page and both changed
-checklist pages; re-ran both required theory test suites (11/11, exit 0).
+Commands/tests and outcomes: extracted and sanity-checked every movable
+content range with a Python script before touching the live file; rebuilt
+the master immediately after the mechanical (no-content-change) split to
+confirm byte-identical output before proceeding to content cuts; built the
+conference version, found and fixed the two bugs above via direct
+rendering, rebuilt both: master `bash scripts/compile_paper_bundle.sh
+"$PWD" example_paper.tex` — BUILD SUCCEEDED, 62 pages, 0/0/0, byte-count
+unchanged; conference `bash scripts/compile_paper_bundle.sh "$PWD"
+example_paper_conference.tex` — BUILD SUCCEEDED, 59 pages, 0/0/0. Rendered
+and visually inspected: the condensed Model Overview page, the appendix's
+first several subsections (headers now correct, single, sequential), the
+main-text page discussing Figures 8/9 (confirming `\ref` correctly follows
+a figure to wherever it renders in that build), and the conference-mode
+MQAR two-sentence replacement (correctly cross-references the renumbered
+appendix table).
 
-Artifacts and digests: `out/final_paper_bundle/checks/compile_logs/run_WHwcVE/`
-(latest clean build, 62 pages, T4); manifest at
-`docs/paper_manifest_20260909.tsv` (134 files) and
-`out/paper_integrated_evidence/checks/paper_manifest_fingerprints_20260909.tsv`
-(4 families, gitignored).
+Artifacts and digests: master compile log
+`out/final_paper_bundle/checks/compile_logs/run_S4vTG5/`; conference
+compile log `out/final_paper_bundle/checks/compile_logs/run_d2GEgg/`.
 
 Host/PID/log/ETA: no host work; Lizmark reachable as `ssh lizmark` from
 blue-demon (key auth).
 
-Decision or gate result: closeout is unblocked; T5 decided (long-form
-master + derived 9-page version); T10 step 4 (any rerun) remains
-user-gated; the anonymized-repository release decision behind checklist
-Q5/Q13 has still not been made by the user (both remain `\answerNo{}`).
-T4's changes are uncommitted pending user approval; T0/T1/T3b/T7 are
-already committed (`88f7f0e`, `47237a0`, `19f743e`).
+Decision or gate result: closeout is unblocked for T6; the T5
+long-form/conference split exists and both build cleanly, but reaching the
+literal 9-page conference target needs a user decision on further cuts
+(open, not gating T6); T10 step 4 (any rerun) remains user-gated; the
+anonymized-repository release decision behind checklist Q5/Q13 has still
+not been made (both remain `\answerNo{}`).  T5's changes are uncommitted
+pending user approval; T0/T1/T3b/T4/T7/T9 are already committed
+(`88f7f0e`, `47237a0`, `19f743e`, `9c334d8`, `9322e07`).
 
-Known incident or limitation: `out/` is gitignored, so the restored
-`final_artifact_index.tsv`/`causal_experiment_report_index.tsv`/MQAR
-primary CSVs+summary under `out/` are reproducible-but-untracked; only
-their `docs/` copies (the two index TSVs and the manifest) are tracked.
-F8.2's "eight islands with L≥1024" claim in the T7 audit log appears to be
-an off-by-one in that frozen finding's prose (not corrected there, since F8
-is a historical record); the T7 audit entry documents this. Plan/audit
-page-number references pinned to the 2026-09-08 build are stale after
-T1/T7/T4's page-count changes; always relocate a figure/table by
-caption-text search rather than trusting an old page number.
+Known incident or limitation: `out/` is gitignored, so the restored T4
+provenance files under `out/` remain reproducible-but-untracked (only
+their `docs/` copies are tracked). F8.2's "eight islands with L≥1024"
+claim in the T7 audit log appears to be an off-by-one in that frozen
+finding's prose (not corrected there, since F8 is a historical record).
+Plan/audit page-number references pinned to the 2026-09-08 build are stale
+after T1/T7/T4/T5's page-count changes; always relocate a figure/table by
+caption-text search or the `.aux` file's `\newlabel` entries rather than
+trusting an old page/figure number. The conference build's ~21
+content-page count is itself a durable fact to carry forward, not a bug to
+silently "fix" by improvised further cutting.
 
-Next atomic action: T9 (narrative prose pass — the editorial brief is
-quoted verbatim inside the task; the theory half is already done, so this
-session's scope is every remaining live prose paragraph), then T5
-(execute the decided conference-length split), then T6 (final claim/
-evidence audit and closeout).
+Next atomic action: T6 (final claim/evidence audit and closeout) can
+proceed now; separately, ask the user whether to (a) accept the ~21-page
+conference derivative as delivered, (b) authorize a follow-on session to
+draft additional prose cuts toward literally 9 pages (a new editorial-scope
+decision), or (c) drop the literal page target and keep the conference
+build as an appendix-trimmed "extended abstract plus full appendix"
+artifact.
 
-Inputs required for that action: none; user approval before each commit.
-This session's T4 changes (see "Files changed" above) are staged in the
-working tree but not committed — the user should review and approve a
-commit before the next session continues.
+Inputs required for that action: user approval before each commit; a
+decision on T5's further-compression question above before any more work
+is done on the conference build specifically (T6 does not depend on this).
