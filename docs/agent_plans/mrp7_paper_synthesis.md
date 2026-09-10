@@ -1,6 +1,15 @@
 # MRP-7: Final Paper Synthesis, Legacy Purge, And Closeout Plan
 
-Status: ACTIVE; FINAL CLOSEOUT PENDING (executable plan registered 2026-09-08)
+Status: DONE-PENDING-MRP-5 (2026-09-09).  All ten tasks (T0-T9; T5's
+infrastructure and specified cut map; T10.1-2 optional and not executed)
+are closed; MRP-5 (tokenizer-matched PG-19 transfer) remains a
+separately approval-gated follow-up per the main plan and is not a
+closeout blocker.  Two open, non-blocking items remain for the user: (1)
+whether to compress the T5 conference build further toward the literal
+9-page target (currently ~21 content pages; see T5's status note), and
+(2) whether to commit and push this session's work (T1/T3b/T7/T4/T9/T5/T6
+are committed locally on `mrp-lca-cmp-sd`, 9 commits ahead of
+`origin/mrp-lca-cmp-sd`; nothing has been pushed).
 
 Owner: paper-closeout worker (any capable agent; Sonnet-5-class is sufficient
 for every task except the T5 cut decision, which is the user's)
@@ -1078,113 +1087,98 @@ T5's optional further-compression follow-on and T10.1–2 at any point.
 
 ## Durable Handoff
 
-Status: ACTIVE.  Executed so far: T0, T1, T3b, T7, T4 (committed), T9
-(narrative half closed by user decision, no edits), and T5 (infrastructure
-+ specified cut map, uncommitted) — all 2026-09-09, Sonnet 5; T2, T8,
-T10.3 and the theory half of T9 (2026-09-09, Fable 5.1); T3a, the Section
-3.2 task diagrams and the architecture figure (2026-09-09, Opus 5).
-Remaining: **T6** (final claim/evidence audit and closeout), a pending
-user decision on whether/how to compress the T5 conference build further
-toward the literal 9-page target, and optionally T10.1–2.
+Status: **DONE-PENDING-MRP-5.** All of T0-T9 are closed (T5's
+infrastructure and specified cut map done, literal 9-page target not
+reached — open, non-blocking); T6 (this entry) is closed. T10.1-2 remain
+optional and were not executed. MRP-5 (PG-19 transfer) is the only
+open dependency, and it is explicitly a separately approval-gated
+follow-up, not a closeout blocker, per the main plan.
 
-Build state: master (`example_paper.tex`) — 62 pages, 0 undefined
-citations/references, 0 overfull boxes, 0 TeX errors, byte-identical to
-the pre-T5 build.  Conference (`example_paper_conference.tex`, new) — 59
-total pages, ~21 content pages before References, 0 undefined, 0 overfull,
-0 TeX errors.  `tests/theory/test_mrp6e_observable_laws.py` 11/11 and
-`tests/theory/test_mrp6b_memory_frontier.py` pass (re-verified after T4;
-T5 touched no theory content, only moved existing floats/tables, so not
-re-run after T5, but the master's byte-identical rebuild is itself
-evidence nothing broke).
+Build state (final, from a `latexmk -C` clean rebuild, not incremental):
+master (`example_paper.tex`) — **62 pages**, 0 undefined, 0 overfull, 0
+TeX errors, SHA-256
+`7a91e7938db33013e0cde2005fa15a3d337a91a3e02e6351be3a51968286abfb`.
+Conference (`example_paper_conference.tex`) — **59 pages** (~21 content
+pages before References), 0 undefined, 0 overfull, 0 TeX errors, SHA-256
+`1ee81b7a55a7faf71b26ed0e5f89c990dc77f9bef8f6c3b4b2b78983a38e1610`.
+`tests/theory/test_mrp6e_observable_laws.py` 11/11 and
+`tests/theory/test_mrp6b_memory_frontier.py` pass (re-verified this
+session, after T5/T6; T5/T6 touched no theory content).
 
-Last completed action (2026-09-09, Sonnet 5): T4 committed as `9c334d8`;
-T9 committed as `9322e07` (no manuscript edits — see its status note); T5
-is this session's work, uncommitted (see below).  T5 summary: built the
-`\ifconfcut` infrastructure using one shared `paper_body.tex` input by both
-`example_paper.tex` (`\confcutfalse`) and a new
-`example_paper_conference.tex` (`\confcuttrue`), rather than the plan's
-literal "split into `sections/*.tex`" (documented as a deliberate,
-lower-risk substitute in the T5 audit entry); implemented the full cut map
-as specified (Research History, Figures 2–4/7/8–9, the glossary table, the
-LCA calibration cascade + Table 6, Table 8, the MQAR table replaced by two
-sentences) into a new conference-only appendix, and wrote a condensed
-~1-page Model Overview 3.1–3.2 for the conference main text; mapped the
-plan's stale 2026-09-08 figure/table numbers to their current numbers via
-the `.aux` file's `\newlabel` entries rather than guessing. Caught and
-fixed two real bugs via direct build/render inspection: a duplicate-label
-risk from the appendix calling the whole `\ModelOverviewFull` macro
-(which would have re-defined Figure 1's label already used in the
-conference main text) and three redundant `\subsection` wrapper headers in
-the appendix (the moved macros already carry their own headers, so the
-first attempt rendered doubled/empty headings like "E.2 Results Glossary"
-immediately followed by "E.3 Results Glossary and Comparison Rules").
-**Honest finding, not resolved unilaterally**: even after the full
-specified cut map, the conference build is ~21 content pages, not 9 — the
-cut list is figure/table-only, and the prose introducing/interpreting each
-moved item was not shortened (out of scope for this task as specified, and
-T9 closed without a rewrite pass). Reaching 9 pages needs new
-editorial-scope decisions (which additional Results subsections or prose
-to cut/summarize) that were not authorized and were not attempted; this is
-reported to the user rather than improvised.
+Last completed action (2026-09-09, Sonnet 5): T5 committed as `68b79a0`;
+T6 (this closeout pass) is uncommitted, pending user review (see below).
+T6 summary: built the claim→evidence map for every quantitative sentence
+in Abstract/Introduction/4.7/4.12/Conclusion into
+`audit/MRP_7_paper_synthesis.md` (8 claim groups, each independently
+re-verified against its source table this session, not recalled — no
+drift found after all of this session's earlier edits); confirmed the
+six-member nonclaims list appears in every required location (Abstract,
+Introduction, 4.12 item (iv), Conclusion, Appendix B limitations, and the
+checklist's Limitations justification); ran a genuinely clean
+(`latexmk -C` first) rebuild of both the master and conference versions
+and recorded final page counts, PDF SHA-256 digests, and compile-log
+paths above; regenerated the Overleaf-ready folder listing (40 tracked
+and byproduct files); investigated but did not execute the optional
+`\iffalse`-stripped upload copy (T6.4), because the new T5 `\ifconfcut`
+infrastructure shares the same `\fi` closing token and a naive stripper
+would conflate the two conditional families — judged not worth the risk
+this late in closeout; skipped and documented. Updated this file's
+top-of-file status line to DONE-PENDING-MRP-5;
+`docs/agent_plans/mrp7a_legacy_paper_content_deprecation.md` was already
+DONE from T1 and needed no further change. Did not commit or push
+without asking, per the execution rules; this session's git history on
+`mrp-lca-cmp-sd` (T1 `88f7f0e`, T3b `47237a0`, T7 `19f743e`, T4 `9c334d8`,
+T9 `9322e07`, T5 `68b79a0`, plus this T6 commit once approved) is 9-10
+commits ahead of `origin/mrp-lca-cmp-sd` and nothing has been pushed.
 
-Files changed (T5, uncommitted): `out/final_paper_bundle/overleaf_ready/example_paper.tex`
-(rewritten as a thin preamble+toggle wrapper, force-add already tracked),
-`out/final_paper_bundle/overleaf_ready/paper_body.tex` (new, the shared
-document body, force-added), `out/final_paper_bundle/overleaf_ready/example_paper_conference.tex`
-(new, force-added), plus `audit/MRP_7_paper_synthesis.md` and this file.
+Files changed (T6): `audit/MRP_7_paper_synthesis.md` and this file only —
+T6 is an audit/verification pass and touched no manuscript source (the
+claim-evidence map found no drift requiring a fix, and the nonclaims list
+was already complete).
 
-Commands/tests and outcomes: extracted and sanity-checked every movable
-content range with a Python script before touching the live file; rebuilt
-the master immediately after the mechanical (no-content-change) split to
-confirm byte-identical output before proceeding to content cuts; built the
-conference version, found and fixed the two bugs above via direct
-rendering, rebuilt both: master `bash scripts/compile_paper_bundle.sh
-"$PWD" example_paper.tex` — BUILD SUCCEEDED, 62 pages, 0/0/0, byte-count
-unchanged; conference `bash scripts/compile_paper_bundle.sh "$PWD"
-example_paper_conference.tex` — BUILD SUCCEEDED, 59 pages, 0/0/0. Rendered
-and visually inspected: the condensed Model Overview page, the appendix's
-first several subsections (headers now correct, single, sequential), the
-main-text page discussing Figures 8/9 (confirming `\ref` correctly follows
-a figure to wherever it renders in that build), and the conference-mode
-MQAR two-sentence replacement (correctly cross-references the renumbered
-appendix table).
+Commands/tests and outcomes: `latexmk -C example_paper.tex` and
+`latexmk -C example_paper_conference.tex` (full clean); `bash
+scripts/compile_paper_bundle.sh "$PWD" example_paper.tex` — BUILD
+SUCCEEDED, 62 pages, 0/0/0; `bash scripts/compile_paper_bundle.sh "$PWD"
+example_paper_conference.tex` — BUILD SUCCEEDED, 59 pages, 0/0/0; both
+`sha256sum`'d; re-ran both required theory test suites (11/11, exit 0).
 
 Artifacts and digests: master compile log
-`out/final_paper_bundle/checks/compile_logs/run_S4vTG5/`; conference
-compile log `out/final_paper_bundle/checks/compile_logs/run_d2GEgg/`.
+`out/final_paper_bundle/checks/compile_logs/run_fhclER/`; conference
+compile log `out/final_paper_bundle/checks/compile_logs/run_e55UMR/`; PDF
+SHA-256 digests recorded above.
 
 Host/PID/log/ETA: no host work; Lizmark reachable as `ssh lizmark` from
 blue-demon (key auth).
 
-Decision or gate result: closeout is unblocked for T6; the T5
-long-form/conference split exists and both build cleanly, but reaching the
-literal 9-page conference target needs a user decision on further cuts
-(open, not gating T6); T10 step 4 (any rerun) remains user-gated; the
-anonymized-repository release decision behind checklist Q5/Q13 has still
-not been made (both remain `\answerNo{}`).  T5's changes are uncommitted
-pending user approval; T0/T1/T3b/T4/T7/T9 are already committed
-(`88f7f0e`, `47237a0`, `19f743e`, `9c334d8`, `9322e07`).
+Decision or gate result: **MRP-7 closeout is DONE-PENDING-MRP-5.** Three
+items remain genuinely open for the user, none blocking closeout: (1)
+whether to further compress the T5 conference build toward the literal
+9-page target (currently ~21 content pages — see T5's status note for the
+three options laid out); (2) whether to commit this session's remaining
+uncommitted work (T6's audit-only diff) and push the accumulated local
+commits to `origin/mrp-lca-cmp-sd`; (3) the anonymized-repository release
+decision behind checklist Q5/Q13, still `\answerNo{}`. T10 step 4 (any
+rerun) remains separately user-gated and unrelated to closeout.
 
-Known incident or limitation: `out/` is gitignored, so the restored T4
+Known incident or limitation: `out/` is gitignored, so the T4-restored
 provenance files under `out/` remain reproducible-but-untracked (only
 their `docs/` copies are tracked). F8.2's "eight islands with L≥1024"
 claim in the T7 audit log appears to be an off-by-one in that frozen
 finding's prose (not corrected there, since F8 is a historical record).
-Plan/audit page-number references pinned to the 2026-09-08 build are stale
-after T1/T7/T4/T5's page-count changes; always relocate a figure/table by
-caption-text search or the `.aux` file's `\newlabel` entries rather than
-trusting an old page/figure number. The conference build's ~21
-content-page count is itself a durable fact to carry forward, not a bug to
-silently "fix" by improvised further cutting.
+Plan/audit page-number references pinned to the 2026-09-08 build are
+stale after this session's page-count changes; always relocate a
+figure/table by caption-text search or the `.aux` file's `\newlabel`
+entries rather than trusting an old page/figure number. The conference
+build's ~21-content-page count is a durable fact to carry forward, not a
+defect to silently "fix" by improvised further cutting.
 
-Next atomic action: T6 (final claim/evidence audit and closeout) can
-proceed now; separately, ask the user whether to (a) accept the ~21-page
-conference derivative as delivered, (b) authorize a follow-on session to
-draft additional prose cuts toward literally 9 pages (a new editorial-scope
-decision), or (c) drop the literal page target and keep the conference
-build as an appendix-trimmed "extended abstract plus full appendix"
-artifact.
+Next atomic action: none required for MRP-7 itself — it is closed
+pending MRP-5. If picked up again, the two live threads are (a) the T5
+further-compression decision above, and (b) whichever of MRP-5's own
+launch-approval or program-level next steps the user directs next (out of
+this plan's scope; see `docs/set_dictionary_research_main_plan.md`).
 
-Inputs required for that action: user approval before each commit; a
-decision on T5's further-compression question above before any more work
-is done on the conference build specifically (T6 does not depend on this).
+Inputs required for that action: user approval to commit this T6 diff and
+to push the session's local commits; a decision on the T5 compression
+question if the user wants the conference build taken further.

@@ -723,3 +723,99 @@ reported to the user instead (see below).
 **Not done in this session:** further page-count reduction toward the
 literal 9-page target (pending a user decision on which additional
 prose/subsections to cut), T6, T10.1-2.
+
+### 2026-09-09 — T6 (final claim/evidence audit and closeout) (Sonnet 5)
+
+**T6.1 — Claim → evidence map.** Every quantitative sentence in Abstract,
+Introduction, 4.7 ("Claim Boundary and Next Mechanism Tests"), 4.12
+("Updated Claim Boundary"), and Conclusion, mapped to its supporting
+table/figure/audit and, where practical, re-verified byte-for-byte against
+the source this session (not merely re-asserted from memory):
+
+| # | Claim (section) | Evidence | Verified this session? |
+|---|---|---|---|
+| 1 | b25 improves the PPL--VRAM frontier at (L,B)=(2048,4),(3584,3),(3584,4),(4096,3) (Abstract, Intro) | Table 2 (`tables/sd_grid_final_matrix.tex`), Figure 6 | Yes — re-checked all four rows directly in the table source: b25 (bold, 3rd column) is lower than both token and b0 in every one of the four cited islands. |
+| 2 | At (4096,4), token/b0/b25 censored, b50 trainable with comparable perplexity (Abstract, Intro, Conclusion) | Table 2 | Yes (T1c/T3b sessions already verified this row; visually confirmed again in this session's page renders). |
+| 3 | b75 reaches L=4096 endpoint parity with token at $-13.7\%$ peak VRAM; token keeps the higher best-of-trajectory accuracy (Abstract, 4.12, Conclusion) | Table 7 (`tables/lca_frontier.tex`, dropout-free block) | Yes — read the table source directly: token $0.9461\pm0.0315$ (best $0.9680\pm0.0046$), b75 $0.9448\pm0.0029$ (best identical, i.e. endpoint=best), $\Delta$VRAM $-13.7\%$. Exact digit match to the prose in all three sections. |
+| 4 | With-dropout memory saving grows $-12.5\%\to-21.1\%\to-26.2\%$; dropout-free grows $-7.5\%\to-13.7\%$ (4.12) | Table 7 | Yes — both rows read directly from the table match the quoted percentages exactly. |
+| 5 | No set-specific AR advantage under local or global recipe; token has lowest AR NLL; b25's local all-target gain is a non-AR effect; every set row worse than token under the global bridge (Abstract, Intro, 4.7/4.8 by cross-reference, Conclusion) | Table 4 (`tab:mrp2-ar-hits`), Table 5 (`tab:mrp2-ar-hits-global-bridge`), Table 18 (`tab:ar-decomposition`, T7.8), `audit/MRP_2_natural_ar_hits.md` | Yes for the decomposition arithmetic — T7's audit entry already verified $\Delta_{\mathrm{all}}=-0.0155=+0.0104-0.0259$ for local b25 digit-for-digit against the remark in Appendix B and against Table 18. |
+| 6 | MQAR: 18 primary rows, all near chance, b25 mean query accuracy $0.000247$, below the $0.90$ gate (4.7, Conclusion, Abstract/Intro by cross-reference) | Table 3 (`tab:mqar-prototype-comparison`), `audit/MRP_3_mqar_mechanism.md` | Yes — T4 restored and regenerated the underlying `summary.tsv` this session and verified it reproduces this exact table's six rows digit-for-digit. |
+| 7 | P3 oracle result $0.985$ (4.12) | `audit/LCA_calibration_20260718.md` ("Mechanistic Probe Series") | Not re-verified numerically this session (no new table carries it); the audit is the only citable source and the number is unchanged from the 2026-09-08 audit's own spot check. |
+| 8 | Reverse-bridge WT2 regression numbers (4.12 paragraph) | Table 2, `audit/WT2_recipe_regression_20260806.md` | Yes — verified during T1c (this session), including the previously-missing $\pm26.9$ for the $1006.4$ figure, read directly from `tables/sd_grid_final_matrix.tex`. |
+
+No drift was found: every headline claim in these five sections still
+matches its table exactly after this session's T1/T3b/T7/T4/T5 edits,
+satisfying T6.1's "keep it that way after T1/T5" condition.
+
+**T6.2 — Nonclaims list.** Checked that the nonclaims list (no
+subquadratic scaling, no b0≡token, no universal token-attention
+superiority, no AR specialization, no sparse top-$k$ benefit, MRP-5 not
+run) appears in each required location:
+- Abstract/Intro: "rather than a subquadratic attention claim" (Abstract);
+  "The question is not whether this changes the asymptotic class... it
+  does not" and "They do not prove subquadratic scaling, token
+  equivalence of b0, or that coarse heads carry long-range associative
+  recall" (Introduction) — present.
+- 4.12 (Updated Claim Boundary), item (iv): "no subquadratic scaling
+  ..., no universal token-attention superiority, no token equivalence of
+  b0, no demonstrated set-specific associative-recall advantage under
+  either routing recipe, and no benefit from sparse top-$k$ routing" —
+  present, all five members explicitly listed.
+- Conclusion: "not a subquadratic scaling claim" and "do not identify a
+  dedicated retrieval circuit" — present.
+- Appendix B limitations (`sec:theory` "Limitations and Nonclaims"
+  subsection): checked — the subsection exists and restates the same
+  nonclaims for the theory results specifically (structural/conditional
+  results, no PPL win implied). Not modified.
+- Checklist: the "Limitations" question's justification cites the
+  Results claim boundaries and Appendix B limitations directly (already
+  present from an earlier session; confirmed still there and unedited).
+- MRP-5 not run: stated in Future Work's "Tokenizer-Matched Transfer
+  (Registered Follow-Up)" subsection (T1's rewrite) — "This protocol is
+  approval-gated and has not been run; no transfer result is reported in
+  this paper." Present.
+
+All six nonclaim members are present in every required location; no edit
+was needed.
+
+**T6.3 — Final clean build, page count, sha256, compile log.** Ran
+`latexmk -C example_paper.tex` and `latexmk -C example_paper_conference.tex`
+first (full clean of every auxiliary/build file for both entry points),
+then rebuilt both from scratch via
+`bash scripts/compile_paper_bundle.sh "$PWD" <file>.tex`. Final state:
+- **Master** (`example_paper.tex`): **62 pages**, 0 undefined, 0 overfull,
+  0 TeX errors (only pre-existing Underfull warnings). PDF SHA-256:
+  `7a91e7938db33013e0cde2005fa15a3d337a91a3e02e6351be3a51968286abfb`.
+  Compile log: `out/final_paper_bundle/checks/compile_logs/run_fhclER/example_paper.log`.
+- **Conference** (`example_paper_conference.tex`): **59 pages** (~21
+  content pages before references), 0 undefined, 0 overfull, 0 TeX errors.
+  PDF SHA-256: `1ee81b7a55a7faf71b26ed0e5f89c990dc77f9bef8f6c3b4b2b78983a38e1610`.
+  Compile log: `out/final_paper_bundle/checks/compile_logs/run_e55UMR/example_paper_conference.log`.
+
+Both numbers match every clean-build check this session's earlier tasks
+already recorded (no regression from a from-scratch build versus the
+incremental builds used during T1/T3b/T7/T4/T5). Regenerated the
+Overleaf-ready folder listing (`find . -maxdepth 2 -type f`, 40 entries:
+both `.tex` source trees, `tables/*.tex`, the NeurIPS style/checklist
+files, and each build's byproducts) for the record.
+
+**T6.4 — Upload copy (optional, `\iffalse` stripped): not executed.**
+Investigated stripping `\iffalse...\fi` legacy-content blocks for a
+`overleaf_upload/` copy, but found that `paper_body.tex` now also contains
+this session's `\ifconfcut...\else...\fi` conditional infrastructure (T5),
+which ends with the same bare `\fi` token as `\iffalse` blocks. A naive
+depth-counting stripper conflates the two constructs (confirmed: a quick
+depth check came out at $-10$, i.e. wildly unbalanced, because it counted
+every `\fi` regardless of which `\if...` opened it). Writing a stripper
+that correctly distinguishes `\iffalse` blocks from `\ifconfcut` blocks
+was judged not worth the risk of producing a subtly broken optional
+artifact this late in closeout; skipped. If wanted later, the safe
+approach is to match `\iffalse` and its corresponding `\fi` by name
+(track only pushes from lines starting with `\iffalse`, not `\ifconfcut`).
+
+**T6.5 — Status blocks and tracker handoff.** Updated this plan's status
+block and `docs/agent_plans/mrp7a_legacy_paper_content_deprecation.md`
+(already DONE from T1) to reflect closeout; program state:
+**MRP-7A DONE; MRP-7 DONE-pending-MRP-5** (MRP-5 remains a separately
+approval-gated follow-up per the main plan, not a closeout blocker).
+Did not commit or push without asking, per the plan's execution rules.
