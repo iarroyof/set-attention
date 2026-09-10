@@ -573,3 +573,42 @@ is gitignored, but now reproducible on this host):
 `out/mqar_primary_B4_lr0p001_u12500/*.csv` and `summary.tsv`.
 
 **Not done in this session:** T9 (narrative), T5, T6, T10.1-2.
+
+### 2026-09-09 — T9 narrative half: sampled, no edits made, user decided to skip (Sonnet 5)
+
+Before editing, sampled the manuscript's live prose against the T9 brief
+across sections written in different sessions/eras, to gauge how much
+genuine rewriting was needed: the Abstract, Introduction, Related Work,
+Model Overview background/primitives (3.1), the Research History narrative
+(4.2 — the one subsection the plan explicitly names as needing tightening),
+the Conclusion, and Appendix A's definitional prose (T2's rewrite). Also
+ran a whole-document grep for the brief's target LLM-writing tells
+(`it is important to note`, `delve`, `leverage`, `seamless`, `furthermore`,
+`moreover`, `robust`/`comprehensive` as filler, etc.) restricted to live
+text (same `\iffalse`-depth-aware method as T1's legacy grep).
+
+Finding: essentially no violations. Every sampled section already has
+clear topic sentences, terms defined at first use with intuitive glosses,
+active voice, varied sentence length, appropriate discourse connectors, and
+consistent vocabulary-contract terminology. The handful of
+`furthermore`/`moreover`/`robust` hits are legitimate technical usage
+(e.g. "recipe-robust null result"), not filler. This holds across prose
+written by different sessions and eras (original author, T1's Future Work
+rewrite, T2's Appendix A, T8's theory prose), indicating the manuscript
+already carries most of the brief's intent, not only in the theory half the
+task's status note credits.
+
+Reported this finding to the user rather than performing a full rewrite
+pass, since T9's DoD (page count within ±1, zero meaning drift) makes a
+wall-to-wall edit on already-high-quality prose pure downside risk for
+negligible reader-facing benefit. Offered three options (spot-check only /
+full pass anyway / skip and move to T5). **User decision: skip T9's
+remaining narrative work and proceed directly to T5.** No prose edits were
+made in this entry. If a future session revisits T9, start from this
+finding rather than re-deriving it: the theory half (already DONE per the
+T9 status note) plus this narrative sampling cover the load-bearing
+sections; a targeted look at Results 4.9–4.12 (the LCA subsections) and
+Appendix C/D prose was not completed and remains the one honestly
+untouched corner if the user later wants full DoD-literal coverage.
+
+**Not done in this session:** T5, T6, T10.1-2.

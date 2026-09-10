@@ -815,9 +815,20 @@ Tier C proposition with proofs; `rem:what-is-proven` and the checklist Q3
 justification updated; MRP-6D audit amended; clean build; no existing label
 renumbered.
 
-### T9 — Prose revision pass (L, Sonnet; run after T1/T7/T10 so the text is final, and before T5 so both versions inherit it)
+### T9 — Prose revision pass — CLOSED 2026-09-09 by user decision (Sonnet 5); record in `audit/MRP_7_paper_synthesis.md` ("T9 narrative half: sampled, no edits made, user decided to skip")
 
-Status note (2026-09-09): the brief below has already been applied to the
+Status note (2026-09-09, closeout): the narrative half was sampled (Abstract,
+Introduction, Related Work, Model Overview background, Research History 4.2,
+Conclusion, Appendix A) against the brief below and against a live-text grep
+for LLM-writing tells; essentially no violations were found in any sampled
+section. Reported this to the user rather than performing a full rewrite
+pass (the DoD's page-count-within-±1/zero-meaning-drift constraints make a
+wall-to-wall edit on already-high-quality prose pure risk for negligible
+benefit). The user chose to close T9 and proceed to T5 without further
+narrative edits. Results 4.9–4.12 and Appendix C/D prose were not sampled;
+if DoD-literal full coverage is wanted later, start there.
+
+Status note (2026-09-09, theory half): the brief below has already been applied to the
 theory --- Appendix A (definitions), Appendix B (statements, intuition
 paragraphs, proofs), and the "In words" paragraphs after the four Section
 3.4 theorems --- with explicit emphasis on didactic exposition and on
@@ -1034,18 +1045,19 @@ turn the memory theorem and the allocation theorem from qualitative
 paragraphs into measured tables, using only artifacts that already exist.
 
 Original order: T0 → T1 → T3 → T7 → T2 → T8 → T10 → T4 → T9 → T5 → T6.
-As of 2026-09-09, T0, T1, T2, T3a, T3b, T4, T7, T8, T10.3 and the theory
-half of T9 are done, so the remaining order is: **T9 (narrative) → T5 →
-T6**, with T10.1–2 optional at any point.  T9 still precedes the T5 split
-so both versions inherit the revised prose.
+As of 2026-09-09, T0, T1, T2, T3a, T3b, T4, T7, T8, T9, T10.3 are done (T9
+closed by user decision after sampling found the narrative already close to
+the brief's target; see its status note), so the remaining order is:
+**T5 → T6**, with T10.1–2 optional at any point.
 
 ## Durable Handoff
 
-Status: ACTIVE.  Executed so far: T0, T1, T3b, T7, and T4 (2026-09-09,
-Sonnet 5); T2, T8, T10.3 and the theory half of T9 (2026-09-09, Fable
-5.1); T3a, the Section 3.2 task diagrams and the architecture figure
-(2026-09-09, Opus 5).  T5 is decided (long-form master plus a derived
-9-page version) but not executed.  Remaining: T9 (narrative), T5
+Status: ACTIVE.  Executed so far: T0, T1, T3b, T7, T4 (2026-09-09, Sonnet
+5); T9's narrative half sampled and closed by user decision with no edits
+(2026-09-09, Sonnet 5; see T9's status note); T2, T8, T10.3 and the theory
+half of T9 (2026-09-09, Fable 5.1); T3a, the Section 3.2 task diagrams and
+the architecture figure (2026-09-09, Opus 5).  T5 is decided (long-form
+master plus a derived 9-page version) but not executed.  Remaining: T5
 (execution), T6, and optionally T10.1–2.
 
 Build state: 62 pages (61 after T7, +1 from T4's new experiment-record
