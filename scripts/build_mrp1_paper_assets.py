@@ -7,7 +7,9 @@ It creates:
 - a compact main-text table for the selected frontier rows;
 - a blur-path PPL/VRAM frontier figure;
 - an operating-regime heatmap;
-- an allocation/mechanism diagnostic figure.
+- an allocation/mechanism diagnostic figure;
+- the F2 set-minus-token matrix difference figure (`write_matrix_delta_figure`;
+  not part of `main()` — call it directly).
 """
 
 from __future__ import annotations
@@ -31,6 +33,7 @@ MECHANISM_TEX = ROOT / "out/final_paper_bundle/plots/main/fig_sd_mechanism_alloc
 ROUTING_TEX = ROOT / "out/final_paper_bundle/plots/main/fig_sd_group_routing_diagnostics.tex"
 ABLATION_TEX = ROOT / "out/final_paper_bundle/plots/main/fig_sd_span_ablation_diagnostics.tex"
 BUCKET_TEX = ROOT / "out/final_paper_bundle/plots/main/fig_sd_bucket_diagnostics.tex"
+MATRIX_DELTA_TEX = ROOT / "out/final_paper_bundle/plots/main/fig_sd_matrix_delta.tex"
 
 ROWS = ["token", "b0", "b25", "b50", "b75", "b100"]
 ROW_LABEL = {
@@ -686,6 +689,175 @@ def write_operating_regime_map(cells: dict[tuple[int, int, str], dict[str, str]]
     REGIME_TEX.write_text("\n".join(lines), encoding="utf-8")
 
 
+def write_matrix_delta_figure(cells: dict[tuple[int, int, str], dict[str, str]]) -> None:
+    """F2 main-text matrix map: set-minus-token delta PPL and delta peak GiB panels.
+
+    Rows are context lengths; columns are blur groups as adjacent B3-left/B4-right
+    pairs (batch is never a row; there is no token column and no B16 row). Every
+    difference cell prints the five-seed mean set-minus-token difference, so
+    negative (teal) favors the set row in both panels. Color bins are diverging,
+    symmetric near zero, saturated at the extremes, shared by B3 and B4 within
+    each panel, and their edges are printed on the full-width colorbars. The
+    L=4096/B4 pair has no token control: b50/b75/b100 print absolute values on
+    neutral gray (PPL in panel (a), peak GiB in panel (b)) and b0/b25 are marked
+    as exceeding memory; nothing there is imputed or difference-colored.
+    """
+    MATRIX_DELTA_TEX.parent.mkdir(parents=True, exist_ok=True)
+    cell_w = 1.28
+    cell_h = 0.70
+    left = 1.30
+    Ls = [512, 1024, 2048, 3584, 4096]
+    pair = [3, 4]
+    edges_by_panel = {
+        "ppl": [-100.0, -40.0, -15.0, 15.0, 40.0, 100.0],
+        "gib": [-4.0, -1.0, -0.25, 0.25, 1.0, 4.0],
+    }
+    edge_labels = {
+        "ppl": ["-100", "-40", "-15", "+15", "+40", "+100"],
+        "gib": ["-4", "-1", "-0.25", "+0.25", "+1", "+4"],
+    }
+    bin_colors = ["windextr", "winstrong", "winsoft", "neutralcell",
+                  "costsoft", "coststrong", "costextr"]
+    bin_text = ["white", "black", "black", "black", "black", "black", "white"]
+    grid_w = len(SET_ROWS) * len(pair) * cell_w
+
+    def bin_index(value: float, edges: list[float]) -> int:
+        return sum(1 for e in edges if value >= e)
+
+    def fmt_ppl_delta(v: float) -> str:
+        s = f"{v:+.0f}"
+        if s in ("+0", "-0"):
+            s = f"{v:+.1f}"
+        return f"${s}$"
+
+    def fmt_gib_delta(v: float) -> str:
+        return f"${v:+.2f}$"
+
+    deltas = {
+        "ppl": lambda item, token: float(item["ppl_mean"]) - float(token["ppl_mean"]),
+        "gib": lambda item, token: (float(item["vram_mean"]) - float(token["vram_mean"])) / 1024.0,
+    }
+    fmts = {"ppl": fmt_ppl_delta, "gib": fmt_gib_delta}
+    absolutes = {
+        "ppl": lambda item: f"{float(item['ppl_mean']):.0f}",
+        "gib": lambda item: f"{float(item['vram_mean']) / 1024.0:.1f}",
+    }
+    titles = {
+        "ppl": "(a) $\\Delta$PPL $=$ PPL(set) $-$ PPL(token) on the matched token row",
+        "gib": "(b) $\\Delta$GiB $=$ peak GiB(set) $-$ peak GiB(token) on the matched token row",
+    }
+
+    lines = [
+        "\\documentclass[border=4pt]{standalone}",
+        "\\usepackage{tikz}",
+        "\\definecolor{windextr}{HTML}{2F7D6B}",
+        "\\definecolor{winstrong}{HTML}{4B9E8A}",
+        "\\definecolor{winsoft}{HTML}{BFE3D8}",
+        "\\definecolor{neutralcell}{HTML}{F3E8B6}",
+        "\\definecolor{costsoft}{HTML}{E8C08A}",
+        "\\definecolor{coststrong}{HTML}{D18A7A}",
+        "\\definecolor{costextr}{HTML}{B65A4A}",
+        "\\begin{document}",
+        "\\begin{tikzpicture}[font=\\sffamily\\small]",
+    ]
+
+    bar_y_by_panel: dict[str, float] = {}
+    for kind, top in (("ppl", 0.0), ("gib", -6.45)):
+        edges = edges_by_panel[kind]
+        lines.append(
+            f"\\node[anchor=west,font=\\sffamily\\bfseries\\small] at (0,{top:.2f}) {{{titles[kind]}}};"
+        )
+        if kind == "ppl":
+            lines.append(
+                f"\\node[anchor=north west,align=left,font=\\scriptsize,text=gray!65!black] at (0,{top - 0.34:.2f}) "
+                "{Cells print five-seed mean differences; teal favors the set row, red favors token;\\\\"
+                "one shared binned scale per panel (B3 and B4 share).};"
+            )
+        head_y = top - (1.04 if kind == "ppl" else 0.40)
+        for g, name in enumerate(SET_ROWS):
+            xc = left + (2 * g + 1) * cell_w
+            lines.append(f"\\node[font=\\bfseries\\scriptsize] at ({xc:.2f},{head_y:.2f}) {{{ROW_LABEL[name]}}};")
+            for p, B in enumerate(pair):
+                xs = left + (2 * g + p) * cell_w + cell_w / 2
+                lines.append(f"\\node[font=\\scriptsize,text=gray!65!black] at ({xs:.2f},{head_y - 0.28:.2f}) {{B{B}}};")
+        grid_top = head_y - 0.56
+        for i, L in enumerate(Ls):
+            y_top = grid_top - i * cell_h
+            y_mid = y_top - cell_h / 2
+            lines.append(f"\\node[anchor=east,font=\\scriptsize] at ({left - 0.16:.2f},{y_mid:.2f}) {{$L{{=}}{L}$}};")
+            for g, name in enumerate(SET_ROWS):
+                for p, B in enumerate(pair):
+                    x = left + (2 * g + p) * cell_w
+                    item = cells.get((L, B, name))
+                    token = cells.get((L, B, "token"))
+                    if token is None and (L, B) != (4096, 4):
+                        raise ValueError(f"unexpected missing token cell {(L, B)}")
+                    if item is not None and token is not None:
+                        d = deltas[kind](item, token)
+                        bi = bin_index(d, edges)
+                        lines.append(
+                            f"\\filldraw[fill={bin_colors[bi]},draw=white,line width=0.6pt] "
+                            f"({x:.2f},{y_top - cell_h:.2f}) rectangle ({x + cell_w:.2f},{y_top:.2f});"
+                        )
+                        lines.append(
+                            f"\\node[align=center,font=\\scriptsize,text={bin_text[bi]}] "
+                            f"at ({x + cell_w / 2:.2f},{y_mid:.2f}) {{{fmts[kind](d)}}};"
+                        )
+                    elif item is not None:
+                        lines.append(
+                            f"\\filldraw[fill=gray!25,draw=white,line width=0.6pt] "
+                            f"({x:.2f},{y_top - cell_h:.2f}) rectangle ({x + cell_w:.2f},{y_top:.2f});"
+                        )
+                        lines.append(
+                            f"\\node[align=center,font=\\scriptsize,text=gray!60!black] "
+                            f"at ({x + cell_w / 2:.2f},{y_mid:.2f}) {{{absolutes[kind](item)}\\\\absolute}};"
+                        )
+                    else:
+                        if (L, B, name) not in {(4096, 4, "b0"), (4096, 4, "b25")}:
+                            raise ValueError(f"unexpected missing cell {(L, B, name)}")
+                        lines.append(
+                            f"\\filldraw[fill=gray!8,draw=white,line width=0.6pt] "
+                            f"({x:.2f},{y_top - cell_h:.2f}) rectangle ({x + cell_w:.2f},{y_top:.2f});"
+                        )
+                        lines.append(
+                            f"\\node[align=center,font=\\scriptsize,text=gray!55!black] "
+                            f"at ({x + cell_w / 2:.2f},{y_mid:.2f}) {{exceeds\\\\memory}};"
+                        )
+        bar_y = grid_top - len(Ls) * cell_h - 0.16
+        bar_y_by_panel[kind] = bar_y
+        seg = grid_w / len(bin_colors)
+        for k, color in enumerate(bin_colors):
+            lines.append(
+                f"\\filldraw[fill={color},draw=gray!60,line width=0.3pt] "
+                f"({left + k * seg:.2f},{bar_y - 0.20:.2f}) rectangle ({left + (k + 1) * seg:.2f},{bar_y:.2f});"
+            )
+        for k, lab in enumerate(edge_labels[kind]):
+            lines.append(
+                f"\\node[anchor=north,font=\\scriptsize,text=gray!65!black] "
+                f"at ({left + (k + 1) * seg:.2f},{bar_y - 0.22:.2f}) {{{lab}}};"
+            )
+        lines.append(
+            f"\\node[anchor=north west,font=\\scriptsize,text=gray!65!black] "
+            f"at ({left:.2f},{bar_y - 0.50:.2f}) {{favors set}};"
+        )
+        lines.append(
+            f"\\node[anchor=north east,font=\\scriptsize,text=gray!65!black] "
+            f"at ({left + grid_w:.2f},{bar_y - 0.50:.2f}) {{favors token}};"
+        )
+
+    note_y = bar_y_by_panel["gib"] - 0.95
+    lines.append(
+        f"\\node[anchor=north west,align=left,font=\\scriptsize,text=gray!65!black,"
+        f"text width={left + grid_w:.2f}cm] at (0,{note_y:.2f}) "
+        f"{{Row $L{{=}}4096$, B4: the matched token control exceeds the memory limit, so no "
+        "set$-$token difference is defined there; b50/b75/b100 print absolute values on neutral "
+        "gray (PPL in panel (a), peak GiB in panel (b)) and b0/b25 exceed memory as well. "
+        "Nothing in that row is imputed or difference-colored.};"
+    )
+    lines.extend(["\\end{tikzpicture}", "\\end{document}", ""])
+    MATRIX_DELTA_TEX.write_text("\n".join(lines), encoding="utf-8")
+
+
 def write_mechanism_allocation(cells: dict[tuple[int, int, str], dict[str, str]], seed_rows: dict[tuple[int, int, str], list[dict[str, str]]]) -> None:
     """Link normalized allocation frontiers with route-removal line diagnostics."""
     MECHANISM_TEX.parent.mkdir(parents=True, exist_ok=True)
@@ -840,8 +1012,8 @@ def write_mechanism_allocation(cells: dict[tuple[int, int, str], dict[str, str]]
             if pts:
                 series.append((L, B, pts))
         ymin, ymax = (min(values), max(values)) if values else (0.0, 1.0)
-        pad = max(0.10 * (ymax - ymin), 0.25)
-        return series, min(0.0, ymin - pad), ymax + pad
+        pad = 0.06 * (ymax - ymin)
+        return series, ymin - pad, ymax + pad
 
     def draw_route_panel(idx: int, group: str, color: str) -> None:
         x0 = idx * (panel_w + x_gap)
@@ -851,20 +1023,27 @@ def write_mechanism_allocation(cells: dict[tuple[int, int, str], dict[str, str]]
         if ymin < 0 < ymax:
             zy = _scale(0.0, ymin, ymax, panel_h)
             lines.append(f"\\draw[gray!50,dashed] (0,{zy:.2f}) -- ({panel_w:.2f},{zy:.2f});")
+        x_lo, x_hi = -15.0, 115.0
         for xtick in (0, 25, 50, 75, 100):
-            x = _scale(xtick, -5.0, 105.0, panel_w)
+            x = _scale(xtick, x_lo, x_hi, panel_w)
             lines.append(f"\\draw[gray!30] ({x:.2f},0) -- ({x:.2f},-0.05) node[below,font=\\scriptsize,text=gray!65!black] {{{xtick}}};")
         lines.append(f"\\node[anchor=center,font=\\scriptsize] at ({panel_w/2:.2f},-0.48) {{\\% coarse heads}};")
-        for frac in (0.0, 0.5, 1.0):
-            yt = frac * panel_h
-            yv = ymin + frac * (ymax - ymin)
-            lines.append(f"\\draw[gray!30] (0,{yt:.2f}) -- (-0.05,{yt:.2f}) node[left,font=\\scriptsize,text=gray!65!black] {{{yv:.1f}}};")
-        for L, B, pts in series:
+        step = 0.5 if ymax - ymin <= 2.5 else 1.0
+        yv = math.ceil(ymin / step) * step
+        while yv <= ymax + 1e-9:
+            yt = _scale(yv, ymin, ymax, panel_h)
+            lines.append(f"\\draw[gray!12] (0,{yt:.2f}) -- ({panel_w:.2f},{yt:.2f});")
+            lines.append(f"\\draw[gray!30] (0,{yt:.2f}) -- (-0.05,{yt:.2f}) node[left,font=\\scriptsize,text=gray!65!black] {{{yv + 0.0:g}}};")
+            yv += step
+        # Islands share blur values; a small horizontal dodge keeps their intervals from stacking.
+        dodge = 2.0
+        for s_idx, (L, B, pts) in enumerate(series):
             coords: list[str] = []
             path_color = color_by_L.get(L, color)
             dash = dash_by_B.get(B, "solid")
+            dx = (s_idx - (len(series) - 1) / 2) * dodge
             for blur, mean, ci in pts:
-                px = _scale(blur, -5.0, 105.0, panel_w)
+                px = _scale(blur + dx, x_lo, x_hi, panel_w)
                 py = _scale(mean, ymin, ymax, panel_h)
                 ylo = _scale(mean - ci, ymin, ymax, panel_h)
                 yhi = _scale(mean + ci, ymin, ymax, panel_h)
@@ -874,7 +1053,7 @@ def write_mechanism_allocation(cells: dict[tuple[int, int, str], dict[str, str]]
                 lines.append(f"\\draw[{path_color},line width=0.36pt,opacity=0.76] ({px-0.05:.2f},{yhi:.2f}) -- ({px+0.05:.2f},{yhi:.2f});")
                 lines.append(f"\\filldraw[fill={path_color},draw=white,line width=0.25pt,opacity=0.92] ({px:.2f},{py:.2f}) circle (1.55pt);")
             if len(coords) > 1:
-                lines.append(f"\\draw[{path_color},{dash},line width=0.88pt,opacity=0.82] " + " -- ".join(coords) + ";")
+                lines.append(f"\\draw[{path_color},{dash},line width=0.6pt,opacity=0.5] " + " -- ".join(coords) + ";")
         lines.append(f"\\node[anchor=west,font=\\scriptsize,text={color},fill=white,fill opacity=0.82,text opacity=1,inner sep=1.5pt] at (0.12,{panel_h-0.14:.2f}) {{{group} route}};")
         lines.append("\\end{scope}")
 

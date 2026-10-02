@@ -1,0 +1,51 @@
+# Project-specific settings consumed by the paper-orchestrator instructions.
+# Pre-filled for the set-attention / MRP-7 repository. Do not repoint source_tex
+# at example_paper.tex, example_paper_conference.tex, or paper_body.tex — those
+# three files belong to a separate, already-completed effort (T5, the
+# `\ifconfcut` long-form/conference split) and must not be touched by this
+# workflow. source_tex below is a flattened, self-contained snapshot of what
+# T5's conference build currently renders, produced specifically so this
+# workflow has one linear file to compress, with no macros or `\ifconfcut`
+# branching to reason about. See README.md "Relationship to the existing
+# `\ifconfcut` build" before doing anything else.
+
+source_tex = "out/final_paper_bundle/overleaf_ready/example_paper_conference_flat.tex"
+working_tex = "out/final_paper_bundle/overleaf_ready/paper_9p_neurips.tex"
+venue = "NeurIPS"
+hard_main_text_pages = 9
+safety_target_pages = 8.7
+references_excluded_from_limit = true
+appendix_excluded_from_limit = true
+preserve_original = true
+require_author_approval_before_first_rewrite = true
+require_author_approval_for_new_material_deletions_after_first_rewrite = true
+
+# The workflow should optimize semantic compression before layout compression.
+allow_venue_compliant_layout_cleanup = true
+allow_formatting_hacks = false
+
+# Models are aliases from ~/.kimi-code/paper-edit-config.toml
+semantic_model = "k3-max"
+editor_model = "sol-max"
+
+# --- Project-specific pointers (read these before Phase 0) ---
+# The starting point (example_paper_conference_flat.tex) already reflects an
+# earlier compression pass (T5): it moved several floats/tables to an
+# appendix-only section and shortened Model Overview 3.1-3.2, taking the
+# paper from ~32 to ~21 content pages before references. This workflow picks
+# up from ~21 pages, not from the original ~32-page long-form master.
+starting_point_note = "source_tex is already at ~21 content pages (post-T5); target is 9."
+# Vocabulary contract / claim-evidence map already established for this paper
+# (cross-check Kimi's claim ledger against these, do not re-derive from
+# scratch or introduce different terminology):
+vocabulary_contract_table = "Table 1 (Results Glossary and Comparison Rules) inside source_tex"
+claim_evidence_map = "audit/MRP_7_paper_synthesis.md, section 'T6 (final claim/evidence audit and closeout)'"
+seed_guardrails = "PAPER_GUARDRAILS.md (already validated against this paper's actual tables this session)"
+# The bibliography style in this project is plainnat/natbib via \bibliography{example_paper},
+# and example_paper.bib lives in the same directory as source_tex. Do not
+# change citation keys or the .bib file.
+bib_file = "out/final_paper_bundle/overleaf_ready/example_paper.bib"
+# No host LaTeX exists on this machine. All compilation goes through Docker
+# (texlive/texlive:latest); scripts/compile_and_count_main.py already handles
+# this internally — do not attempt to invoke a bare `latexmk`/`pdflatex` binary.
+compilation_note = "No host LaTeX. compile_and_count_main.py invokes latexmk via Docker internally."

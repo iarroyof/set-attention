@@ -92,6 +92,32 @@ def mean_ci95(values: list[float]) -> tuple[float, float]:
     return m, 1.96 * sd / (n ** 0.5)
 
 
+# Two-sided Student-t critical values t_{0.975, n-1} by sample size n
+# (df-correct; n=2..5 match T95 in scripts/summarize_sd_grid_seeded_partial.py).
+T95_BY_N = {
+    2: 12.706, 3: 4.303, 4: 3.182, 5: 2.776, 6: 2.571,
+    7: 2.447, 8: 2.365, 9: 2.306, 10: 2.262,
+}
+
+
+def mean_ci95_t(values: list[float]) -> tuple[float, float]:
+    """Mean and 95% half-width under the Student-t convention
+    `t_{0.975,n-1}*sd/sqrt(n)` with degree-of-freedom-correct critical values
+    tabulated in `T95_BY_N` (n=2..10; n=5 -> 2.776). Used only by the writers
+    switched to the single Student-t convention (FD-6 / amendment A5);
+    `mean_ci95` (normal 1.96) is left untouched for any writer that must
+    reproduce the historical cells.tsv/pairwise.tsv convention."""
+    n = len(values)
+    m = mean(values)
+    if n < 2:
+        return m, 0.0
+    if n not in T95_BY_N:
+        raise ValueError(f"no tabulated t_0.975 critical value for n={n}")
+    var = sum((v - m) ** 2 for v in values) / (n - 1)
+    sd = var ** 0.5
+    return m, T95_BY_N[n] * sd / (n ** 0.5)
+
+
 def solve3(matrix: list[list[float]], rhs: list[float]) -> list[float]:
     def det3(m: list[list[float]]) -> float:
         return (
@@ -334,8 +360,8 @@ def table_allocation_premise(cells: dict[tuple[int, int, str], dict[str, str]]) 
         "PPL at $n\\in\\{0,2,4,6,8\\}$ coarse heads (rows b0,b25,b50,b75,b100); $G(n)$ is",
         "the marginal gain $E(n-2)-E(n)$. The premise holds when $G$ is nonincreasing",
         f"with $G(2)>0>G(8)$; it holds on {n_holds}/{n_total} islands (F8.3). $G$ uses",
-        "five-seed means; the L2048/B3 near-violation sits inside one confidence",
-        "interval (see prose).}",
+        "five-seed means; the L2048/B3 near-violation sits inside one Student-t",
+        "95\\% interval over the five seeds (see prose).}",
         "\\label{tab:allocation-premise}",
         "\\scriptsize",
         "\\begin{tabular}{lrrrrrrrrrcc}",
@@ -421,8 +447,8 @@ def table_paired_b25_token(seed_rows: dict[tuple[int, int, str], list[tuple[int,
         ppl_diffs = [float(b25_runs[s]["val/ppl"]) - float(token_runs[s]["val/ppl"]) for s in shared_seeds]
         vram_diffs = [float(b25_runs[s]["train/peak_vram_mib"]) - float(token_runs[s]["train/peak_vram_mib"])
                       for s in shared_seeds]
-        ppl_mean, ppl_ci = mean_ci95(ppl_diffs)
-        vram_mean, vram_ci = mean_ci95(vram_diffs)
+        ppl_mean, ppl_ci = mean_ci95_t(ppl_diffs)
+        vram_mean, vram_ci = mean_ci95_t(vram_diffs)
         excludes_zero = (ppl_mean - ppl_ci > 0) or (ppl_mean + ppl_ci < 0)
         tsv_rows.append({
             "L": L, "B": B, "n": len(shared_seeds),
@@ -442,13 +468,12 @@ def table_paired_b25_token(seed_rows: dict[tuple[int, int, str], list[tuple[int,
         "\\begin{table}[t]",
         "\\centering",
         "\\caption{Paired b25$-$token differences (same applied seed) for all ten",
-        "token-comparable islands, with 95\\% confidence intervals",
-        "($1.96\\,\\mathrm{sd}/\\sqrt n$ over the shared applied seeds, matching the",
-        "\\texttt{ci95} convention used throughout \\texttt{cells.tsv} and",
-        "\\texttt{pairwise.tsv}). Regenerated from the raw per-run CSVs (T7.5),",
-        "extending the 2026-07 \\texttt{pairwise.tsv} (which lacked L512/B3 and",
-        "L1024/B3) to all ten islands (F8.6). Positive $\\Delta$PPL favors token;",
-        "negative favors b25.}",
+        "token-comparable islands, with 95\\% confidence intervals under the",
+        "Student-t convention $t_{0.975,n-1}\\,\\mathrm{sd}/\\sqrt n$",
+        "($t_{0.975,4}=2.776$ over the five shared applied seeds). Regenerated",
+        "from the raw per-run CSVs (T7.5), extending the 2026-07",
+        "\\texttt{pairwise.tsv} (which lacked L512/B3 and L1024/B3) to all ten",
+        "islands (F8.6). Positive $\\Delta$PPL favors token; negative favors b25.}",
         "\\label{tab:paired-b25-token}",
         "\\footnotesize",
         "\\begin{tabular}{lrrrl}",
@@ -574,7 +599,7 @@ def table_route_removal_nats(seed_rows: dict[tuple[int, int, str], list[tuple[in
                     ppl = float(r["val/ppl"])
                     dppl = float(r["val/span_ablation_fine_delta_ppl"])
                     nats.append(math.log(1.0 + dppl / ppl))
-                m, ci = mean_ci95(nats)
+                m, ci = mean_ci95_t(nats)
                 entry.update({"fine_removal_nats_mean": round(m, 3), "fine_removal_nats_ci95": round(ci, 3),
                               "fine_ci_excludes_zero": (m - ci > 0) or (m + ci < 0)})
             if row in coarse_rows:
@@ -583,7 +608,7 @@ def table_route_removal_nats(seed_rows: dict[tuple[int, int, str], list[tuple[in
                     ppl = float(r["val/ppl"])
                     dppl = float(r["val/span_ablation_coarse_delta_ppl"])
                     nats.append(math.log(1.0 + dppl / ppl))
-                m, ci = mean_ci95(nats)
+                m, ci = mean_ci95_t(nats)
                 entry.update({"coarse_removal_nats_mean": round(m, 3), "coarse_removal_nats_ci95": round(ci, 3),
                               "coarse_ci_excludes_zero": (m - ci > 0) or (m + ci < 0)})
             if len(entry) > 3:
@@ -597,14 +622,22 @@ def table_route_removal_nats(seed_rows: dict[tuple[int, int, str], list[tuple[in
                ["L", "B", "row", "fine_removal_nats_mean", "fine_removal_nats_ci95",
                 "fine_ci_excludes_zero", "coarse_removal_nats_mean", "coarse_removal_nats_ci95",
                 "coarse_ci_excludes_zero"])
+    zero_cells = []
+    for r in tsv_rows:
+        if r.get("fine_ci_excludes_zero") is False:
+            zero_cells.append(f"{r['L']}/{r['B']} {r['row']} fine-removal")
+        if r.get("coarse_ci_excludes_zero") is False:
+            zero_cells.append(f"{r['L']}/{r['B']} {r['row']} coarse-removal")
     lines = [
         "\\begin{table}[t]",
         "\\centering",
         "\\caption{Route-removal cost in nats, $\\Delta\\mathrm{NLL}=\\ln(1+\\Delta",
         "\\mathrm{PPL}/\\mathrm{PPL})$, computed per seed from the raw per-run CSVs then",
-        "aggregated with the standard \\texttt{ci95} convention",
-        "($1.96\\,\\mathrm{sd}/\\sqrt n$). Cells whose interval contains zero are",
-        "expected at coarse-removal for b25/b50 (F8.5).}",
+        "aggregated under the Student-t 95\\% convention",
+        "($t_{0.975,n-1}\\,\\mathrm{sd}/\\sqrt n$; $t_{0.975,4}=2.776$ at $n=5$).",
+        f"Exactly {len(zero_cells)} cells have an interval containing zero",
+        f"({'; '.join(zero_cells)}); such cells are expected at coarse-removal",
+        "for b25/b50 (F8.5).}",
         "\\label{tab:route-removal-nats}",
         "\\scriptsize",
         "\\begin{tabular}{llll}",
