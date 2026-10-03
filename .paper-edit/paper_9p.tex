@@ -545,7 +545,7 @@ are \emph{censored}: recorded as missing rather than assigned any value.
 configuration of each island (blur allocations b0, b25, b50, and b100 shown;
 b75 and the complete matrix are in Appendix~E,
 Figure~\ref{fig:sd-matrix-delta-full}).  Rows are context lengths $L$; columns
-are adjacent B3/B4 pairs.  Cells print five-seed mean differences: (a)
+are adjacent B3/B4 pairs.  Cells print five-seed mean differences (set minus token): (a)
 $\Delta$PPL; (b) $\Delta$GiB; negative (teal) favors the set configuration.
 b25 improves the mean frontier relative to both token and b0 at the four
 larger configurations L2048/B4, L3584/B3, L3584/B4, and L4096/B3; the paired
@@ -623,7 +623,8 @@ remains sharper and more local (effective range at the
 sub-token-to-one-token scale, lower entropy, higher top-1 concentration)
 while coarse routing is broader, with effective ranges near three tokens.
 Because every interior fiber holds exactly two atoms under the local recipe,
-the three diagnostics reduce to one number per head: the mean routing mass
+the three diagnostics reduce to one number per head
+(Proposition~\ref{prop:two-candidate-identities}): the mean routing mass
 $\bar P_{\mathrm{new}}$ on the newer of the two candidate atoms, averaged
 over active token--head pairs.  The fine router puts $0.63$--$0.69$ on the
 newer atom in b0 but $0.83$--$0.88$ in every mixed configuration, whereas the coarse
@@ -3254,8 +3255,8 @@ token configuration of each island, including the b75 allocation omitted from
 the main-text figure.  Encoding as in Figure~\ref{fig:sd-matrix-delta}:
 five-seed mean differences ((a) $\Delta$PPL; (b) $\Delta$GiB), paired
 Student-$t$ interval frames on b25 cells of panel (a), and gray absolute
-cells at L4096/B4 where token, b0, and b25 exceed the memory limit; nothing
-is imputed.}
+cells for b50/b75/b100 at L4096/B4, where token, b0, and b25 exceed the
+memory limit; nothing is imputed.}
 \label{fig:sd-matrix-delta-full}
 \end{figure}
 
