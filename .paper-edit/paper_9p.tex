@@ -151,7 +151,7 @@ overlapping zero at the remaining six; of the four larger configurations, only
 one individually excludes zero.  The paired comparison concerns perplexity: at
 two of the three configurations that exclude zero in its favor, the
 mostly-fine configuration's peak memory is slightly higher than token
-attention's (Figure~\ref{fig:sd-matrix-delta}b).  Shorter configurations can
+attention's (Figure~\ref{fig:sd-matrix-delta}b), and shorter configurations can
 still favor dense token attention.
 
 The accompanying theory is exact about the executed model: we prove that
@@ -229,10 +229,9 @@ The model processes a token sequence $x_0,\ldots,x_{L-1}$, predicting
 $x_{t+1}$ at position $t$, by pooling tokens into causal dictionary atoms at
 one or more resolutions, running exact dense set attention over the atoms of
 each resolution, and routing processed atoms back to tokens
-(Figure~\ref{fig:model-overview}).  The architecture places no constraint on
-the number of resolutions: each resolution group is determined by a window
-size and a stride, and groups can be combined arbitrarily according to what
-each task requires; the reported experiments instantiate two groups.  We write $L$ for the sequence length, $B$
+(Figure~\ref{fig:model-overview}).  The architecture admits any collection
+of resolution groups, each determined by a window size and a stride; the
+reported experiments instantiate two.  We write $L$ for the sequence length, $B$
 for the native training batch size, $D$ for the model width, $K$ for the
 number of set-attention blocks per group, and $H$ for the total number of
 routing heads.  The token state is a thin anchor carrying only the current
@@ -242,21 +241,19 @@ and $p$ the positional embedding.
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{../plots/main/fig_model_overview.pdf}
-\caption{The executed multiresolution set-dictionary model.  (a) Dense token
-attention reads the causal prefix through the current position; the
-set-dictionary path pools tokens into fine and coarse causal atoms,
-contextualizes each bank with exact dense set attention, routes processed
-atoms back to each token as a probability-weighted combination, and adds the
-result to the token's own embedding-plus-position state.  (b) For one query
-token, the local candidate fiber admits at most the two most recent endpoint
-atoms per resolution group, while the global candidate fiber admits every
-sealed past atom; eligibility is neither survival under top-$k$ pruning nor
-nonzero routing mass.  (c) What each task supervises or evaluates:
-WikiText-2, MQAR, and LCA train on next-token, key--value-recall, and
-count-bucket objectives, while the natural repeated-bigram evaluation is a
-post-hoc NLL partition of trained language-model checkpoints, not a
-separately trained task.  ``Local'' refers to token-to-atom readback; the set
-stacks are globally causal.}
+\caption{The executed multiresolution set-dictionary model.  (a) Token
+attention reads the causal prefix; the set-dictionary path pools tokens into
+fine and coarse causal atoms, contextualizes each bank with exact dense set
+attention, and routes processed atoms back to each token as a
+probability-weighted combination added to the token's embedding-plus-position
+state.  (b) The local candidate fiber admits at most the two most recent
+endpoint atoms per resolution group, while the global candidate fiber admits
+every sealed past atom; eligibility is neither survival under top-$k$ pruning
+nor nonzero routing mass.  (c) Per-task supervision: WikiText-2, MQAR, and
+LCA train on next-token, key--value-recall, and count-bucket objectives,
+while the natural repeated-bigram evaluation is a post-hoc NLL partition of
+trained language-model checkpoints.  ``Local'' refers to token-to-atom
+readback; the set stacks are globally causal.}
 \label{fig:model-overview}
 \end{figure*}
 
@@ -492,9 +489,8 @@ and which interior allocation wins is an empirical question.
 \section{Experiments}
 \label{sec:results}
 
-\subsection{Setup}
+\paragraph{Setup.}
 \label{sec:exp-setup}
-
 We evaluate four causal tasks that share a common interface but supervise
 different functions of the history: WikiText-2 language modeling
 \citep{merity2017pointer}; synthetic multi-query associative recall (MQAR,
@@ -530,9 +526,8 @@ half-widths ($t_{0.975,4}=2.776$ at five seeds; $t_{0.975,2}=4.303$ at
 three); the associative-recall
 analyses use a paired 10{,}000-resample sequence-block bootstrap.
 
-\subsection{The quality--memory frontier on WikiText-2}
+\paragraph{The quality--memory frontier on WikiText-2.}
 \label{sec:results-sd-grid-final}
-
 The WikiText-2 matrix varies blur allocation under the local routing recipe:
 the endpoint-window candidate fiber of Section~\ref{sec:model-overview} with
 at most two candidates per group, gathered scoring, and the nonbinding
@@ -543,31 +538,28 @@ fully token-comparable; at the eleventh, $L=4096$/B4, token, b0, and b25
 exceed the memory limit under the exact dense implementation, and their cells
 are \emph{censored}: recorded as missing rather than assigned any value.
 
-\begin{figure*}[t]
+\begin{figure}[t]
 \centering
-\includegraphics[width=\textwidth]{../plots/main/fig_sd_matrix_delta.pdf}
+\includegraphics[width=0.78\columnwidth]{../plots/main/fig_sd_matrix_delta_compact.pdf}
 \caption{The WikiText-2 quality--memory matrix relative to the matched token
-configuration of each island.  Rows are context lengths $L$; column groups are the blur
-allocations b0--b100, each an adjacent B3 (left) / B4 (right) cell pair.
-Cells print five-seed mean differences: (a) $\Delta$PPL $=$ PPL(set) $-$
-PPL(token); (b) $\Delta$GiB $=$ GiB(set) $-$ GiB(token), with peak GiB the
-PyTorch maximum allocated training memory; negative (teal) favors the set configuration
-in both panels, and color bins are shared within a panel with edges on the
-colorbar.  b25 improves the mean frontier relative to both token and b0 at
-the four larger configurations L2048/B4, L3584/B3, L3584/B4, and L4096/B3;
-the paired five-seed PPL difference (Student-$t$ intervals) excludes zero in
-favor of b25 at three of the ten comparable configurations (L512/B3,
-L512/B4, L4096/B3) and in favor of token at one (L512/B16), overlapping zero
-at the remaining six (Appendix~C, Table~\ref{tab:paired-b25-token}).  In
-panel (a), each b25 cell is framed by its interval status: a thick frame with
-a corner triangle where the interval excludes zero in favor of b25, and a
-thin dotted frame where it overlaps zero.  At
-L4096/B4, where no token control exists, b50/b75/b100 cells show absolute PPL
-and GiB in gray and b0/b25 exceed memory; nothing is imputed.  The B16 island
-appears only in the appendix register.  $\pm$ values in text registers are
-sample standard deviations.}
+configuration of each island (blur allocations b0, b25, b50, and b100 shown;
+b75 and the complete matrix are in Appendix~E,
+Figure~\ref{fig:sd-matrix-delta-full}).  Rows are context lengths $L$; columns
+are adjacent B3/B4 pairs.  Cells print five-seed mean differences: (a)
+$\Delta$PPL; (b) $\Delta$GiB; negative (teal) favors the set configuration.
+b25 improves the mean frontier relative to both token and b0 at the four
+larger configurations L2048/B4, L3584/B3, L3584/B4, and L4096/B3; the paired
+five-seed PPL difference (Student-$t$ intervals) excludes zero in favor of
+b25 at three of the ten comparable configurations (L512/B3, L512/B4,
+L4096/B3) and in favor of token at one (L512/B16), overlapping zero at the
+remaining six (Appendix~C, Table~\ref{tab:paired-b25-token}).  In panel (a),
+a thick frame with a corner triangle marks b25 cells whose interval excludes
+zero in favor of b25; a thin dotted frame marks overlap.  At L4096/B4, where
+no token control exists, b50/b100 cells show absolute values in gray and
+b0/b25 exceed memory; nothing is imputed.  The B16 island appears only in the
+appendix register.}
 \label{fig:sd-matrix-delta}
-\end{figure*}
+\end{figure}
 
 The all-fine configuration is rarely the best set configuration: b25 has the lowest mean
 perplexity among set configurations in nine of the ten comparable islands (the
@@ -576,11 +568,10 @@ both), and the lowest across both families in eight, with token remaining
 best at L512/B16 and L1024/B4.  At the larger islands b25 also uses less peak
 memory than both token and b0: at L2048/B4, b25 reaches $916.4\pm27.1$
 perplexity and $17.7$ GiB versus token's $942.8\pm15.6$ and $18.2$ GiB.  The
-statistical reading follows Figure~\ref{fig:sd-matrix-delta}'s register: a
-mean quality--memory frontier result, not a theorem or a settled universal
-superiority claim, whose direction is coherent: a small coarse allocation
-often improves the set frontier relative to making all heads as fine as
-possible.
+paired register is a mean quality--memory frontier comparison, not a theorem
+or a settled universal superiority claim; its direction is coherent: a small
+coarse allocation often improves the set frontier relative to making all
+heads as fine as possible.
 
 b25 is also the best-quality configuration at the short islands L512/B3, L1024/B3, and
 L512/B4; at L512/B16, token is the best-quality configuration and lies on the Pareto
@@ -619,14 +610,13 @@ and a complete blur chain (Table~\ref{tab:vram-bank-steps}).
 
 At $L=4096$/B4, b50 trains at $893.2\pm39.3$ perplexity and $40.4$ GiB while
 token, b0, and b25 are censored.  This is a feasibility result: a moderate
-increase in coarse allocation moves the model across the observed memory
+increase in coarse allocation crosses the observed memory
 boundary while keeping perplexity near the best measured longer-context configurations,
-exactly what the multiresolution allocation view predicts when score memory,
+as the multiresolution allocation view predicts when score memory,
 rather than parameter count, becomes the limiting resource.
 
-\subsection{What the fine and coarse groups learn}
+\paragraph{What the fine and coarse groups learn.}
 \label{sec:results-group-diagnostics}
-
 Fine and coarse routing learn consistently different distributions
 (Appendix~E, Figure~\ref{fig:sd-group-routing-diagnostics}): fine routing
 remains sharper and more local (effective range at the
@@ -639,9 +629,8 @@ over active token--head pairs.  The fine router puts $0.63$--$0.69$ on the
 newer atom in b0 but $0.83$--$0.88$ in every mixed configuration, whereas the coarse
 router of b25 sits at $0.50$--$0.51$, within $0.01$ of the uniform two-atom
 average, in every island; the logged top-1 and entropy satisfy the two
-consistency inequalities (logged entropy at most the binary entropy of
-$\bar P_{\mathrm{new}}$, logged top-1 at least the larger of
-$\bar P_{\mathrm{new}}$ and its complement) in all $53$ populated cells
+consistency inequalities of the two-candidate fiber in all $53$ populated
+cells
 (Appendix~C, Table~\ref{tab:two-candidate-routing}).  The labels ``fine'' and
 ``coarse'' therefore correspond to learned routing behavior, not only to the
 prespecified $(w,s)$ metadata.
@@ -674,16 +663,15 @@ than token and b0 at L1024 and L3584).  These are cell means without
 bucket-level intervals; the b25 frontier does not appear to be driven by
 rare-token or late-context positions.
 
-\subsection{Associative-recall probes}
+\paragraph{Associative-recall probes.}
 \label{sec:results-natural-ar}
-
 The prespecified synthetic MQAR matrix (18 primary rows at $L=2048$, batch 4,
 under the local routing recipe) stayed near chance for every configuration, including
 token attention; b25 reached mean query accuracy $0.000247$, far
 below the prespecified $0.90$ gate that decides whether lag-conditioned group
-ablations may be interpreted as recall specialization.  Because MQAR was run
-at one synthetic context length, it tests whether the blur ordering reappears
-on a controlled recall task, not how that ordering scales with context
+ablations may be interpreted as recall specialization.  MQAR ran at one
+synthetic context length, so it tests whether the blur ordering reappears
+on a controlled recall task, not how it scales with context
 length; direct all-past atom selection was not tested.  b25 is nonetheless
 the best set configuration by loss and uses less peak memory than token and b0, the
 same allocation pattern as on WikiText-2 (Appendix~E,
@@ -747,20 +735,17 @@ circuit.  Across both recipes, the verdict is a recipe-robust null for
 demonstrated set-specific repeated-bigram recall advantage, and global
 aggregation and associative-recall specialization dissociate.
 
-\subsection{Long-context aggregation and task-dependent routing}
+\paragraph{Long-context aggregation and task-dependent routing.}
 \label{sec:results-lca-frontier}
-
 Perplexity is dominated by local context, so a failure of global aggregation
-would be invisible in it, and the probes above give no evidence about what
-set states retain of information distributed across the whole context.  The
+would be invisible in it.  The
 LCA diagnostic forces this question: synthetic sequences of length
 $L\in\{1024,2048,4096\}$ contain marker tokens distributed across the
 context, and the target is a bucketed count of those markers (a binary count
 bucket, so chance accuracy is $0.5$).  The task is generated deterministically
 from the seed; token and set configurations share data, supervision, fixed architecture
-settings, and optimizer-update budget, training on 20{,}000 examples.  Where
-standard language modeling supervises every next-token position, the initial
-LCA calibration supervised only the final token.  LCA complements the
+settings, and optimizer-update budget, training on 20{,}000 examples; the
+initial LCA calibration supervised only the final token.  LCA complements the
 WikiText-2 matrix as a controlled diagnostic; we draw no natural-language
 conclusions from it.  Under the initial local recipe with final-token-only
 supervision, every set configuration stayed at chance ($0.483$--$0.524$ around $0.5$)
@@ -781,13 +766,11 @@ non-monotone in blur, with b75 ($0.9233\pm0.0157$) above b50 $\approx$ b25
 score tensor and pool wider token spans, while the all-coarse configuration loses
 detail.  This inverts the WikiText-2 ordering, where b25 is the interior
 optimum: resolution and compression trade differently across task classes.
-
-Table~\ref{tab:lca-frontier} reports the frontier under the global routing
-recipe with prefix supervision.
+Table~\ref{tab:lca-frontier} reports the resulting frontier.
 
 \input{tables/lca_frontier}
 
-The memory advantage is real and grows with context length: $-12.5\%$ at
+The memory advantage grows with context length: $-12.5\%$ at
 $L=1024$, $-21.1\%$ at $L=2048$, and $-26.2\%$ at $L=4096$, the
 coefficient analysis of
 Theorem~\ref{thm:main-exact-dense-memory-coefficient} made concrete, since
@@ -821,8 +804,8 @@ $0.9407$, and an 8000-update extension degraded to $0.7570$), but periodic
 validation shows the signal oscillates with amplitude about $0.15$ throughout
 training (b75 between $0.61$ and $0.93$; token between $0.825$ and $0.971$),
 far above the binomial noise of the 2048-example validation set; any
-single endpoint is a phase sample, not a trend, so we report the endpoint
-together with the best-of-trajectory value (three seeds, one host;
+single endpoint is a phase sample, not a trend, so we report endpoint and
+best-of-trajectory values (three seeds, one host;
 replication checks and the oscillation-origin controls are in Appendices~B
 and~E, Figure~\ref{fig:lca-l4096-trajectories}).  With dropout, b75 averages
 $0.9222\pm0.0085$ at its best checkpoints ($0.9077\pm0.0191$ at endpoints)
@@ -863,8 +846,7 @@ lands at $1209.3\pm86.7$, statistically indistinguishable from full routing
 to every past set atom degrades quality regardless of how few candidates
 survive pruning, the exact opposite of LCA.  Because the global fiber with
 gathered scoring is memory-infeasible, this bridge couples global candidate
-exposure to dense scoring: it isolates routing bandwidth but not those two
-choices from each other, so its causal object is the complete routing recipe.
+exposure to dense scoring, so its causal object is the complete routing recipe.
 The blur ordering inverts between recipes (b25 is the interior optimum
 locally, while b25 and b75 are indistinguishable globally) and both
 measurements stand: two routing recipes of the same architecture on two task
@@ -1283,14 +1265,14 @@ routing computes a normalized average, and an oracle given the true marker
 count solves the task ($0.985$); an additive-routing variant is therefore a
 motivated aggregation-operator test, not a predicted repair for selective
 retrieval, and any hybrid branch would be a new architecture with separate
-memory accounting that does not revise the set-only claims.  The memory edge
+memory accounting that does not revise the set-only claims; the memory edge
 should also be tested under a fixed-peak-VRAM protocol at longer contexts,
 against compressed-memory and sliding-window token baselines matched to the
 same peak memory.
 
 In conclusion: under the local routing recipe, a mostly-fine multiresolution
 set-dictionary model is the best set configuration in most completed WikiText-2 islands
-and improves the mean perplexity--memory frontier in the larger islands, and
+and improves the mean perplexity--memory frontier in the larger ones, and
 a moderate-blur configuration remains feasible where token attention is censored; under
 the global recipe, the set path aggregates evidence distributed across long
 contexts at token-level endpoint accuracy with lower peak memory.  The
@@ -3258,6 +3240,24 @@ applied after token and positional embeddings and before bank pooling. This modu
 This appendix holds material identical in content to the long-form
 manuscript's main text, relocated here only to meet the conference page
 limit; no number, claim, or figure differs from the main-text version.
+
+\subsection{Full Quality--Memory Matrix}
+Figure~\ref{fig:sd-matrix-delta-full} is the complete five-allocation version
+of main-text Figure~\ref{fig:sd-matrix-delta}, which shows b0, b25, b50, and
+b100 only; the encoding, the paired-interval markers, and the censored-cell
+semantics are identical.
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{../plots/main/fig_sd_matrix_delta.pdf}
+\caption{Complete WikiText-2 quality--memory matrix relative to the matched
+token configuration of each island, including the b75 allocation omitted from
+the main-text figure.  Encoding as in Figure~\ref{fig:sd-matrix-delta}:
+five-seed mean differences ((a) $\Delta$PPL; (b) $\Delta$GiB), paired
+Student-$t$ interval frames on b25 cells of panel (a), and gray absolute
+cells at L4096/B4 where token, b0, and b25 exceed the memory limit; nothing
+is imputed.}
+\label{fig:sd-matrix-delta-full}
+\end{figure}
 
 \subsection{Full Benchmark Task Diagrams (WikiText-2, MQAR, Natural-AR, LCA)}
 The four benchmark task diagrams are given here, unchanged from the long-form

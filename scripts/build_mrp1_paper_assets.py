@@ -9,7 +9,9 @@ It creates:
 - an operating-regime heatmap;
 - an allocation/mechanism diagnostic figure;
 - the F2 set-minus-token matrix difference figure (`write_matrix_delta_figure`;
-  not part of `main()` — call it directly).
+  not part of `main()` — call it directly);
+- the compact main-text F2 variant (`write_matrix_delta_figure_compact`;
+  extremes-and-middles columns; likewise not part of `main()`).
 """
 
 from __future__ import annotations
@@ -34,6 +36,7 @@ ROUTING_TEX = ROOT / "out/final_paper_bundle/plots/main/fig_sd_group_routing_dia
 ABLATION_TEX = ROOT / "out/final_paper_bundle/plots/main/fig_sd_span_ablation_diagnostics.tex"
 BUCKET_TEX = ROOT / "out/final_paper_bundle/plots/main/fig_sd_bucket_diagnostics.tex"
 MATRIX_DELTA_TEX = ROOT / "out/final_paper_bundle/plots/main/fig_sd_matrix_delta.tex"
+MATRIX_DELTA_COMPACT_TEX = ROOT / "out/final_paper_bundle/plots/main/fig_sd_matrix_delta_compact.tex"
 PAIRED_B25_TOKEN_TSV = ROOT / "out/paper_integrated_evidence/checks/tab_paired_b25_token.tsv"
 
 ROWS = ["token", "b0", "b25", "b50", "b75", "b100"]
@@ -47,6 +50,10 @@ ROW_LABEL = {
 }
 BLUR_VALUE = {"b0": 0, "b25": 25, "b50": 50, "b75": 75, "b100": 100}
 SET_ROWS = ["b0", "b25", "b50", "b75", "b100"]
+# Main-text "extremes and middles" column set for the compact F2 variant:
+# b75 stays in the full matrix figure (appendix); b25 is the headline column
+# and keeps the paired-interval markers.
+COMPACT_MATRIX_ROWS = ["b0", "b25", "b50", "b100"]
 ROW_COLOR = {
     "token": "tokenblack",
     "b0": "fineblue",
@@ -996,6 +1003,281 @@ def write_matrix_delta_figure(
     # (R12: no in-figure duplicate note).
     lines.extend(["\\end{tikzpicture}", "\\end{document}", ""])
     MATRIX_DELTA_TEX.write_text("\n".join(lines), encoding="utf-8")
+
+
+def write_matrix_delta_figure_compact(
+    cells: dict[tuple[int, int, str], dict[str, str]],
+    paired_status: dict[tuple[int, int], str] | None = None,
+) -> None:
+    """Compact main-text F2: extremes-and-middles set-minus-token matrix map.
+
+    Same data, sign conventions, diverging bins, colorbars, and L=4096/B4
+    gray-absolute / exceeds-memory semantics as `write_matrix_delta_figure`,
+    but restricted to the author-directed main-text column set b0/b25/b50/b100
+    (b75 remains in the full matrix figure, which moves to the appendix) over
+    all five context lengths, at a tighter geometry (total width ~9.7 cm) so
+    the paper can include it at ~0.75\\textwidth. Panel titles are shortened;
+    the full semantics live in the caption.
+
+    The b25 column of panel (a) keeps the paired b25-minus-token 95% Student-t
+    interval markers (AC-15 / plan item E8; source `tab_paired_b25_token.tsv`):
+    thick black frame with a corner triangle where the interval excludes zero
+    (down = favors b25, up = favors token), thin dotted frame where it
+    overlaps zero; no other column or panel is framed. The frame legend is the
+    small boxed strip between the two panels.
+    """
+    MATRIX_DELTA_COMPACT_TEX.parent.mkdir(parents=True, exist_ok=True)
+    if paired_status is None:
+        paired_status = load_paired_b25_token_status()
+    cell_w = 1.05
+    cell_h = 0.55
+    left = 1.30
+    Ls = [512, 1024, 2048, 3584, 4096]
+    pair = [3, 4]
+    edges_by_panel = {
+        "ppl": [-100.0, -40.0, -15.0, 15.0, 40.0, 100.0],
+        "gib": [-4.0, -1.0, -0.25, 0.25, 1.0, 4.0],
+    }
+    edge_labels = {
+        "ppl": ["-100", "-40", "-15", "+15", "+40", "+100"],
+        "gib": ["-4", "-1", "-0.25", "+0.25", "+1", "+4"],
+    }
+    bin_colors = ["windextr", "winstrong", "winsoft", "neutralcell",
+                  "costsoft", "coststrong", "costextr"]
+    bin_text = ["white", "black", "black", "black", "black", "black", "white"]
+    grid_w = len(COMPACT_MATRIX_ROWS) * len(pair) * cell_w
+
+    def bin_index(value: float, edges: list[float]) -> int:
+        return sum(1 for e in edges if value >= e)
+
+    def fmt_ppl_delta(v: float) -> str:
+        s = f"{v:+.0f}"
+        if s in ("+0", "-0"):
+            s = f"{v:+.1f}"
+        return f"${s}$"
+
+    def fmt_gib_delta(v: float) -> str:
+        return f"${v:+.2f}$"
+
+    deltas = {
+        "ppl": lambda item, token: float(item["ppl_mean"]) - float(token["ppl_mean"]),
+        "gib": lambda item, token: (float(item["vram_mean"]) - float(token["vram_mean"])) / 1024.0,
+    }
+    fmts = {"ppl": fmt_ppl_delta, "gib": fmt_gib_delta}
+    absolutes = {
+        "ppl": lambda item: f"{float(item['ppl_mean']):.0f}",
+        "gib": lambda item: f"{float(item['vram_mean']) / 1024.0:.1f}",
+    }
+    titles = {
+        "ppl": "(a) $\\Delta$PPL vs matched token configuration",
+        "gib": "(b) $\\Delta$GiB vs matched token configuration",
+    }
+
+    lines = [
+        "\\documentclass[border=4pt]{standalone}",
+        "\\usepackage{tikz}",
+        "\\definecolor{windextr}{HTML}{2F7D6B}",
+        "\\definecolor{winstrong}{HTML}{4B9E8A}",
+        "\\definecolor{winsoft}{HTML}{BFE3D8}",
+        "\\definecolor{neutralcell}{HTML}{F3E8B6}",
+        "\\definecolor{costsoft}{HTML}{E8C08A}",
+        "\\definecolor{coststrong}{HTML}{D18A7A}",
+        "\\definecolor{costextr}{HTML}{B65A4A}",
+        "\\begin{document}",
+        "\\begin{tikzpicture}[font=\\sffamily\\small]",
+    ]
+
+    bar_y_by_panel: dict[str, float] = {}
+    for kind, top in (("ppl", 0.0), ("gib", -6.32)):
+        edges = edges_by_panel[kind]
+        lines.append(
+            f"\\node[anchor=west,font=\\sffamily\\bfseries\\small] at (0,{top:.2f}) {{{titles[kind]}}};"
+        )
+        if kind == "ppl":
+            lines.append(
+                f"\\node[anchor=north west,align=left,font=\\scriptsize,text=gray!65!black] at (0,{top - 0.34:.2f}) "
+                "{Cells print five-seed mean differences; teal favors the set configuration,\\\\"
+                "red favors token; one shared binned scale per panel (B3 and B4 share).};"
+            )
+        head_y = top - (1.04 if kind == "ppl" else 0.40)
+        for g, name in enumerate(COMPACT_MATRIX_ROWS):
+            xc = left + (2 * g + 1) * cell_w
+            lines.append(f"\\node[font=\\bfseries\\scriptsize] at ({xc:.2f},{head_y:.2f}) {{{ROW_LABEL[name]}}};")
+            for p, B in enumerate(pair):
+                xs = left + (2 * g + p) * cell_w + cell_w / 2
+                lines.append(f"\\node[font=\\scriptsize,text=gray!65!black] at ({xs:.2f},{head_y - 0.28:.2f}) {{B{B}}};")
+        grid_top = head_y - 0.56
+        marker_lines: list[str] = []
+        for i, L in enumerate(Ls):
+            y_top = grid_top - i * cell_h
+            y_mid = y_top - cell_h / 2
+            lines.append(f"\\node[anchor=east,font=\\scriptsize] at ({left - 0.16:.2f},{y_mid:.2f}) {{$L{{=}}{L}$}};")
+            for g, name in enumerate(COMPACT_MATRIX_ROWS):
+                for p, B in enumerate(pair):
+                    x = left + (2 * g + p) * cell_w
+                    item = cells.get((L, B, name))
+                    token = cells.get((L, B, "token"))
+                    if token is None and (L, B) != (4096, 4):
+                        raise ValueError(f"unexpected missing token cell {(L, B)}")
+                    if item is not None and token is not None:
+                        d = deltas[kind](item, token)
+                        bi = bin_index(d, edges)
+                        lines.append(
+                            f"\\filldraw[fill={bin_colors[bi]},draw=white,line width=0.6pt] "
+                            f"({x:.2f},{y_top - cell_h:.2f}) rectangle ({x + cell_w:.2f},{y_top:.2f});"
+                        )
+                        lines.append(
+                            f"\\node[align=center,font=\\scriptsize,text={bin_text[bi]}] "
+                            f"at ({x + cell_w / 2:.2f},{y_mid:.2f}) {{{fmts[kind](d)}}};"
+                        )
+                        if kind == "ppl" and name == "b25":
+                            status = paired_status.get((L, B))
+                            if status is None:
+                                raise ValueError(
+                                    f"no paired b25-token register row for shown cell {(L, B)}"
+                                )
+                            inset = 0.030
+                            fx0, fx1 = x + inset, x + cell_w - inset
+                            fy0, fy1 = y_top - cell_h + inset, y_top - inset
+                            if status == "overlap":
+                                marker_lines.append(
+                                    f"\\draw[gray!55!black,line width=0.45pt,densely dotted] "
+                                    f"({fx0:.3f},{fy0:.3f}) rectangle ({fx1:.3f},{fy1:.3f});"
+                                )
+                            else:
+                                # White halo keeps the frame legible on the dark
+                                # saturated bins; the black frame carries the meaning.
+                                marker_lines.append(
+                                    f"\\draw[white,line width=1.60pt] "
+                                    f"({fx0:.3f},{fy0:.3f}) rectangle ({fx1:.3f},{fy1:.3f});"
+                                )
+                                marker_lines.append(
+                                    f"\\draw[black!85,line width=1.05pt] "
+                                    f"({fx0:.3f},{fy0:.3f}) rectangle ({fx1:.3f},{fy1:.3f});"
+                                )
+                                mx, my = fx1 - 0.12, fy1 - 0.11
+                                if status == "b25":
+                                    tri = (
+                                        f"({mx - 0.065:.3f},{my + 0.050:.3f}) -- "
+                                        f"({mx + 0.065:.3f},{my + 0.050:.3f}) -- "
+                                        f"({mx:.3f},{my - 0.060:.3f}) -- cycle"
+                                    )
+                                else:
+                                    tri = (
+                                        f"({mx - 0.065:.3f},{my - 0.050:.3f}) -- "
+                                        f"({mx + 0.065:.3f},{my - 0.050:.3f}) -- "
+                                        f"({mx:.3f},{my + 0.060:.3f}) -- cycle"
+                                    )
+                                marker_lines.append(
+                                    f"\\filldraw[fill=black!85,draw=white,line width=0.28pt] {tri};"
+                                )
+                    elif item is not None:
+                        lines.append(
+                            f"\\filldraw[fill=gray!25,draw=white,line width=0.6pt] "
+                            f"({x:.2f},{y_top - cell_h:.2f}) rectangle ({x + cell_w:.2f},{y_top:.2f});"
+                        )
+                        lines.append(
+                            f"\\node[align=center,font=\\scriptsize,text=gray!60!black] "
+                            f"at ({x + cell_w / 2:.2f},{y_mid:.2f}) {{{absolutes[kind](item)}\\\\absolute}};"
+                        )
+                    else:
+                        if (L, B, name) not in {(4096, 4, "b0"), (4096, 4, "b25")}:
+                            raise ValueError(f"unexpected missing cell {(L, B, name)}")
+                        lines.append(
+                            f"\\filldraw[fill=gray!8,draw=white,line width=0.6pt] "
+                            f"({x:.2f},{y_top - cell_h:.2f}) rectangle ({x + cell_w:.2f},{y_top:.2f});"
+                        )
+                        lines.append(
+                            f"\\node[align=center,font=\\scriptsize,text=gray!55!black] "
+                            f"at ({x + cell_w / 2:.2f},{y_mid:.2f}) {{exceeds\\\\memory}};"
+                        )
+        lines.extend(marker_lines)
+        if kind == "ppl":
+            shown_b25 = {
+                (L, B)
+                for L in Ls
+                for B in pair
+                if cells.get((L, B, "b25")) is not None and cells.get((L, B, "token")) is not None
+            }
+            registered_b25 = {key for key in paired_status if key[0] in Ls and key[1] in pair}
+            if shown_b25 != registered_b25:
+                raise ValueError(
+                    "paired b25-token register/figure mismatch: "
+                    f"register-only {sorted(registered_b25 - shown_b25)}, "
+                    f"figure-only {sorted(shown_b25 - registered_b25)}"
+                )
+        bar_y = grid_top - len(Ls) * cell_h - 0.16
+        bar_y_by_panel[kind] = bar_y
+        seg = grid_w / len(bin_colors)
+        for k, color in enumerate(bin_colors):
+            lines.append(
+                f"\\filldraw[fill={color},draw=gray!60,line width=0.3pt] "
+                f"({left + k * seg:.2f},{bar_y - 0.20:.2f}) rectangle ({left + (k + 1) * seg:.2f},{bar_y:.2f});"
+            )
+        for k, lab in enumerate(edge_labels[kind]):
+            lines.append(
+                f"\\node[anchor=north,font=\\scriptsize,text=gray!65!black] "
+                f"at ({left + (k + 1) * seg:.2f},{bar_y - 0.22:.2f}) {{{lab}}};"
+            )
+        lines.append(
+            f"\\node[anchor=north west,font=\\scriptsize,text=gray!65!black] "
+            f"at ({left:.2f},{bar_y - 0.50:.2f}) {{favors set}};"
+        )
+        lines.append(
+            f"\\node[anchor=north east,font=\\scriptsize,text=gray!65!black] "
+            f"at ({left + grid_w:.2f},{bar_y - 0.50:.2f}) {{favors token}};"
+        )
+
+    # Paired-interval marker legend: a small boxed strip between the panels
+    # (AC-15 requires the marker legend in the figure, not only the caption).
+    leg_y1, leg_y0 = -5.40, -6.02
+    leg_mid1, leg_mid2 = -5.58, -5.83
+    lines.append(
+        f"\\draw[fill=white,draw=gray!55,line width=0.4pt] "
+        f"(0,{leg_y0:.2f}) rectangle ({left + grid_w:.2f},{leg_y1:.2f});"
+    )
+    lines.append(
+        f"\\node[anchor=west,font=\\scriptsize] at (0.12,{leg_mid1:.2f}) "
+        "{Paired b25$-$token 95\\% $t$-interval on $\\Delta$PPL (panel (a), b25 cells):};"
+    )
+
+    def legend_swatch(x0: float, excludes: bool) -> None:
+        sw_w, sw_h = 0.36, 0.24
+        sy0, sy1 = leg_mid2 - sw_h / 2, leg_mid2 + sw_h / 2
+        lines.append(
+            f"\\filldraw[fill=winsoft,draw=white,line width=0.4pt] "
+            f"({x0:.2f},{sy0:.2f}) rectangle ({x0 + sw_w:.2f},{sy1:.2f});"
+        )
+        if excludes:
+            lines.append(
+                f"\\draw[white,line width=1.50pt] "
+                f"({x0 + 0.02:.2f},{sy0 + 0.02:.2f}) rectangle ({x0 + sw_w - 0.02:.2f},{sy1 - 0.02:.2f});"
+            )
+            lines.append(
+                f"\\draw[black!85,line width=1.00pt] "
+                f"({x0 + 0.02:.2f},{sy0 + 0.02:.2f}) rectangle ({x0 + sw_w - 0.02:.2f},{sy1 - 0.02:.2f});"
+            )
+            mx, my = x0 + sw_w - 0.085, sy1 - 0.080
+            lines.append(
+                f"\\filldraw[fill=black!85,draw=white,line width=0.25pt] "
+                f"({mx - 0.045:.3f},{my + 0.032:.3f}) -- ({mx + 0.045:.3f},{my + 0.032:.3f}) -- "
+                f"({mx:.3f},{my - 0.042:.3f}) -- cycle;"
+            )
+        else:
+            lines.append(
+                f"\\draw[gray!55!black,line width=0.40pt,densely dotted] "
+                f"({x0 + 0.02:.2f},{sy0 + 0.02:.2f}) rectangle ({x0 + sw_w - 0.02:.2f},{sy1 - 0.02:.2f});"
+            )
+
+    legend_swatch(0.12, True)
+    lines.append(f"\\node[anchor=west,font=\\scriptsize] at (0.59,{leg_mid2:.2f}) {{excludes 0 (favors b25)}};")
+    legend_swatch(3.60, False)
+    lines.append(f"\\node[anchor=west,font=\\scriptsize] at (4.07,{leg_mid2:.2f}) {{overlaps 0}};")
+
+    # The L=4096/B4 gray-row semantics are carried by the paper caption
+    # (R12: no in-figure duplicate note), as in the full figure.
+    lines.extend(["\\end{tikzpicture}", "\\end{document}", ""])
+    MATRIX_DELTA_COMPACT_TEX.write_text("\n".join(lines), encoding="utf-8")
 
 
 def write_mechanism_allocation(cells: dict[tuple[int, int, str], dict[str, str]], seed_rows: dict[tuple[int, int, str], list[dict[str, str]]]) -> None:
