@@ -93,7 +93,7 @@ GPU memory, a moderate-blur configuration remains trainable with comparable perp
 On a synthetic counting diagnostic, a coarse-heavy set configuration under a global
 routing recipe reaches endpoint parity with token attention at the longest
 tested context while using $13.7\%$ less peak memory, although token attention
-retains the higher best-checkpoint accuracy.  A natural repeated-bigram
+retains the higher best-of-trajectory accuracy.  A natural repeated-bigram
 evaluation finds no set-specific associative-recall advantage under either the
 local or the global routing recipe.  Theory formalizes the executed model and
 derives the contextual-path, routing-capacity, and score-memory laws.  The
@@ -138,7 +138,8 @@ cannot ask.
 Our main empirical result is that the useful blur allocation is interior at
 the larger tested sequence lengths and native batch sizes.  In a five-seed
 WikiText-2 matrix, the mostly-fine allocation (25\% coarse heads) is the best
-set-dictionary configuration by mean perplexity in nine of ten configurations
+set-dictionary configuration by mean perplexity in nine of the ten tested
+sequence-length/batch configurations
 and improves the mean perplexity--peak-memory frontier relative to both
 matched token attention and the all-fine configuration at the four larger
 configurations; at the largest tested configuration, where token attention and
@@ -161,13 +162,14 @@ coarse-head fraction, and that an interior allocation is optimal whenever the
 marginal quality gains are monotone with a positive first step and a negative
 last, a premise the matrix satisfies on eight of ten token-comparable
 configurations.  Two mechanism probes are null: a synthetic
-associative-recall task stays near chance for every configuration, and a natural
+associative-recall task stays near chance for every configuration under the
+local routing recipe, and a natural
 repeated-bigram evaluation finds no set-specific recall advantage under either
 routing recipe.  A counting diagnostic that requires aggregating evidence
 across the whole context shows the memory advantage growing with context
 length, reaching endpoint parity with token attention at the longest tested
 context at $13.7\%$ lower peak memory, with token attention retaining the
-higher best-checkpoint accuracy.
+higher best-of-trajectory accuracy.
 
 Our contributions are: (i) a causal exact-dense multiresolution
 set-dictionary language model and its quality--memory frontier on WikiText-2,
@@ -389,8 +391,10 @@ used in the experiments.
 \label{sec:main-theory}
 
 We state four results about the executed model, all structural or
-conditional, with proofs and supporting statements in Appendix~B.  The
-theorems use the anchor--span readout and the gathered score mode defined in
+conditional, with proofs and supporting statements in Appendix~B; they assert
+no perplexity ordering, no token-attention equivalence, no subquadratic
+complexity, and no intrinsic memory bound.  The theorems use the
+anchor--span readout and the gathered score mode defined in
 Section~\ref{sec:model-overview}.
 
 \begin{theorem}[Contextual-path factorization]
@@ -607,7 +611,9 @@ quadratic term alone
 score tensors, while the fit concerns measured peak-VRAM coefficients).  The
 measured peak memory follows the theorem's quadratic coefficient to within
 $0.015$ for every configuration (Appendix~C,
-Table~\ref{tab:vram-quadratic-law}), and the blur steps are unequal in the
+Table~\ref{tab:vram-quadratic-law}); the small excess over the coefficient is
+the bias and mask tensors counted in
+Proposition~\ref{prop:refined-memory-law}.  The blur steps are unequal in the
 bank-existence asymmetry ratio $2.4$--$2.6$ in every island with $L\ge1024$
 and a complete blur chain (Table~\ref{tab:vram-bank-steps}).
 
