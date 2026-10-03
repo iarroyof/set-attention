@@ -53,7 +53,7 @@
 \theoremstyle{remark}
 \newtheorem{remark}[theorem]{Remark}
 
-\title{Multiresolution Set-Dictionary Attention}
+\title{Multi-Resolution Set Routed Attention}
 
 \author{Anonymous Authors}
 
@@ -88,9 +88,9 @@ quadratic family, not the asymptotic class.  On WikiText-2, a five-seed matrix
 shows that a small coarse allocation improves the mean
 perplexity--peak-memory frontier relative to both matched dense token
 attention and the all-fine set model at the larger tested configurations; at
-the largest configuration, where token attention and the finer set rows exceed
-GPU memory, a moderate-blur row remains trainable with comparable perplexity.
-On a synthetic counting diagnostic, a coarse-heavy set row under a global
+the largest configuration, where token attention and the finer set configurations exceed
+GPU memory, a moderate-blur configuration remains trainable with comparable perplexity.
+On a synthetic counting diagnostic, a coarse-heavy set configuration under a global
 routing recipe reaches endpoint parity with token attention at the longest
 tested context while using $13.7\%$ less peak memory, although token attention
 retains the higher best-checkpoint accuracy.  A natural repeated-bigram
@@ -114,33 +114,44 @@ number of atoms; the question we ask is whether changing the atom resolution
 gives a useful quality--memory frontier under a fixed model shape and a
 matched dense token baseline.
 
-The model (Figure~\ref{fig:model-overview}) uses two atom resolutions in
-parallel: fine heads pool overlapping two-token atoms with stride one, and
-coarse heads pool four-token atoms with stride two.  Each resolution owns its
-own bank, pooling operator, set stack, and router, and the routed head outputs
-are concatenated before the language-model head; a thin residual carries only
-the current token's embedding and position, so contextual prediction passes
-through the routed span.  The all-fine endpoint b0 and the all-coarse endpoint
-b100 are the two uniform set models, and the interior rows b25, b50, and b75
-mix the two resolutions by head allocation.
+The model (Figure~\ref{fig:model-overview}) processes its input at several
+atom resolutions in parallel.  The architecture admits any collection of
+resolutions, each determined by a window size and a stride
+(Section~\ref{sec:model-overview}); the reported experiments instantiate two:
+fine atoms pool overlapping two-token windows with stride one, and coarse
+atoms pool four-token windows with stride two.  Each resolution owns its own
+bank, pooling operator, set stack, and router, and the routed outputs are
+concatenated before the language-model head; a thin residual carries only the
+current token's embedding and position, so contextual prediction passes
+through the routed span.  We call the share of routing heads assigned to the
+coarse resolution the \emph{blur allocation} of a configuration: coarser atoms
+summarize wider token spans, so a higher blur allocation merges more
+token-level detail into fewer atoms.  The experiments vary the coarse blur
+allocation from 0\% (all-fine) to 100\% (all-coarse) in steps of 25\%, with
+the complement always at the fine granularity.
+
+Coarser atoms shrink the quadratic score tensors but discard token-level
+detail, so the blur allocation trades memory against quality; whether a useful
+interior allocation exists is a question that a uniform-resolution model
+cannot ask.
 
 Our main empirical result is that the useful blur allocation is interior at
 the larger tested sequence lengths and native batch sizes.  In a five-seed
-WikiText-2 matrix, b25 is the best set row by mean perplexity in nine of ten
-configurations and improves the mean perplexity--peak-memory frontier relative
-to both token attention and b0 at $(L,B)=(2048,4)$, $(3584,3)$, $(3584,4)$,
-and $(4096,3)$; at $(4096,4)$, where token, b0, and b25 exceed the memory
-limit, b50 remains trainable with comparable perplexity.  This is a
-mean-frontier result with cautious statistics: the paired five-seed perplexity
-difference between b25 and token excludes zero in favor of b25 at three of the
-ten fully token-comparable configurations (L512/B3, L512/B4, and L4096/B3, the
-last by a $\approx\!0.7$ perplexity margin) and in favor of token at one
-(L512/B16), overlapping zero at the remaining six; of the four larger
-configurations just named, only L4096/B3 individually excludes zero; the
-paired register is a perplexity comparison --- at L512/B3 and L512/B4 b25's
-peak memory is slightly higher than token's
-(Figure~\ref{fig:sd-matrix-delta}b).  Shorter
-configurations can still favor dense token attention.
+WikiText-2 matrix, the mostly-fine allocation (25\% coarse heads) is the best
+set-dictionary configuration by mean perplexity in nine of ten configurations
+and improves the mean perplexity--peak-memory frontier relative to both
+matched token attention and the all-fine configuration at the four larger
+configurations; at the largest tested configuration, where token attention and
+the finer set configurations exceed GPU memory, a moderate-blur configuration
+remains trainable with comparable perplexity.  Paired five-seed perplexity
+intervals exclude zero in favor of the mostly-fine allocation at three of the
+ten token-comparable configurations and in favor of token attention at one,
+overlapping zero at the remaining six; of the four larger configurations, only
+one individually excludes zero.  The paired comparison concerns perplexity: at
+two of the three configurations that exclude zero in its favor, the
+mostly-fine configuration's peak memory is slightly higher than token
+attention's (Figure~\ref{fig:sd-matrix-delta}b).  Shorter configurations can
+still favor dense token attention.
 
 The accompanying theory is exact about the executed model: we prove that
 history dependence factors through the routed span, that multigroup routing
@@ -148,9 +159,9 @@ has a direct-sum capacity law over tagged fine and coarse candidate fibers,
 that the exact-dense score-memory coefficient decreases linearly with the
 coarse-head fraction, and that an interior allocation is optimal whenever the
 marginal quality gains are monotone with a positive first step and a negative
-last --- a premise the matrix satisfies on eight of ten token-comparable
+last, a premise the matrix satisfies on eight of ten token-comparable
 configurations.  Two mechanism probes are null: a synthetic
-associative-recall task stays near chance for every row, and a natural
+associative-recall task stays near chance for every configuration, and a natural
 repeated-bigram evaluation finds no set-specific recall advantage under either
 routing recipe.  A counting diagnostic that requires aggregating evidence
 across the whole context shows the memory advantage growing with context
@@ -163,34 +174,50 @@ set-dictionary language model and its quality--memory frontier on WikiText-2,
 measured against matched token and all-fine controls; (ii) four structural
 results for the executed model, exact about the implemented computation and
 checked against the data (proofs in Appendix~B); (iii) mechanism probes that
-separate the frontier from associative recall --- a null synthetic-recall
-result, and a null repeated-bigram result under both routing recipes; and
-(iv) a long-context aggregation diagnostic on which the set row's memory
+separate the frontier from associative recall, namely a null synthetic-recall
+result and a null repeated-bigram result under both routing recipes; and
+(iv) a long-context aggregation diagnostic on which the set configuration's memory
 advantage grows with context length and reaches endpoint parity with token
-attention.
+attention.  Section~\ref{sec:model-overview} defines the model,
+Section~\ref{sec:main-theory} states the structural results,
+Section~\ref{sec:results} reports the experiments, and
+Section~\ref{sec:discussion-limitations} discusses scope and limitations.
 
 \section{Related Work}
 
-Prior work on structured alternatives to token-to-token attention includes
-local and global sparse masks and learned content-based routing
-\citep{beltagy2020longformer,zaheer2020bigbird,roy2020routing}; these methods
-retain tokens as the primary attention objects and change which token pairs
-are scored, while our model changes the primary contextual objects by pooling
-tokens into causal atoms.  Set- and latent-mediated architectures are closer:
-Deep Sets, Set Transformer, Perceiver IO, and Area Attention
+Four design families are relevant.  \emph{Token-sparse and routed attention}
+keeps tokens as the primary objects and changes which token pairs are scored,
+through fixed or learned sparse patterns
+\citep{beltagy2020longformer,zaheer2020bigbird,roy2020routing}; the quadratic
+score tensor survives in masked or sparsified form, and resolution is uniform
+across heads.  \emph{Set- and latent-mediated architectures} interpose learned
+latent or set objects between input and readout
 \citep{zaheer2017deepsets,lee2019settransformer,jaegle2021perceiverio,li2019areaattention};
-our construction differs from each by using ordered causal banks, a fixed
-fine/coarse head allocation, explicit local finite-set pooling, separate
+our construction differs by using ordered causal banks, a fixed
+resolution-typed head allocation, explicit local finite-set pooling, separate
 resolution-specific set stacks, and a learned probability distribution that
-reads processed atoms back to every token.  Long-context language models also
-use recurrence, compressed memory, or external retrieval to extend usable
-history
+reads processed atoms back to every token.  \emph{Multiresolution attention}
+is closest: AdaMRA \citep{zhang2021adamra} compresses keys and values at a
+different rate per head and lets each query select one resolution through a
+learned router, inside a kernel (linear-complexity) attention layer, reporting
+gains on the Long-Range Arena benchmark without seed-level statistics.  Our
+model differs in four ways: the atoms are first-class causal objects processed
+by their own set stacks rather than compressed keys inside a token-attention
+layer; the model stays inside the exact-dense quadratic class and changes its
+coefficient rather than its asymptotic order; the resolution allocation is a
+fixed structural variable studied by controlled comparison, not a per-query
+routing decision; and the evidence is a multi-seed matched-control matrix with
+paired intervals, including null mechanism probes.  \emph{Recurrence and
+compressed memory} extend usable history by state passing or retrieval
 \citep{dai2019transformerxl,rae2019compressive,wu2022memorizing}; the model
-here is neither recurrent nor an external-memory model --- its reported
-efficiency change comes from the number and resolution of causal atoms inside
-a single exact-dense forward pass.  All reported evidence uses this dense
-multiresolution branch; sparse and landmark variants from earlier development
-are historical provenance.
+here is neither recurrent nor an external-memory model, since its efficiency
+change comes from the number and resolution of causal atoms inside a single
+exact-dense forward pass.
+
+Across these families, the design axis that distinguishes this paper is the
+choice of primary contextual objects: causal multiresolution atoms with a
+fixed head allocation, evaluated as a controlled quality--memory comparison
+rather than a benchmark race.
 
 \section{Multiresolution Set-Dictionary Attention}
 \label{sec:model-overview}
@@ -198,9 +225,12 @@ are historical provenance.
 
 The model processes a token sequence $x_0,\ldots,x_{L-1}$, predicting
 $x_{t+1}$ at position $t$, by pooling tokens into causal dictionary atoms at
-two resolutions, running exact dense set attention over the atoms of each
-resolution, and routing processed atoms back to tokens
-(Figure~\ref{fig:model-overview}).  We write $L$ for the sequence length, $B$
+one or more resolutions, running exact dense set attention over the atoms of
+each resolution, and routing processed atoms back to tokens
+(Figure~\ref{fig:model-overview}).  The architecture places no constraint on
+the number of resolutions: each resolution group is determined by a window
+size and a stride, and groups can be combined arbitrarily according to what
+each task requires; the reported experiments instantiate two groups.  We write $L$ for the sequence length, $B$
 for the native training batch size, $D$ for the model width, $K$ for the
 number of set-attention blocks per group, and $H$ for the total number of
 routing heads.  The token state is a thin anchor carrying only the current
@@ -229,11 +259,12 @@ stacks are globally causal.}
 \end{figure*}
 
 \paragraph{Banks and atoms.}
-Two resolution groups $\mathcal G=\{\mathrm f,\mathrm c\}$ own separate
-banks: fine atoms are overlapping windows of $w_{\mathrm f}=2$ tokens with
-stride $s_{\mathrm f}=1$, and coarse atoms have $(w_{\mathrm c},s_{\mathrm
-c})=(4,2)$.  The strict-past bank of group $g$ drops partial trailing windows
-and contains
+Each resolution group $g\in\mathcal G$ owns its own bank, parameterized by a
+window $w_g$ and a stride $s_g$; the reported experiments use
+$\mathcal G=\{\mathrm f,\mathrm c\}$ with fine atoms overlapping windows of
+$w_{\mathrm f}=2$ tokens with stride $s_{\mathrm f}=1$, and coarse atoms
+$(w_{\mathrm c},s_{\mathrm c})=(4,2)$.  The strict-past bank of group $g$
+drops partial trailing windows; its size $M_g(L)$ is
 \begin{equation}
 \label{eq:main-bank}
 M_g(L)=
@@ -242,17 +273,17 @@ M_g(L)=
 \left\lfloor\frac{L-w_g}{s_g}\right\rfloor+1,&L\ge w_g,
 \end{cases}
 \end{equation}
-with $a_m^g=ms_g$, $e_m^g=a_m^g+w_g-1$, and
-$S_m^g=\{a_m^g,\ldots,e_m^g\}$: atom $m$ covers the token positions $S_m^g$.
+and atom $m$ starts at $a_m^g=ms_g$ and ends at $e_m^g=a_m^g+w_g-1$, covering
+the set of token positions $S_m^g=\{a_m^g,\ldots,e_m^g\}$.
 The $H$ routing
 heads are partitioned across groups,
 $\bigsqcup_{g\in\mathcal G}\mathcal U_g=\{1,\ldots,H\}$ with
-$H_g=|\mathcal U_g|$; the blur allocation of a model row is its coarse-head
-fraction $H_{\mathrm c}/H$.
+$H_g=|\mathcal U_g|$; the blur allocation of a model configuration is its
+coarse-head fraction $H_{\mathrm c}/H$.
 
 \paragraph{Pooling.}
 Each group pools its bank: atom $m$ of group $g$ is summarized by the pooled
-state
+set state
 \begin{equation}
 \label{eq:main-pooling}
 z_m^{0,g}=\mathcal P_g(\{h_j^{(0)}:j\in S_m^g\})
@@ -272,7 +303,7 @@ $e_j^g\le e_i^g$ (so the stacks are globally causal over sealed atoms), and
 mix atom values with the softmax-normalized scores; the full score
 parametrization (fixed geometry and content biases, the causal mask, and the
 tensor inventory) is in Appendix~A.  The exact dense backend is the only
-backend used by any reported row.
+backend used by any reported configuration.
 
 \paragraph{Candidate fibers and group routing.}
 Routing maps processed atoms back to token positions, group-locally: head
@@ -286,12 +317,13 @@ experiments admits only recent endpoint atoms,
 which holds at most two atoms per group for the banks above; a global
 candidate fiber admitting every sealed past atom appears only in the LCA
 diagnostic and the reverse bridge of
-Section~\ref{sec:results-lca-frontier}.  Each routing head scores its
-candidate atoms by a learned bilinear function of the thin anchor and an atom
-descriptor (projections and the descriptor path are in Appendix~A): the
-router key is projected from the pre-stack pooled state $z_m^{0,g}$, the
-routed value is a slice of the post-stack processed state $z_m^{K,g}$, and
-the query is a linear function of $h_t^{(0)}$.  The routing law of head $u$
+Section~\ref{sec:results-lca-frontier}.  Each routing head forms a \emph{query} at
+position $t$, a linear function of the thin anchor $h_t^{(0)}$, and scores its
+candidate atoms against that query by a learned bilinear function of the
+anchor and an atom descriptor (projections and the descriptor path are in
+Appendix~A): the router key is projected from the pre-stack pooled set state
+$z_m^{0,g}$, and the routed value is a slice of the post-stack processed state
+$z_m^{K,g}$.  The routing law of head $u$
 at position $t$ is the softmax over the fiber,
 \begin{equation}
 \label{eq:main-routing-probs}
@@ -300,16 +332,18 @@ at position $t$ is the softmax over the fiber,
 \left(\tilde g_{t,m}^{u,g}/\tau_{r,\mathrm{eff}}\right),
 \end{equation}
 where $\tilde g$ is the masked router score and $\tau_{r,\mathrm{eff}}$ the
-effective router temperature --- the configured temperature clamped to a
+effective router temperature, the configured temperature clamped to a
 positive floor (the exact convention is in Appendix~A).  For a nonempty fiber
 the routing law is the softmax above; a position whose fiber is empty
 receives the zero routed vector (a separate branch, defined in Appendix~A).
 An optional top-$k$ restriction keeps the $k$ highest-scoring candidates; we
 call $k$ the routing bandwidth, and with at most two candidates per group the
-configured $k=16$ is nonbinding.  Scores can be materialized by gathering the
-candidates or densely over the whole bank; both score modes compute the same
-probabilities on the declared fiber and differ only in which intermediate
-tensors exist --- a memory property, not a modeling choice.  Writing the
+configured $k=16$ is nonbinding.  The router scores can be materialized in
+two \emph{score modes}: gathered over the candidates, or densely over the
+whole bank with non-candidates masked.  Both modes compute the same
+probabilities on the declared fiber, because they produce the same masked
+scores $\tilde g_{t,m}^{u,g}$ there, and differ only in which intermediate
+tensors exist, a memory property rather than a modeling choice.  Writing the
 per-head laws as rows gives the group routing matrix
 $\Pi_t^g\in\mathbb R^{H_g\times|\mathcal C_t^g|}$ with entries
 $\pi_{t,m}^{u,g}$; stacking the group blocks gives the block-diagonal matrix
@@ -355,14 +389,13 @@ used in the experiments.
 \label{sec:main-theory}
 
 We state four results about the executed model, all structural or
-conditional, with proofs and supporting statements in Appendix~B.  In the
-theorem statements, \texttt{anchor\_span} names the anchor--span readout
-model of Section~\ref{sec:model-overview}, and ``candidate-gather'' names the
-gathered score mode of Section~\ref{sec:model-overview}'s routing vocabulary.
+conditional, with proofs and supporting statements in Appendix~B.  The
+theorems use the anchor--span readout and the gathered score mode defined in
+Section~\ref{sec:model-overview}.
 
 \begin{theorem}[Contextual-path factorization]
 \label{thm:main-contextual-path-factorization}
-For two histories $x,x'$ with the same current token and position at $t$, the active \texttt{anchor\_span} model satisfies
+For two histories $x,x'$ with the same current token and position at $t$, the anchor--span readout model satisfies
 \begin{equation}
 \label{eq:main-contextual-path-factorization}
 \ell_t(x)-\ell_t(x')=W_{\rm lm}W_o\bigl(r_t(x)-r_t(x')\bigr).
@@ -388,11 +421,14 @@ Let $\mathcal G$ be the set of resolution groups, $\mathcal U_g$ the routing hea
 The admissible assignment space is the product of group-local simplices.  Finite-temperature dot-product routers parameterize smooth subsets of this space; boundary Dirac laws are limiting cases, not generally finite-temperature realizations.
 \end{theorem}
 
-In words, each group owns its atoms and its heads, so a mixed row cannot
-route across resolutions; under the local fiber every interior group fiber
-has two atoms, giving rank ceilings of $2$ for the uniform endpoints and $4$
-for every mixed row --- structurally separating the endpoints from the mixed
-rows without distinguishing b25 from b50 or b75.
+In words, each group owns its atoms and its heads, so a mixed allocation
+cannot route across resolutions.  In the reported two-group instantiation,
+the local fiber holds two atoms per group at interior positions, giving rank
+ceilings of $2$ for the uniform allocations and $4$ for every mixed
+allocation: the endpoints are structurally separated from the mixed
+allocations, but the mixed allocations are not distinguished from each other.
+These ceilings are properties of that instantiation, not of the general
+architecture.
 
 \begin{theorem}[Exact-dense pairwise-score coefficients]
 \label{thm:main-exact-dense-memory-coefficient}
@@ -409,43 +445,45 @@ materializes
 \label{eq:main-router-score-count}
 A_{\rm route}^{\rm dense}(L,B)=BL\sum_g H_gM_g(L)
 \end{equation}
-token-to-atom score elements before causal masking.  For fine
-$(w,s)=(2,1)$ and coarse $(4,2)$ with coarse-head fraction $p$,
+token-to-atom score elements before causal masking.  Writing $s_{\mathrm f}$
+and $s_{\mathrm c}$ for the fine and coarse strides and $\rho\in[0,1]$ for the
+coarse-head fraction,
 \begin{equation}
 \label{eq:main-blur-coefficient}
-\frac{A_{\rm set}}{BKHL^2}=1-\frac{3p}{4}+O(L^{-1}),
+\frac{A_{\rm set}}{BKHL^2}=\frac{1-\rho}{s_{\mathrm f}^2}+\frac{\rho}{s_{\mathrm c}^2}+O(L^{-1}),
 \qquad
-\frac{A_{\rm route}^{\rm dense}}{BHL^2}=1-\frac{p}{2}+O(L^{-1}).
+\frac{A_{\rm route}^{\rm dense}}{BHL^2}=\frac{1-\rho}{s_{\mathrm f}}+\frac{\rho}{s_{\mathrm c}}+O(L^{-1}).
 \end{equation}
-Both are constant-factor changes inside quadratic families.  They count named
-score tensors, not total peak VRAM; the local candidate-gather router instead
+For the reported banks, $(w,s)=(2,1)$ fine and $(4,2)$ coarse, these read
+$1-\frac{3\rho}{4}$ and $1-\frac{\rho}{2}$.  Both are constant-factor changes
+inside quadratic families.  They count named
+score tensors, not total peak VRAM; the local gathered-mode router instead
 has score count $BL\sum_gH_g|\mathcal C_t^g|$ up to boundary variation and is
 linear in $L$ when the local fiber size is bounded.
 \end{theorem}
 
 In words, moving one head from the fine bank to the coarse bank replaces an
-$L^2$ score block by an $L^2/4$ block, so the set-score count falls linearly
-in the coarse-head fraction.  The theorem counts named score tensors, not
-total peak VRAM, but the measured peak memory of the registered matrix
-follows its quadratic coefficient to within $0.015$ for every row
-(Appendix~C, Table~\ref{tab:vram-quadratic-law}), and the blur steps are
-unequal in the bank-existence asymmetry ratio $2.4$--$2.6$ in every island
-with $L\ge1024$ and a complete blur chain
-(Table~\ref{tab:vram-bank-steps}).
+$M_{\mathrm f}^2$ score block by an $M_{\mathrm c}^2$ block, an $L^2$ block by
+an $L^2/4$ block for the reported banks, so the set-score count falls linearly
+in the coarse-head fraction; this is a property of the bank geometry, not of
+any single experiment.  The theorem counts named score tensors, not
+total peak VRAM; Section~\ref{sec:results-sd-grid-final} compares the
+predicted coefficients with the measured peak-memory scaling.
 
 \begin{theorem}[Conditional interior allocation]
 \label{thm:main-conditional-interior-allocation}
-Let $n$ be the number of coarse heads, $A(n)=(H-n)M_f^2+nM_c^2$, and $E(n)$ an abstract validation or approximation error under a fixed control tuple.  If $M_c<M_f$, then $A(n)$ strictly decreases with $n$.  If the marginal gains $G(n)=E(n-1)-E(n)$ are nonincreasing with $G(1)>0$ and $G(H)<0$, then $E$ has an interior minimizer.  A mixed allocation is Pareto-better than all-fine exactly when it has no larger error and strictly smaller score memory.  The premises are conditional and must be established empirically for any specific task.
+Let $n$ be the number of coarse heads, $A(n)=(H-n)M_f^2+nM_c^2$ the set-score
+count of Theorem~\ref{thm:main-exact-dense-memory-coefficient} at that
+allocation, and $E(n)$ an abstract validation or approximation error under a
+fixed control tuple.  If $M_c<M_f$, then $A(n)$ strictly decreases with $n$.  If the marginal gains $G(n)=E(n-1)-E(n)$ are nonincreasing with $G(1)>0$ and $G(H)<0$, then $E$ has an interior minimizer.  A mixed allocation is Pareto-better than all-fine exactly when it has no larger error and strictly smaller score memory.  The premises are conditional and must be established empirically for any specific task.
 \end{theorem}
 
 In words, memory always falls as heads move to the coarse bank, so quality
 has an interior optimum whenever the first coarse head helps, the last fine
 head is still needed, and the marginal gains shrink monotonically in between.
-The premises hold on eight of the ten token-comparable islands with b25 the
-minimizer, fail at L1024/B4, and are violated within one Student-$t$ 95\%
-interval over the five seeds at L2048/B3, with b25 still the minimizer
-(Appendix~C, Table~\ref{tab:allocation-premise}); which interior row wins is
-an empirical question.
+The premises are empirical and must be established per task;
+Section~\ref{sec:results-sd-grid-final} checks them on the WikiText-2 matrix,
+and which interior allocation wins is an empirical question.
 
 \section{Experiments}
 \label{sec:results}
@@ -463,17 +501,18 @@ trained language-model checkpoints
 marker-counting diagnostic introduced here
 (Section~\ref{sec:results-lca-frontier}).
 
-The WikiText-2 matrix uses exact dense attention for token and set rows,
+The WikiText-2 matrix uses exact dense attention for token and set configurations,
 $D=384$, $d_{\mathrm{ff}}=1536$, six layers, eight heads, ten epochs, and
 learning rate $10^{-4}$, with the token MLP and trained anchor disabled and
-the anchor--span readout.  Set rows split the eight heads between fine and
-coarse atoms: b0 is all-fine, b25 six fine/two coarse, b50 four/four, b75
+the anchor--span readout.  Set configurations split the eight heads between fine and
+coarse atoms: we write b$q$ for the configuration with $q$\% coarse heads, so
+b0 is all-fine, b25 six fine/two coarse, b50 four/four, b75
 two/six, and b100 all-coarse.  Every populated matrix cell is a full-data run
 over the five applied seeds $0,\ldots,4$ that reached its training endpoint;
 the natural associative-recall evaluation uses seeds $0,1,2$.  The LCA
 diagnostic deliberately changes the routing recipe and training protocol, and
-every such change is stated at the point of comparison; no LCA row is pooled
-with a WikiText-2 matrix row.  The experiment grid, the MQAR accuracy gate,
+every such change is stated at the point of comparison; no LCA configuration is pooled
+with a WikiText-2 matrix configuration.  The experiment grid, the MQAR accuracy gate,
 the associative-recall mechanism gate, the seeds, and the stopping rules were
 fixed before launch; we call such settings \emph{prespecified}.
 
@@ -504,18 +543,21 @@ are \emph{censored}: recorded as missing rather than assigned any value.
 \centering
 \includegraphics[width=\textwidth]{../plots/main/fig_sd_matrix_delta.pdf}
 \caption{The WikiText-2 quality--memory matrix relative to the matched token
-row of each island.  Rows are context lengths $L$; column groups are the blur
+configuration of each island.  Rows are context lengths $L$; column groups are the blur
 allocations b0--b100, each an adjacent B3 (left) / B4 (right) cell pair.
 Cells print five-seed mean differences: (a) $\Delta$PPL $=$ PPL(set) $-$
 PPL(token); (b) $\Delta$GiB $=$ GiB(set) $-$ GiB(token), with peak GiB the
-PyTorch maximum allocated training memory; negative (teal) favors the set row
+PyTorch maximum allocated training memory; negative (teal) favors the set configuration
 in both panels, and color bins are shared within a panel with edges on the
 colorbar.  b25 improves the mean frontier relative to both token and b0 at
 the four larger configurations L2048/B4, L3584/B3, L3584/B4, and L4096/B3;
 the paired five-seed PPL difference (Student-$t$ intervals) excludes zero in
 favor of b25 at three of the ten comparable configurations (L512/B3,
 L512/B4, L4096/B3) and in favor of token at one (L512/B16), overlapping zero
-at the remaining six (Appendix~C, Table~\ref{tab:paired-b25-token}).  At
+at the remaining six (Appendix~C, Table~\ref{tab:paired-b25-token}).  In
+panel (a), each b25 cell is framed by its interval status: a thick frame with
+a corner triangle where the interval excludes zero in favor of b25, and a
+thin dotted frame where it overlaps zero.  At
 L4096/B4, where no token control exists, b50/b75/b100 cells show absolute PPL
 and GiB in gray and b0/b25 exceed memory; nothing is imputed.  The B16 island
 appears only in the appendix register.  $\pm$ values in text registers are
@@ -523,8 +565,8 @@ sample standard deviations.}
 \label{fig:sd-matrix-delta}
 \end{figure*}
 
-The all-fine row is rarely the best set row: b25 has the lowest mean
-perplexity among set rows in nine of the ten comparable islands (the
+The all-fine configuration is rarely the best set configuration: b25 has the lowest mean
+perplexity among set configurations in nine of the ten comparable islands (the
 exception is L1024/B4, where b0 is lower than b25 but token is lower than
 both), and the lowest across both families in eight, with token remaining
 best at L512/B16 and L1024/B4.  At the larger islands b25 also uses less peak
@@ -532,41 +574,47 @@ memory than both token and b0: at L2048/B4, b25 reaches $916.4\pm27.1$
 perplexity and $17.7$ GiB versus token's $942.8\pm15.6$ and $18.2$ GiB.  The
 statistical reading follows Figure~\ref{fig:sd-matrix-delta}'s register: a
 mean quality--memory frontier result, not a theorem or a settled universal
-superiority claim, whose direction is coherent --- a small coarse allocation
+superiority claim, whose direction is coherent: a small coarse allocation
 often improves the set frontier relative to making all heads as fine as
 possible.
 
-b25 is also the best-quality row at the short islands L512/B3, L1024/B3, and
-L512/B4; at L512/B16, token is the best-quality row and lies on the Pareto
-front, while b25 is still the best set row there.  Against the all-fine
+b25 is also the best-quality configuration at the short islands L512/B3, L1024/B3, and
+L512/B4; at L512/B16, token is the best-quality configuration and lies on the Pareto
+front, while b25 is still the best set configuration there.  Against the all-fine
 control, b25 is better in mean perplexity at most completed islands and
 cheaper from $L=2048$ upward: b0 is Pareto-dominated in every island, and
 token lies on the front only at L512/B16 and L1024/B4 (Appendix~C,
 Table~\ref{tab:pareto-fronts}), so the set model does not win by becoming
-token-like --- the useful blur allocation is usually interior.  The
+token-like; the useful blur allocation is usually interior.  The
 conditional premise of
 Theorem~\ref{thm:main-conditional-interior-allocation}, a set-only question
-distinct from the token-versus-set comparison, holds at L512/B16, fails at
+distinct from the token-versus-set comparison, holds on eight of the ten
+token-comparable islands (including L512/B16), fails at
 L1024/B4, and is violated within one Student-$t$ 95\% seed interval at
 L2048/B3, with b25 still the minimizer there (Appendix~C,
 Table~\ref{tab:allocation-premise}).
 
 Heavier blur moves left on memory and up in perplexity: quality is not
 monotone in blur, with b50 the memory-saving compromise and b75/b100 the
-quality-degraded side --- b100 marks the low-memory, high-PPL end of the
-path, hundreds of perplexity points above the interior rows in every island.
+quality-degraded side: b100 marks the low-memory, high-PPL end of the
+path, hundreds of perplexity points above the interior allocations in every island.
 Fitting peak VRAM as $c+aL+bL^2$ within each batch island gives quadratic
 coefficients $1.01$, $0.82$, $0.64$, $0.45$, and $0.25$ times the token
-row's for b0 through b100, against the predicted $1$, $0.81$, $0.63$,
+configuration's for b0 through b100, against the predicted $1$, $0.81$, $0.63$,
 $0.44$, and $0.25$: the whole blur path differs from token attention in the
 quadratic term alone
 (Theorem~\ref{thm:main-exact-dense-memory-coefficient}, which counts named
-score tensors, while the fit concerns measured peak-VRAM coefficients).
+score tensors, while the fit concerns measured peak-VRAM coefficients).  The
+measured peak memory follows the theorem's quadratic coefficient to within
+$0.015$ for every configuration (Appendix~C,
+Table~\ref{tab:vram-quadratic-law}), and the blur steps are unequal in the
+bank-existence asymmetry ratio $2.4$--$2.6$ in every island with $L\ge1024$
+and a complete blur chain (Table~\ref{tab:vram-bank-steps}).
 
 At $L=4096$/B4, b50 trains at $893.2\pm39.3$ perplexity and $40.4$ GiB while
 token, b0, and b25 are censored.  This is a feasibility result: a moderate
 increase in coarse allocation moves the model across the observed memory
-boundary while keeping perplexity near the best measured longer-context rows,
+boundary while keeping perplexity near the best measured longer-context configurations,
 exactly what the multiresolution allocation view predicts when score memory,
 rather than parameter count, becomes the limiting resource.
 
@@ -575,14 +623,14 @@ rather than parameter count, becomes the limiting resource.
 
 Fine and coarse routing learn consistently different distributions
 (Appendix~E, Figure~\ref{fig:sd-group-routing-diagnostics}): fine routing
-remains sharper and more local --- effective range at the
-sub-token-to-one-token scale, lower entropy, higher top-1 concentration ---
+remains sharper and more local (effective range at the
+sub-token-to-one-token scale, lower entropy, higher top-1 concentration)
 while coarse routing is broader, with effective ranges near three tokens.
 Because every interior fiber holds exactly two atoms under the local recipe,
 the three diagnostics reduce to one number per head: the mean routing mass
 $\bar P_{\mathrm{new}}$ on the newer of the two candidate atoms, averaged
 over active token--head pairs.  The fine router puts $0.63$--$0.69$ on the
-newer atom in b0 but $0.83$--$0.88$ in every mixed row, whereas the coarse
+newer atom in b0 but $0.83$--$0.88$ in every mixed configuration, whereas the coarse
 router of b25 sits at $0.50$--$0.51$, within $0.01$ of the uniform two-atom
 average, in every island; the logged top-1 and entropy satisfy the two
 consistency inequalities (logged entropy at most the binary entropy of
@@ -590,7 +638,7 @@ $\bar P_{\mathrm{new}}$, logged top-1 at least the larger of
 $\bar P_{\mathrm{new}}$ and its complement) in all $53$ populated cells
 (Appendix~C, Table~\ref{tab:two-candidate-routing}).  The labels ``fine'' and
 ``coarse'' therefore correspond to learned routing behavior, not only to the
-registered $(w,s)$ metadata.
+prespecified $(w,s)$ metadata.
 
 Route-removal ablations zero one group's route at evaluation time and measure
 the change in mean NLL, reported in nats as
@@ -604,15 +652,15 @@ about $4.0$ nats at b0 to $1.0$--$1.3$ nats at b75 as fewer fine heads
 remain, while coarse-removal deltas rise as the coarse stream carries more of
 the routed signal.  At b25 this supports a complementarity reading: removing
 the coarse route at evaluation time costs almost nothing, yet adding the
-small coarse group improves b25 over b0 and reduces memory --- the coarse
+small coarse group improves b25 over b0 and reduces memory: the coarse
 heads supply a broader, higher-entropy routed summary rather than replacing
 the fine path.  Because coarse-removal costs rise toward the coarse-heavy
-rows, this small direct cost is specific to the mostly-fine allocations; the
+configurations, this small direct cost is specific to the mostly-fine allocations; the
 measurements establish allocation dependence, not a dedicated retrieval
 circuit.
 
 As a negative control, rare-token losses are much larger than frequent-token
-losses in every row (ratio at least $2.64$), while early and late halves are
+losses in every configuration (ratio at least $2.64$), while early and late halves are
 close within a frequency bucket (difference at most $0.0753$ for frequent and
 $0.2691$ for rare tokens); b25 beats b0 in the frequent bucket at all ten
 islands in both halves, while the rare-bucket ordering is mixed (b25 is worse
@@ -624,14 +672,14 @@ rare-token or late-context positions.
 \label{sec:results-natural-ar}
 
 The prespecified synthetic MQAR matrix (18 primary rows at $L=2048$, batch 4,
-under the local routing recipe) stayed near chance for every row, including
-token attention; the b25 row reached mean query accuracy $0.000247$, far
+under the local routing recipe) stayed near chance for every configuration, including
+token attention; b25 reached mean query accuracy $0.000247$, far
 below the prespecified $0.90$ gate that decides whether lag-conditioned group
 ablations may be interpreted as recall specialization.  Because MQAR was run
 at one synthetic context length, it tests whether the blur ordering reappears
 on a controlled recall task, not how that ordering scales with context
 length; direct all-past atom selection was not tested.  b25 is nonetheless
-the best set row by loss and uses less peak memory than token and b0, the
+the best set configuration by loss and uses less peak memory than token and b0, the
 same allocation pattern as on WikiText-2 (Appendix~E,
 Table~\ref{tab:mqar-prototype-comparison}).
 
@@ -639,8 +687,8 @@ The natural associative-recall (AR) evaluation asks a narrower question.  At
 validation input position $t$ the model predicts $x_{t+1}$; we call that
 prediction an \emph{AR target} exactly when the same ordered bigram
 $(x_t,x_{t+1})$ occurred at some earlier position $j<t$ in the same unbroken
-context --- a repeated-bigram retrieval proxy, not a claim that every marked
-target requires long-range retrieval.  The evaluation uses full WikiText-2 at
+context (a repeated-bigram retrieval proxy, not a claim that every marked
+target requires long-range retrieval).  The evaluation uses full WikiText-2 at
 $L=2048$, $B=4$, seeds $0,1,2$, and the local routing recipe, on final
 checkpoints of token, b0, b25, and b100; $48{,}546$ of $638{,}976$ evaluated
 targets ($7.6\%$) are AR targets, and the evaluator partitions NLL only after
@@ -653,23 +701,23 @@ is clearly worse.  Conversely, b25 has the lowest non-AR and all-target mean
 NLL, and its small all-target advantage decomposes exactly: with AR share
 $7.6\%$, b25's $\Delta_{\mathrm{all}}=-0.0155$ against token is $+0.0104$
 from the AR subset and $-0.0259$ from the non-AR subset (Appendix~C,
-Table~\ref{tab:ar-decomposition}).  The prespecified mechanism gate ---
-requiring, against each set endpoint, both lower paired AR NLL for b25 and a
-negative AR-minus-non-AR difference-in-differences --- fails: the b25-minus-b0
+Table~\ref{tab:ar-decomposition}).  The prespecified mechanism gate
+(requiring, against each set endpoint, both lower paired AR NLL for b25 and a
+negative AR-minus-non-AR difference-in-differences) fails: the b25-minus-b0
 AR difference is $-0.0054$ with 95\% interval $[-0.0219,0.0101]$ crossing
 zero, and its difference-in-differences is $+0.0230$ $[0.0077,0.0375]$;
 against b100 the AR difference is favorable ($-0.2937$ $[-0.3127,-0.2749]$)
 but the difference-in-differences is again positive ($+0.0944$
 $[0.0766,0.1118]$).  The scientific result is null for b25 associative-recall
 specialization.  Group ablation agrees: removing the fine group raises AR NLL
-by $3.53$ versus $0.33$ for the coarse group (non-AR: $+2.91$ versus $+0.17$)
---- dependence on the fine heads, not specific to AR targets.
+by $3.53$ versus $0.33$ for the coarse group (non-AR: $+2.91$ versus $+0.17$):
+dependence on the fine heads, not specific to AR targets.
 
 A separately labeled bridge at the same island reruns token, b0, b25, and b75
-under the global routing recipe --- the global candidate fiber, dense
+under the global routing recipe: the global candidate fiber, dense
 scoring, and full routing, with dropout disabled (three seeds, one host; not
-pooled with the local evaluation).  Every set row has higher AR-target NLL
-than the matched token row, with paired intervals excluding zero (b0
+pooled with the local evaluation).  Every set configuration has higher AR-target NLL
+than the matched token configuration, with paired intervals excluding zero (b0
 $+0.174$ $[0.155,0.192]$; b25 $+0.146$ $[0.124,0.168]$; b75 $+0.233$
 $[0.213,0.254]$; Appendix~C, Table~\ref{tab:mrp2-ar-hits-global-bridge}),
 and the AR-minus-non-AR difference-in-differences versus token is $+0.0069$
@@ -690,7 +738,7 @@ Whole-group ablation follows the allocated head majority (b25: $+3.85$ fine
 versus $+0.38$ coarse; b75: $+3.42$ coarse versus $+0.60$ fine), establishing
 allocation dependence, not a per-head effect or a dedicated retrieval
 circuit.  Across both recipes, the verdict is a recipe-robust null for
-demonstrated set-specific repeated-bigram recall advantage --- and global
+demonstrated set-specific repeated-bigram recall advantage, and global
 aggregation and associative-recall specialization dissociate.
 
 \subsection{Long-context aggregation and task-dependent routing}
@@ -703,28 +751,28 @@ LCA diagnostic forces this question: synthetic sequences of length
 $L\in\{1024,2048,4096\}$ contain marker tokens distributed across the
 context, and the target is a bucketed count of those markers (a binary count
 bucket, so chance accuracy is $0.5$).  The task is generated deterministically
-from the seed; token and set rows share data, supervision, fixed architecture
+from the seed; token and set configurations share data, supervision, fixed architecture
 settings, and optimizer-update budget, training on 20{,}000 examples.  Where
 standard language modeling supervises every next-token position, the initial
 LCA calibration supervised only the final token.  LCA complements the
 WikiText-2 matrix as a controlled diagnostic; we draw no natural-language
 conclusions from it.  Under the initial local recipe with final-token-only
-supervision, every set row stayed at chance ($0.483$--$0.524$ around $0.5$)
+supervision, every set configuration stayed at chance ($0.483$--$0.524$ around $0.5$)
 while token learned the task; probes then localized the failure to the joint
 routing and supervision protocol: opening the fiber with dense scoring at
 top-$k{=}16$ still failed ($0.498$), full routing reached $0.827$, prefix
 supervision reached $0.787$ against a token control at $0.903$, and an oracle
 given the true marker count reached $0.985$; the repaired recipe (global
 candidate fiber, dense scoring, full routing, and prefix supervision) with
-the b25 row reached $0.936$ on one seed and $0.8956\pm0.0407$ over three seeds, against token's
-$0.9443\pm0.0317$, with top-$k{=}16$ at $0.8171\pm0.0114$ --- a joint
+b25 reached $0.936$ on one seed and $0.8956\pm0.0407$ over three seeds, against token's
+$0.9443\pm0.0317$, with top-$k{=}16$ at $0.8171\pm0.0114$, a joint
 transport and training bottleneck, not an impossibility result for the
 candidate fiber (Appendix~E, Table~\ref{tab:lca-calibration-probes}).
 
 The LCA frontier uses b75: a three-seed blur sweep at $L=1024$ found quality
 non-monotone in blur, with b75 ($0.9233\pm0.0157$) above b50 $\approx$ b25
-($0.8956$--$0.8974$) above b100 --- coarse atoms both shrink the quadratic
-score tensor and pool wider token spans, while the all-coarse row loses
+($0.8956$--$0.8974$) above b100: coarse atoms both shrink the quadratic
+score tensor and pool wider token spans, while the all-coarse configuration loses
 detail.  This inverts the WikiText-2 ordering, where b25 is the interior
 optimum: resolution and compression trade differently across task classes.
 
@@ -734,20 +782,20 @@ recipe with prefix supervision.
 \input{tables/lca_frontier}
 
 The memory advantage is real and grows with context length: $-12.5\%$ at
-$L=1024$, $-21.1\%$ at $L=2048$, and $-26.2\%$ at $L=4096$ --- the
+$L=1024$, $-21.1\%$ at $L=2048$, and $-26.2\%$ at $L=4096$, the
 coefficient analysis of
 Theorem~\ref{thm:main-exact-dense-memory-coefficient} made concrete, since
 the score term dominates total memory as $L$ grows.  At $L=4096$ the token
-row peaks at $33746$ MiB, exceeding a 24\,GB GPU, while b75 at $24916$ MiB
-nearly fits; rows at this length ran on a 48\,GB host.  This matches the
+configuration peaks at $33746$ MiB, exceeding a 24\,GB GPU, while b75 at $24916$ MiB
+nearly fits; configurations at this length ran on a 48\,GB host.  This matches the
 censored $L=4096$/B4 boundary of the WikiText-2 matrix: both occur where
 dense token attention stops fitting.  b75 accuracy lies within the observed
 seed-to-seed spread of the token control at $L=1024$ and $L=2048$: at
 $L=1024$, $0.9233\pm0.0157$ versus $0.9443\pm0.0317$; at $L=2048$ an apparent
 gap at 2000 updates proved to be a budget confound, since the same seed
 reaches $0.9353$ at 4000 updates and the three-seed mean is $0.9078\pm0.0368$
-against token's saturated $0.9438$ --- a matched-quality tradeoff, not an
-axis-wise Pareto win, with higher set-row variance (seed standard deviation
+against token's saturated $0.9438$, a matched-quality tradeoff, not an
+axis-wise Pareto win, with higher set-configuration variance (seed standard deviation
 $0.037$ versus $0.007$; the three b75 seeds were split across two hosts, and
 a same-seed cross-host rerun differs by about $0.06$).  Token quality is
 $L$-insensitive throughout ($0.9443$, $0.9438$, $0.9407$).  Sparse top-$k$
@@ -756,36 +804,36 @@ implementation: a bandwidth sweep at b75/$L=1024$ is monotone in quality with
 no plateau, while peak memory is flat across $k$ ($2347$--$2408$ MiB),
 because the dense $[B,H,L,M_g]$ score tensor is materialized regardless of
 $k$; at $L=2048$ and a matched 4000-update budget, top-$k{=}256$ reaches
-$0.8099$ against $0.9353$ for full routing (both seed 0) --- a genuine
+$0.8099$ against $0.9353$ for full routing (both seed 0), a genuine
 bandwidth loss, not
 only a training-speed deficit (Appendix~E,
 Table~\ref{tab:lca-topk-bandwidth}).
 
-At $L=4096$, endpoint-only evaluation initially suggested the set row
+At $L=4096$, endpoint-only evaluation initially suggested the set configuration
 overfits at scale (at 4000 updates b75 reached $0.8382$ against token
 $0.9407$, and an 8000-update extension degraded to $0.7570$), but periodic
 validation shows the signal oscillates with amplitude about $0.15$ throughout
 training (b75 between $0.61$ and $0.93$; token between $0.825$ and $0.971$),
-far above the binomial noise of the 2048-example validation set --- any
+far above the binomial noise of the 2048-example validation set; any
 single endpoint is a phase sample, not a trend, so we report the endpoint
 together with the best-of-trajectory value (three seeds, one host;
 replication checks and the oscillation-origin controls are in Appendices~B
 and~E, Figure~\ref{fig:lca-l4096-trajectories}).  With dropout, b75 averages
 $0.9222\pm0.0085$ at its best checkpoints ($0.9077\pm0.0191$ at endpoints)
 against token's $0.9702\pm0.0010$ best ($0.9344\pm0.0276$ endpoints) at
-$-26.2\%$ peak memory --- a quality--memory tradeoff with the widest
+$-26.2\%$ peak memory, a quality--memory tradeoff with the widest
 uncertainty of the three islands, not quality parity.  Repeating the protocol
-with dropout disabled on both rows changes the picture: the set row reaches
+with dropout disabled on both configurations changes the picture: the set configuration reaches
 $0.9448\pm0.0029$ at the 8000-update endpoints against token's
-$0.9461\pm0.0315$ --- endpoint parity, far inside token's own spread --- at
-$-13.7\%$ peak VRAM ($17925$ versus $20766$ MiB).  The set row's endpoint
+$0.9461\pm0.0315$ (endpoint parity, far inside token's own spread) at
+$-13.7\%$ peak VRAM ($17925$ versus $20766$ MiB).  The set configuration's endpoint
 variance collapses to $\pm0.003$, sixfold below its with-dropout $\pm0.019$
 and tenfold below token's dropout-free $\pm0.0315$, because every set seed
 ends exactly at its own best-of-trajectory accuracy, while token still
 oscillates at update 8000 and retains the higher best-of-trajectory accuracy
 ($0.9680\pm0.0046$ against $0.9448$), reaching it only with checkpoint
 selection.  The dropout-free memory edge is smaller than $-26.2\%$ because
-dropout removal saves the token row more ($-38.5\%$ versus $-28.1\%$ peak):
+dropout removal saves the token configuration more ($-38.5\%$ versus $-28.1\%$ peak):
 the structural edge is the part that grows with $L$ ($-7.5\%$ at $L=2048$,
 $-13.7\%$ at $L=4096$; the corresponding $L=2048$ dropout-free set accuracy
 is $0.936\pm0.007$, and the $0.880$ with-dropout comparison value is a
@@ -795,24 +843,24 @@ constraint at this island.
 
 Does the global routing recipe also improve the WikiText-2 frontier?  It does
 not: re-running two islands under that recipe with dropout disabled degrades
-every set row --- at L512/B16 (three seeds) b25 moves from $861.6\pm24.2$ to
+every set configuration: at L512/B16 (three seeds) b25 moves from $861.6\pm24.2$ to
 $1070.9\pm39.2$ ($+24\%$) and b75 from $972.4\pm27.7$ to $1155.5\pm70.7$
 ($+19\%$), and at L3584/B3 (five seeds) b25 moves from $893.5\pm26.8$ to
 $1125.7\pm46.0$ ($+26\%$) and b75 from $1006.4\pm26.9$ to $1120.5\pm28.7$
 ($+11\%$), while the token control is nearly unchanged ($990.6\pm15.0$,
 $+4.8\%$).  Train perplexity degrades alongside validation, so this is not
 overfitting.  Two attribution controls isolate the cause: restoring dropout
-0.1 to the b25 row leaves quality unchanged ($1125.0\pm42.5$) while raising
+0.1 to b25 leaves quality unchanged ($1125.0\pm42.5$) while raising
 peak memory by $31\%$, and opening only the candidate fiber at top-$k{=}16$
 lands at $1209.3\pm86.7$, statistically indistinguishable from full routing
-($1205.4\pm73.4$) --- full routing is not the cause, and exposing every query
+($1205.4\pm73.4$); full routing is not the cause, and exposing every query
 to every past set atom degrades quality regardless of how few candidates
 survive pruning, the exact opposite of LCA.  Because the global fiber with
 gathered scoring is memory-infeasible, this bridge couples global candidate
 exposure to dense scoring: it isolates routing bandwidth but not those two
 choices from each other, so its causal object is the complete routing recipe.
-The blur ordering inverts between recipes --- b25 is the interior optimum
-locally, while b25 and b75 are indistinguishable globally --- and both
+The blur ordering inverts between recipes (b25 is the interior optimum
+locally, while b25 and b75 are indistinguishable globally) and both
 measurements stand: two routing recipes of the same architecture on two task
 classes.  (A small part of the L3584/B3 seed spread may be host variance.)
 
@@ -1190,32 +1238,38 @@ generalization, and interface conditioning.
 \label{sec:discussion-limitations}
 
 Our results are within-island, exact-dense comparisons under one tokenizer
-and one training budget.  The theorems count named score tensors and routing
+and one training budget.  By design, the thin anchor removes the direct
+contextual path that a token-level residual stream provides: every dependence
+on the past must pass through the routed span, which is what makes the
+factorization of Theorem~\ref{thm:main-contextual-path-factorization} exact
+and the route-removal probes interpretable, but it also means that a routing
+failure leaves the model without a contextual fallback, as the calibration
+sequence of Section~\ref{sec:results-lca-frontier} illustrates.  The theorems count named score tensors and routing
 capacity; they do not model total peak VRAM, allocator behavior, or an
 intrinsic feasible context length, and the allocation theorem does not
-identify which interior row wins.  The WikiText-2 result is a mean
+identify which interior allocation wins.  The WikiText-2 result is a mean
 quality--memory frontier: the paired b25--token perplexity interval favors
 b25 on three of ten islands, token on one, and overlaps zero on six.  b0 is
 the all-fine set model, and at L4096/B4 token, b0, and b25 are censored, so
 b50's trainability is a feasibility result, not a measured win.  Route-removal
 ablations measure allocation dependence, not retrieval circuits; MQAR stayed
 below its prespecified gate at one context length; and the repeated-bigram
-evaluation is a proxy --- the bridge rules out a demonstrated set-specific
-advantage without proving anything about internal mechanisms.  LCA rows use a
+evaluation is a proxy; the bridge rules out a demonstrated set-specific
+advantage without proving anything about internal mechanisms.  LCA configurations use a
 different routing recipe and training protocol and are never pooled with
-WikiText-2 rows; the top-$k$ null is scoped to dense scoring in the current
+WikiText-2 configurations; the top-$k$ null is scoped to dense scoring in the current
 implementation, and sparsity would have to move into scoring itself to buy
 memory.  At $L=4096$, the with-dropout comparison is a tradeoff with the
 widest uncertainty of the three islands, dropout-free parity is an endpoint
 statement with token's best-of-trajectory accuracy higher, and the
 oscillation is measured but not derived; seed variance on LCA includes a
-cross-host component, and the set row costs roughly $7\times$ the token row's
+cross-host component, and the set configuration costs roughly $7\times$ the token configuration's
 wall-clock per update budget at $L=4096$ by external launcher timestamps.
 
 Two implementation directions follow.  Chunked or fused dense scoring
 \citep{dao2022flashattention} could
 reduce peak memory without changing the model equations or the quadratic
-exact-dense class --- the measured b75/token quadratic-VRAM ratio on LCA
+exact-dense class: the measured b75/token quadratic-VRAM ratio on LCA
 ($0.68$, against $0.44$ predicted from set scores and $0.54$ with the dense
 router's own tensors; Appendix~C, Table~\ref{tab:lca-quadratic-share}) is the
 accounting gap such work should close.  Counting rewards a sum while softmax
@@ -1229,16 +1283,16 @@ against compressed-memory and sliding-window token baselines matched to the
 same peak memory.
 
 In conclusion: under the local routing recipe, a mostly-fine multiresolution
-set-dictionary model is the best set row in most completed WikiText-2 islands
+set-dictionary model is the best set configuration in most completed WikiText-2 islands
 and improves the mean perplexity--memory frontier in the larger islands, and
-a moderate-blur row remains feasible where token attention is censored; under
+a moderate-blur configuration remains feasible where token attention is censored; under
 the global recipe, the set path aggregates evidence distributed across long
 contexts at token-level endpoint accuracy with lower peak memory.  The
 mechanism probes keep the two results apart: no demonstrated set-specific
 associative-recall advantage under either routing recipe, and no dedicated
 retrieval circuit identified.  The contribution is a measured separation
 among local language modeling, global aggregation, and a repeated-bigram
-retrieval proxy, with their memory costs --- not one universal routing
+retrieval proxy, with their memory costs, not one universal routing
 recipe.
 
 \FloatBarrier
@@ -1264,7 +1318,7 @@ Section~\ref{sec:executed-model} already gives the same computation in
 compact form; here we spell out the constants, the tensor shapes, and the
 conventions that a reader needs in order to follow the proofs and to
 reproduce the diagnostics from the code.  Everything below describes the
-active branch --- exact dense set attention, separate fine and coarse groups,
+active branch: exact dense set attention, separate fine and coarse groups,
 token MLP disabled, trained anchor disabled, \texttt{anchor\_span} output.
 Inactive code paths (sparse local-band, landmark, and Nystr\"om set backends,
 the legacy direct-residual output policies) are not described as models here;
@@ -1290,7 +1344,7 @@ same computation with the notation used in the theory.}
 Token positions are indexed from zero, $t\in\{0,\ldots,L-1\}$, matching the
 main text and the code; the model at position $t$ predicts $x_{t+1}$.  A
 \emph{group} $g\in\mathcal G$ is one atom resolution with its own bank,
-pooler, set stack, and router; the active rows use $\mathcal G=\{\mathrm f,
+pooler, set stack, and router; the active configurations use $\mathcal G=\{\mathrm f,
 \mathrm c\}$ (fine and coarse), and the uniform endpoints b0 and b100 keep a
 single group.  We suppress the batch index whenever a statement concerns one
 sequence; batched tensors are written with their full shape in brackets, for
@@ -1319,7 +1373,7 @@ width is
 D_g=\frac{D_{\mathrm{set}}H_g}{H},
 \end{equation}
 so that the concatenation of all group streams has width $D_{\mathrm{set}}$;
-in every active row $D_{\mathrm{set}}=D$, hence $D_g=48H_g$.  The set stack of
+in every active configuration $D_{\mathrm{set}}=D$, hence $D_g=48H_g$.  The set stack of
 group $g$ uses $H_g$ attention heads of width $d_a=D_g/H_g=D/H=48$, and its
 router uses one projection of width $d_{\phi,g}$ per routing head.  This
 identification of set-attention heads with routing heads inside a group is an
@@ -1360,7 +1414,7 @@ h_t^{(0)}=e(x_t)+p_t,\qquad t=0,\ldots,L-1,
 where $e(x_t)$ is row $x_t$ of $\mathbf E$ and $p_t$ is row $t$ of $\mathbf P$.
 We call $h_t^{(0)}$ the \emph{thin anchor}: it depends on the current token
 and its position only.  The implementation can insert a token MLP between the
-embedding and the banks, but every active row disables it, so the state that
+embedding and the banks, but every active configuration disables it, so the state that
 enters pooling, the router queries, and the residual addition is exactly
 $h_t^{(0)}$.  This is the fact that makes the contextual-path factorization
 (Theorem~\ref{thm:contextual-path-factorization}) an exact identity rather
@@ -1400,7 +1454,7 @@ S_m^g\}$.  ``Topology'' is used only in this combinatorial sense.
 The \emph{candidate fiber} of position $t$ in group $g$ is the set of atoms
 that the router of $t$ is allowed to score.  Two fibers are executed.  The
 \emph{endpoint-window} (local) fiber used by every registered language-model
-row is
+configuration is
 \begin{equation}
 \label{eq:candidate-family}
 \mathcal C_t^g=\{m:\ t-w_g<e_m^g\le t\},\qquad c_t^g=|\mathcal C_t^g|;
@@ -1490,13 +1544,13 @@ Each group processes its pooled atoms $\mathbf Z^{0,g}\in\mathbb R^{B\times
 M_g\times D_g}$ with a stack of $K$ pre-norm blocks,
 \begin{align}
 \label{eq:block-attention}
-\mathbf Z^{(\ell+1/2),g}&=\mathbf Z^{(\ell),g}
-+\operatorname{Dropout}\bigl(\operatorname{SetAttention}_g(\operatorname{LayerNorm}(\mathbf Z^{(\ell),g}))\bigr),\\
+\mathbf Z^{(\lambda+1/2),g}&=\mathbf Z^{(\lambda),g}
++\operatorname{Dropout}\bigl(\operatorname{SetAttention}_g(\operatorname{LayerNorm}(\mathbf Z^{(\lambda),g}))\bigr),\\
 \label{eq:block-ffn}
-\mathbf Z^{(\ell+1),g}&=\mathbf Z^{(\ell+1/2),g}
-+\operatorname{Dropout}\bigl(\operatorname{FFN}(\operatorname{LayerNorm}(\mathbf Z^{(\ell+1/2),g}))\bigr),
+\mathbf Z^{(\lambda+1),g}&=\mathbf Z^{(\lambda+1/2),g}
++\operatorname{Dropout}\bigl(\operatorname{FFN}(\operatorname{LayerNorm}(\mathbf Z^{(\lambda+1/2),g}))\bigr),
 \end{align}
-for $\ell=0,\ldots,K-1$, with $\operatorname{FFN}(z)=W_2\operatorname{GELU}(W_1z)$,
+for $\lambda=0,\ldots,K-1$, with $\operatorname{FFN}(z)=W_2\operatorname{GELU}(W_1z)$,
 $W_1\in\mathbb R^{d_{\mathrm{ff}}\times D_g}$, $W_2\in\mathbb R^{D_g\times
 d_{\mathrm{ff}}}$.  The output $z_m^{K,g}$ is the \emph{processed atom}.  We
 write $\Phi_g$ for the whole stack, $z^{K,g}=\Phi_g(z^{0,g})$.
@@ -1523,8 +1577,8 @@ $j$ satisfies $e_j^g\le e_i^g$ for target atom $i$ and to $-\infty$ otherwise
 softmax probabilities, heads are concatenated, and an output projection
 returns to width $D_g$.  This is the \texttt{DenseExactBackend}: the full
 $M_g\times M_g$ score matrix is formed for every head, sequence, and block.
-The tensor inventory that this implies --- and that the refined memory law of
-Proposition~\ref{prop:refined-memory-law} counts --- is: per block and head, one
+The tensor inventory that this implies, and that the refined memory law of
+Proposition~\ref{prop:refined-memory-law} counts, is: per block and head, one
 $[B,M_g,M_g]$ score tensor, its softmax, and the dropout mask and output; per
 group, one $[M_g,M_g]$ geometry bias, one $[M_g,M_g]$ signature mask, and one
 $[H_g,M_g,M_g]$ content bias shared by all blocks.
@@ -1532,7 +1586,7 @@ $[H_g,M_g,M_g]$ content bias shared by all blocks.
 \paragraph{Inactive backends.}
 The code also implements a sparse local-band backend (scores outside a
 bank-index band are masked), a landmark backend (attention factored through a
-landmark subset), and a Nystr\"om variant.  None of them is used by any row
+landmark subset), and a Nystr\"om variant.  None of them is used by any configuration
 reported in this paper; their equations are omitted here deliberately so that
 the theory cannot be misread as applying to them.
 
@@ -1552,7 +1606,7 @@ q_t^{u,g}=W_{Q,r}^{u,g}h_t^{(0)},\qquad k_m^{u,g}=W_{K,r}^{u,g}d_m^g,\qquad
 g_{t,m}^{u,g}=\frac{\langle q_t^{u,g},k_m^{u,g}\rangle}{\sqrt{d_{\phi,g}}},
 \end{equation}
 where $d_m^g$ is the group descriptor of atom $m$.  In the hashed-count
-feature path used by every active row the feature builder returns the
+feature path used by every active configuration the feature builder returns the
 projected pooled state itself, $d_m^g=z_m^{0,g}$, so router keys are computed
 from \emph{pre-stack} atoms while the values read out below are slices of
 \emph{post-stack} atoms.  The query uses the thin anchor, not a contextual
@@ -1584,7 +1638,7 @@ score.  The routing law of head $u$ at position $t$ is
 \qquad m\in\mathcal C_t^g,
 \end{equation}
 an element of $\Delta(\mathcal C_t^g)$ whenever the fiber is nonempty.  When
-the fiber is empty --- the first $w_g-1$ positions under the local fiber ---
+the fiber is empty (the first $w_g-1$ positions under the local fiber),
 no softmax is formed and the routed vector below is the zero vector.
 
 \paragraph{Routed vectors.}
@@ -1623,14 +1677,14 @@ the routed span to the thin anchor and decodes:
 \begin{equation}
 \label{eq:readout-appendix}
 \operatorname{span}_t=W_or_t,\qquad f_t=h_t^{(0)}+\operatorname{span}_t,\qquad
-\ell_t=W_{\mathrm{lm}}f_t+b_{\mathrm{lm}},\qquad
+\ell_t=W_{\mathrm{lm}}f_t,\qquad
 p(x_{t+1}\mid x_{\le t})=\operatorname{softmax}(\ell_t),
 \end{equation}
 with $W_{\mathrm{lm}}\in\mathbb R^{V_{\mathrm{vocab}}\times D}$.  The training
 objective is the mean next-token cross-entropy over all label positions of a
-batch, $\mathcal L=-\frac1{N}\sum_{(n,t)}\log p(x_{n,t+1}\mid x_{n,\le t})$,
+batch, $\mathcal L=-\frac1{N}\sum_{(\beta,t)}\log p(x_{\beta,t+1}\mid x_{\beta,\le t})$,
 and validation perplexity is $\exp(\mathcal L_{\mathrm{val}})$.  No other loss
-is active in the reported rows.  The main text writes $p_{\mathrm{next}}$ for
+is active in the reported configurations.  The main text writes $p_{\mathrm{next}}$ for
 the next-token distribution written $p$ in this appendix.
 
 \paragraph{Complete computation.}
@@ -1742,7 +1796,7 @@ We use the notation of Appendix~\ref{sec:model-objects}.  A group
 $g\in\mathcal G$ has window $w_g$, stride $s_g$, routing heads $\mathcal U_g$
 with $H_g=|\mathcal U_g|$, stream width $D_g=D_{\mathrm{set}}H_g/H$, and bank
 size $M_g=M_g(L)$ from Equation~\eqref{eq:num-sets}; $\sum_gH_g=H$ and
-$D_{\mathrm{set}}=D$ in every active row.  The thin anchor is $h_t^{(0)}=
+$D_{\mathrm{set}}=D$ in every active configuration.  The thin anchor is $h_t^{(0)}=
 e(x_t)+p_t$.  Atom $m$ of group $g$ covers $S_m^g=\{a_m^g,\ldots,e_m^g\}$
 with $a_m^g=ms_g$ and $e_m^g=a_m^g+w_g-1$; its center is
 $\operatorname{center}(S_m^g)=a_m^g+(w_g-1)/2$.  The local fiber is
@@ -1817,7 +1871,7 @@ quality ordering.
 This is Lemma~\ref{prop:empty-strict-past-fibers} with the clamps
 $\max(0,\cdot)$ and $\min(M_g-1,\cdot)$ inactive.  The last sentence is a
 scope statement: the formula contains neither the learned parameters nor
-the data distribution, so it cannot order rows by validation loss.
+the data distribution, so it cannot order configurations by validation loss.
 \end{proof}
 
 The next lemma records \emph{where} the two interior candidates sit relative
@@ -1876,7 +1930,7 @@ The route, span, and logits are
 r_t=\operatorname{Concat}_{g\in\mathcal G}r_t^g,\qquad
 \operatorname{span}_t=W_or_t,\qquad
 f_t=h_t^{(0)}+\operatorname{span}_t,\qquad
-\ell_t=W_{\mathrm{lm}}f_t+b_{\mathrm{lm}} .
+\ell_t=W_{\mathrm{lm}}f_t .
 \end{equation}
 There is no contextual token residual, no token MLP, and no trained anchor
 in the active branch.  Span ablation sets $r_t:=0$; what remains is an affine
@@ -1940,8 +1994,8 @@ produce identical next-token distributions.
 
 \begin{proof}
 By Equation~\eqref{eq:readout-appendix}, $\ell_t(x)=W_{\mathrm{lm}}
-(h_t^{(0)}(x)+W_or_t(x))+b_{\mathrm{lm}}$.  Equal current token and equal
-position imply $h_t^{(0)}(x)=h_t^{(0)}(x')$, so the anchor and the bias cancel
+(h_t^{(0)}(x)+W_or_t(x))$.  Equal current token and equal
+position imply $h_t^{(0)}(x)=h_t^{(0)}(x')$, so the anchor cancels
 in the difference and \eqref{eq:contextual-path-factorization} follows.  The
 last sentence is the invariance of the softmax under adding $c\mathbf 1$ to
 the logits, together with linearity of $W_{\mathrm{lm}}W_o$.
@@ -1950,7 +2004,7 @@ the logits, together with linearity of $W_{\mathrm{lm}}W_o$.
 In words: the thin anchor knows only the present, and the span is the whole
 memory.  Full span ablation therefore reduces the model to a
 token-and-position predictor, which is why it costs about four nats of
-validation negative log-likelihood in every row of the matrix
+validation negative log-likelihood in every configuration of the matrix
 (Proposition~\ref{prop:matrix-regularities}).
 
 \paragraph{Routing laws inside a group.}
@@ -2122,7 +2176,7 @@ the formula for $\bar P$.
 
 \paragraph{Routing capacity across groups.}
 The direct-sum theorem is the formal version of ``separate banks, separate
-routers'': the admissible routing laws of a mixed row form a product of
+routers'': the admissible routing laws of a mixed configuration form a product of
 group-local simplices, and the rank of the routing matrix over the tagged
 union of atoms is the sum of the group ranks.  Its corollary gives the
 capacity ceilings 2/4/4/4/2 for b0/b25/b50/b75/b100 that the main text
@@ -2158,7 +2212,7 @@ relative-interior dimension $c_t^g-1$.
 \label{cor:topology-limited-routing-capacity}
 For interior positions under the registered local candidate fiber, the rank
 ceilings $\sum_g\min\{H_g,2\}$ are $2$ for b0, $4$ for b25, $4$ for b50, $4$
-for b75, and $2$ for b100.  The ceiling distinguishes mixed rows from the
+for b75, and $2$ for b100.  The ceiling distinguishes mixed configurations from the
 uniform endpoints but cannot select among b25, b50, and b75.  It does not
 apply to the global candidate fiber, where $c_t^g$ grows with $t$.
 \end{corollary}
@@ -2201,11 +2255,11 @@ A_{\mathrm{route}}^{\mathrm{dense}}(L,B)=BL\sum_gH_gM_g(L)
 token-to-atom score elements before causal masking.  For fine $(2,1)$ and
 coarse $(4,2)$ one has $M_{\mathrm f}=L-1$ and $M_{\mathrm c}=
 \lfloor(L-4)/2\rfloor+1$, equal to $L/2-1$ for even $L$.  With coarse-head
-fraction $p=H_{\mathrm c}/H$,
+fraction $\rho=H_{\mathrm c}/H$,
 \begin{equation}
 \label{eq:blur-coefficients}
-\frac{A_{\mathrm{set}}}{BKHL^2}=1-\frac{3p}{4}+O(L^{-1}),\qquad
-\frac{A_{\mathrm{route}}^{\mathrm{dense}}}{BHL^2}=1-\frac p2+O(L^{-1}).
+\frac{A_{\mathrm{set}}}{BKHL^2}=1-\frac{3\rho}{4}+O(L^{-1}),\qquad
+\frac{A_{\mathrm{route}}^{\mathrm{dense}}}{BHL^2}=1-\frac\rho2+O(L^{-1}).
 \end{equation}
 Replacing one fine head by one coarse head strictly decreases both counts for
 every $L\ge4$ while preserving $\Theta(L^2)$ scaling.  These cardinalities
@@ -2220,15 +2274,15 @@ the groups, and the $K$ blocks gives $A_{\mathrm{set}}$.  Dense router scoring
 forms one $B\times H_g\times L\times M_g$ tensor per group, which sums to
 $A_{\mathrm{route}}^{\mathrm{dense}}$.  The bank sizes follow from
 Equation~\eqref{eq:num-sets}.  For the coefficients, write $H_{\mathrm f}=
-(1-p)H$ and $H_{\mathrm c}=pH$ and substitute $M_{\mathrm f}=L-1$ and
+(1-\rho)H$ and $H_{\mathrm c}=\rho H$ and substitute $M_{\mathrm f}=L-1$ and
 $M_{\mathrm c}=L/2+O(1)$:
 \[
 \frac{A_{\mathrm{set}}}{BKHL^2}
-=(1-p)\frac{(L-1)^2}{L^2}+p\frac{(L/2+O(1))^2}{L^2}
-=(1-p)+\frac p4+O(L^{-1})=1-\frac{3p}4+O(L^{-1}),
+=(1-\rho)\frac{(L-1)^2}{L^2}+\rho\frac{(L/2+O(1))^2}{L^2}
+=(1-\rho)+\frac\rho4+O(L^{-1})=1-\frac{3\rho}4+O(L^{-1}),
 \]
-and similarly $A_{\mathrm{route}}^{\mathrm{dense}}/(BHL^2)=(1-p)(L-1)/L+
-p(L/2+O(1))/L=1-p/2+O(L^{-1})$.  Monotonicity: since $M_{\mathrm c}\le L/2-1<
+and similarly $A_{\mathrm{route}}^{\mathrm{dense}}/(BHL^2)=(1-\rho)(L-1)/L+
+\rho(L/2+O(1))/L=1-\rho/2+O(L^{-1})$.  Monotonicity: since $M_{\mathrm c}\le L/2-1<
 L-1=M_{\mathrm f}$ for $L\ge4$, moving one head from fine to coarse changes
 the set count by $BK(M_{\mathrm c}^2-M_{\mathrm f}^2)<0$ and the dense-router
 count by $BL(M_{\mathrm c}-M_{\mathrm f})<0$; both counts remain sums of
@@ -2248,7 +2302,7 @@ masking and contains no $k$.  Top-$k$ is applied to the materialized tensor.
 \end{proof}
 
 This is the formal counterpart of the flat memory column of
-Table~\ref{tab:lca-topk-bandwidth}: in dense mode the LCA rows use between
+Table~\ref{tab:lca-topk-bandwidth}: in dense mode the LCA configurations use between
 $2347$ and $2408$~MiB for every $k$ from $16$ to full routing.  Memory can be
 saved by sparsity only if the scoring itself is sparse, as in the local
 candidate-gather path.
@@ -2262,23 +2316,23 @@ dropout is active), and let $n_s$ be the number of head- and
 batch-independent $[M_g,M_g]$ tensors shared by the blocks of a group (the
 geometry bias and the signature mask).  The content bias contributes one
 batch-independent $[H_g,M_g,M_g]$ tensor per group.  Then the quadratic part
-of the set rows' peak memory, normalized by the corresponding part of the
-matched token row (which keeps $n_t$ tensors of shape $[B,H,L,L]$ per
+of the set configurations' peak memory, normalized by the corresponding part of the
+matched token configuration (which keeps $n_t$ tensors of shape $[B,H,L,L]$ per
 block), is
 \begin{equation}
 \label{eq:refined-memory-law}
 \frac{b_{\mathrm{row}}}{b_{\mathrm{token}}}
-=\frac{\sum_g\bigl(H_g(1+\kappa)+n_s\kappa\bigr)M_g^2}{H\,M_{\mathrm f}^2}+O(L^{-1}),
-\qquad \kappa=\frac1{Kn_tB},
+=\frac{\sum_g\bigl(H_g(1+\eta)+n_s\eta\bigr)M_g^2}{H\,M_{\mathrm f}^2}+O(L^{-1}),
+\qquad \eta=\frac1{Kn_tB},
 \end{equation}
-and therefore equals $1-3p/4$ up to the correction $\kappa\bigl[(1-3p/4)+
+and therefore equals $1-3\rho/4$ up to the correction $\eta\bigl[(1-3\rho/4)+
 n_s\sum_gM_g^2/(HM_{\mathrm f}^2)\bigr]$, which is of order $1/(KB)$.  Two
-consequences follow.  First, the correction is largest for the mixed rows,
+consequences follow.  First, the correction is largest for the mixed configurations,
 where both banks exist, and smallest for b100, whose only bank is the small
 one.  Second, along the blur path the step that creates the coarse bank
-(b0$\to$b25) saves $\kappa n_sM_{\mathrm c}^2$ less than an interior
+(b0$\to$b25) saves $\eta n_sM_{\mathrm c}^2$ less than an interior
 reallocation step, and the step that removes the fine bank (b75$\to$b100)
-saves $\kappa n_sM_{\mathrm f}^2$ more, so the blur steps are not equal even
+saves $\eta n_sM_{\mathrm f}^2$ more, so the blur steps are not equal even
 though each moves the same number of heads.
 \end{proposition}
 
@@ -2286,16 +2340,16 @@ though each moves the same number of heads.
 Per block and group the per-head tensors contribute $n_tBH_gM_g^2$ elements,
 so over $K$ blocks the head-proportional quadratic count is
 $Kn_tB\sum_gH_gM_g^2$.  The shared tensors contribute $n_sM_g^2$ and the
-content bias $H_gM_g^2$ per group, once each.  The token row contributes
+content bias $H_gM_g^2$ per group, once each.  The token configuration contributes
 $Kn_tBHL^2$ plus a mask of size $L^2$, which is $O(1/(Kn_tBH))$ relative and
 absorbed in the $O(L^{-1})$ notation together with the $L-1$ versus $L$
 differences.  Dividing the set count by the token count gives
 \eqref{eq:refined-memory-law}.  For the two consequences, evaluate
 \eqref{eq:refined-memory-law} at the five allocations and take successive
 differences: moving two heads from fine to coarse changes the numerator by
-$2(1+\kappa)(M_{\mathrm c}^2-M_{\mathrm f}^2)$ at every step, while the first
-step additionally adds $n_s\kappa M_{\mathrm c}^2$ (the coarse bank appears)
-and the last step additionally removes $n_s\kappa M_{\mathrm f}^2$ (the fine
+$2(1+\eta)(M_{\mathrm c}^2-M_{\mathrm f}^2)$ at every step, while the first
+step additionally adds $n_s\eta M_{\mathrm c}^2$ (the coarse bank appears)
+and the last step additionally removes $n_s\eta M_{\mathrm f}^2$ (the fine
 bank disappears).
 \end{proof}
 
@@ -2317,8 +2371,8 @@ The conditional results answer a different kind of question: if the
 processed atoms and routing laws of the implemented model are close to those
 of some reference computation, how far apart are the two models' spans and
 losses?  Their value is not in the constants, which nobody measures, but in
-what they identify as the relevant error sources --- atom error, transport
-error, and readout sensitivity --- and in what they rule out: none of them
+what they identify as the relevant error sources (atom error, transport
+error, and readout sensitivity) and in what they rule out: none of them
 mentions the data distribution, so none can promise a perplexity.
 
 \begin{theorem}[Routed approximation and span coupling]
@@ -2372,7 +2426,7 @@ and it says nothing unless a reference family and a coupling are specified.
 \begin{corollary}[Conditional loss stability]
 \label{cor:loss-sensitivity-pooling}
 Let $Q_\theta(h,\sigma)$ be the single-position cross-entropy obtained from
-logits $W_{\mathrm{lm}}(h+\sigma)+b_{\mathrm{lm}}$.  If this loss is locally
+logits $W_{\mathrm{lm}}(h+\sigma)$.  If this loss is locally
 Lipschitz in $\sigma$ with constant $L_{\mathrm{model}}$ on a ball containing
 both the implemented and the reference span, then
 \begin{equation}
@@ -2414,7 +2468,7 @@ contained in a proper linear subspace, which is impossible.
 The theorem is the formal reason why ``more candidates'' or ``a better
 router'' cannot by themselves undo what pooling has merged: once two
 histories collapse to the same atoms, everything downstream is blind to the
-difference.  In the active rows $\sum_gM_gD_g$ is comparable to $LD$, so the
+difference.  In the active configurations $\sum_gM_gD_g$ is comparable to $LD$, so the
 dimension obstruction is not binding; the theorem matters for coarser banks.
 
 \begin{theorem}[Discrete interior allocation]
@@ -2491,19 +2545,19 @@ the Tier~A results predict or explain.  All numbers are five-seed means from
 the corrected matrix underlying Table~\ref{tab:sd-grid-final-matrix} and
 Figures~\ref{fig:sd-blur-path-frontier}--\ref{fig:sd-mechanism-allocation};
 peak VRAM is seed-invariant.  The statements are observations about those
-rows, not theorems about the architecture.
+configurations, not theorems about the architecture.
 
 \begin{proposition}[Regularities of the registered matrix]
 \label{prop:matrix-regularities}
 On the corrected five-seed WikiText-2 matrix:
 \begin{enumerate}
-\item \textbf{Quadratic memory law.}  For every row, peak training VRAM as a
+\item \textbf{Quadratic memory law.}  For every configuration, peak training VRAM as a
   function of $L$ within a batch island is fitted by $c+aL+bL^2$ with maximal
   relative residual below $10^{-3}$; the constant $c$ is $830$--$870$~MiB for
-  every row, the linear coefficient of every set row is $1.03$--$1.07$ times
-  the token row's, and the ratios of quadratic coefficients are those of
+  every configuration, the linear coefficient of every set configuration is $1.03$--$1.07$ times
+  the token configuration's, and the ratios of quadratic coefficients are those of
   Table~\ref{tab:vram-quadratic-law}: within $0.015$ of the coefficient
-  $1-3p/4$ of Theorem~\ref{thm:exact-dense-score-memory} for all five rows
+  $1-3\rho/4$ of Theorem~\ref{thm:exact-dense-score-memory} for all five configurations
   and both batch islands, with an excess of the sign and magnitude that
   Proposition~\ref{prop:refined-memory-law} attributes to shared bias and mask
   tensors.
@@ -2518,7 +2572,7 @@ On the corrected five-seed WikiText-2 matrix:
   registered two-head steps, $G(n)=E(n-2)-E(n)$, the gains are nonincreasing
   with $G(2)>0$ and $G(8)<0$ on eight of the ten token-comparable islands, and
   b25 is the minimizer on each of them; the premise fails on L1024/B4,
-  where b0 is the best set row, and is violated within one Student-$t$ 95\%
+  where b0 is the best set configuration, and is violated within one Student-$t$ 95\%
   interval over the five seeds on L2048/B3, where b25 is nevertheless the
   minimizer.  The last
   step, b75$\to$b100, loses between $245$ and $437$ perplexity points in every
@@ -2526,7 +2580,7 @@ On the corrected five-seed WikiText-2 matrix:
 \item \textbf{Newest-atom mass.}  Inverting the range identity of
   Proposition~\ref{prop:two-candidate-identities} gives, in every island, a
   fine-group mass on the newer atom of $0.63$--$0.69$ in b0 and
-  $0.83$--$0.88$ in every mixed row, and a coarse-group mass of
+  $0.83$--$0.88$ in every mixed configuration, and a coarse-group mass of
   $0.504$--$0.511$ in b25 (mean entropy $0.668$--$0.672$ against the uniform
   value $\log2\approx0.693$), rising to $0.51$--$0.53$ in b50, $0.52$--$0.56$
   in b75, and $0.55$--$0.68$ in b100.  The logged top-1 and entropy satisfy
@@ -2538,10 +2592,10 @@ On the corrected five-seed WikiText-2 matrix:
   coarse route at evaluation time changes perplexity by between $-79$ and
   $+126$ points across the islands, while b25 improves on b0 by $18$ to $96$
   points in the same islands.
-\item \textbf{Pareto fronts.}  Over the six rows of an island, the
+\item \textbf{Pareto fronts.}  Over the six configurations of an island, the
   $(\mathrm{PPL},\mathrm{VRAM})$ Pareto front is $\{$b25, b50, b75, b100$\}$ on
   eight islands, $\{$token, b50, b75, b100$\}$ on L512/B16 and L1024/B4, and
-  $\{$b50, b75, b100$\}$ on L4096/B4; the all-fine row is on no island's
+  $\{$b50, b75, b100$\}$ on L4096/B4; the all-fine configuration is on no island's
   front.
 \end{enumerate}
 \end{proposition}
@@ -2594,7 +2648,7 @@ attention.
 The Tier~A results control support, rank, and memory; the Tier~B results
 require approximation, transport, and stability quantities.  None of these
 contains the validation loss or the data distribution, so none of them can
-order rows by quality.
+order configurations by quality.
 \end{proof}
 
 \begin{remark}[What is proven]
@@ -2633,7 +2687,7 @@ Exact dense backend (scores, softmax, attention dropout) & \path{src/set_attenti
 Group-local router; candidate-gather and dense score modes & \path{src/models/set_only/router.py} & entropy, top-1, effective range per group \\
 Effective-range probe & \path{set_only_lm.py}, \texttt{\_update\_effective\_range\_probe} & two-candidate identity checks \\
 \texttt{anchor\_span} readout and span-ablation hook & \path{set_only_lm.py} encode path & context-path identity test; route-removal deltas \\
-Inactive backends (local-band, landmark, Nystr\"om) & \path{src/set_attention/backends/} & not used by any reported row \\
+Inactive backends (local-band, landmark, Nystr\"om) & \path{src/set_attention/backends/} & not used by any reported configuration \\
 Allocation and memory arithmetic & \path{tests/theory/} & allocation, coefficient, and identity checks \\
 \bottomrule
 \end{tabular}
@@ -2647,7 +2701,7 @@ alongside them; it does not model allocator behavior, autograd checkpoints,
 optimizer state, kernel workspaces, or external process occupancy, all of
 which enter measured peak VRAM.  Out-of-memory observations are fixed
 hardware and software feasibility outcomes unless separately certified.  The
-all-fine b0 row is a set model with $(w,s)=(2,1)$ pooling and routing, not
+all-fine b0 configuration is a set model with $(w,s)=(2,1)$ pooling and routing, not
 token attention.  The allocation theorem is conditional on the marginal error
 gains; the matrix satisfies its premises on eight of ten islands but the
 theorem does not identify the optimum.  The two-candidate identities hold
@@ -2679,7 +2733,7 @@ recorded here.  The trajectory run's evaluation at update 4000 reproduces the
 earlier endpoint-only 4000-update value bitwise ($0.838196$), and its training
 curve is bitwise-identical to the earlier extension run through update 5000,
 diverging only when the data loader re-shuffles the 20{,}000 training examples
-at the start of the second pass over the data --- a draw whose outcome depends
+at the start of the second pass over the data, a draw whose outcome depends
 on the random generator's state, which the periodic evaluations had shifted.
 A cosine learning-rate-decay control at $L=2048$ neither damped the
 oscillation nor changed the endpoint, ruling out the constant learning rate as
@@ -2688,44 +2742,27 @@ training-data sequence rather than the update count.  A single-seed
 dropout-free control at $L=2048$ raised the trajectory minimum from $0.735$ to
 $0.819$ and the best-of-trajectory accuracy from $0.880$ to $0.941$ (seed 0;
 the three-seed dropout-free value is $0.936\pm0.007$), at about $25$\%
-additional peak memory on the set row; same-seed runs are also sensitive to
+additional peak memory on the set configuration; same-seed runs are also sensitive to
 second-epoch data order.
 
 \subsection{Legacy Label Disposition}
 \label{sec:mrp6-legacy-disposition}
 
-\footnotesize
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.365\textwidth}>{\raggedright\arraybackslash}p{0.12\textwidth}>{\raggedright\arraybackslash}p{0.425\textwidth}@{}}
-\caption{Disposition of deprecated legacy theory labels.}\label{tab:mrp6-legacy-disposition}\\
-\toprule
-Legacy label(s) & Status & Current disposition \\
-\midrule
-\endfirsthead
-\toprule
-Legacy label(s) & Status & Current disposition \\
-\midrule
-\endhead
-\path{prop:empty-strict-past-fibers}, \path{prop:interior-candidate-count} & Repaired & Restated per group using the endpoint-grid interval and moving recent endpoints; center distances added. \\
-\path{thm:per-head-entropy}, \path{cor:normalized-head-entropy} & Retained & Retained per group with finite-temperature and support qualifications. \\
-\path{thm:aggregated-vs-head-entropy}, \path{rem:entropy-gap-interpretation} & Repaired & Retained only inside one group or after explicit tagged-union construction. \\
-\path{prop:topk-support-entropy} & Repaired & Restated per group with $\min\{c_t^g,k\}$. \\
-\path{thm:degenerate-topology}, \path{cor:stride-equals-window} & Repaired & Group-local collapse; empty fibers are zero routes, not residual policy switches. \\
-Common-mixture, strict inclusion, dimension, rank, topology capacity labels & Replaced & Replaced by direct-sum routing capacity and topology-limited capacity over tagged group atoms. \\
-\path{thm:boltzmann-maxent}, \path{rem:soft-trimmed-boltzmann} & Repaired & Pure Gibbs statement requires feasible moments or fixed expected energy; implemented rule is a soft-trimmed reweighting, not the exact max-entropy optimizer. \\
-\path{thm:gradient-decomposition-pooling}, \path{cor:direct-coupling-gradients} & Removed & Not stated for the active full graph because overlapping windows, descriptors, router queries, set-stack paths, and anchor-span readout are active. \\
-Raw/logged gradient ratio labels and definitions & Removed & The ratio definitions were removed from the active definitions appendix; no reported figure or table uses them. \\
-\path{thm:necessary-feasible-topology}, \path{cor:stride-less-than-window} & Repaired & Structural nondegenerate-routing conditions only, not quality conditions. \\
-\path{thm:mechanistic-decomposition}, \path{rem:mechanistic-bound-meaning} & Repaired & Replaced by multigroup routed approximation and span/loss bounds with explicit reference and Lipschitz assumptions. \\
-\path{prop:effective-support-bounds}, \path{prop:pooling-concentration-regimes} & Retained & Exact probability identities only; direct quality implications removed. \\
-\path{prop:jacobian-sandwich} & Removed & Invalid for the active graph unless rewritten as branch-isolated VJPs with all active paths named. \\
-\path{prop:entropy-feasible-routing}, \path{prop:capacity-stability} & Repaired & Structural/rank interpretation only; empirical thresholds removed. \\
-\path{cor:loss-sensitivity-pooling} & Repaired & Replaced by weighted conditional loss-stability statement. \\
-\path{cor:topology-collapse-boundary} & Repaired & Per-group routing collapse only. \\
-\path{def:feasible-operating-region}, \path{cor:joint-experimental-design}, \path{rem:what-is-proven} & Rewritten & Rewritten around exact-dense multiresolution program and explicit nonclaims. \\
-Legacy \texttt{direct}/\texttt{empty\_only}/\texttt{none} residual policies, noncausal membership fiber, inactive backend equations & Removed & Removed from the definitions appendix; the executed readout is \texttt{anchor\_span} and inactive backends are listed only in the code-correspondence table. \\
-Main-text legacy four labels & Replaced & Replaced by contextual-path factorization, direct-sum routing capacity, exact-dense memory coefficient, and conditional interior allocation. \\
-\bottomrule
-\end{longtable}
+Earlier iterations of this material used a different set of statement
+labels, which survive only inside archived artifacts and audit files.  Those
+labels are deprecated: no reported figure, table, or claim depends on them,
+and every statement that remains in use appears in this appendix under its
+current label and assumptions.  Two legacy statements are retired rather than
+restated, because they do not hold for the executed full graph: the pooling
+gradient decomposition and the Jacobian sandwich bound (overlapping windows,
+descriptors, router queries, set-stack paths, and the anchor--span readout
+are all active).  The legacy residual policies, the noncausal membership
+fiber, and the inactive backend equations are likewise excluded from the
+definitions of Appendix~\ref{sec:model-objects}; the executed readout is
+\texttt{anchor\_span}, and the inactive backends are listed only in the
+code-correspondence table of
+Appendix~\ref{sec:mrp6-code-correspondence}.
+
 \section{Extended Experimental Tables}
 \label{app:extended-experimental-tables}
 
@@ -3075,7 +3112,7 @@ WT2 short-B3 bridge & L512/B3 and L1024/B3 five-seed bridge islands & 60 & blue-
 MRP-2 AR-hit, local recipe & Natural repeated-bigram AR evaluation, local candidate fiber (Table~\ref{tab:mrp2-ar-hits}) & 12 & blue-demon & \texttt{audit/MRP\_2\_natural\_ar\_hits.md} \\
 MRP-2 AR-hit, global bridge & Same evaluation, global-candidate-fiber/dense/full-routing/nodrop bridge & 12 & blue-demon & \texttt{audit/MRP\_2\_natural\_ar\_hits.md} \\
 MRP-3 MQAR & Synthetic multi-query associative-recall calibration and primary matrix (Table~\ref{tab:mqar-prototype-comparison}) & 18 & blue-demon & \texttt{audit/MRP\_3\_mqar\_mechanism.md} \\
-LCA calibration & Gate-1/Gate-2 learnability calibration, all-chance verdict for set rows & 36 & blue-demon & \texttt{audit/LCA\_calibration\_20260718.md} \\
+LCA calibration & Gate-1/Gate-2 learnability calibration, all-chance verdict for set configurations & 36 & blue-demon & \texttt{audit/LCA\_calibration\_20260718.md} \\
 LCA blur-allocation frontier & \texttt{prefixblur} sweep at L1024 (Figure~\ref{fig:lca-blur-frontier}) & 12 & blue-demon & \texttt{audit/LCA\_calibration\_20260718.md} \\
 LCA top-$k$ bandwidth sweep & \texttt{topksweep} at L1024/b75 (Figure~\ref{fig:lca-topk-bandwidth}) & 21 & blue-demon & \texttt{audit/LCA\_calibration\_20260718.md} \\
 LCA diagnostic/frontier probe series & Fiber probe, router-dense probe, prefix 3-seed mini-calibration, L2048 pilot/budget/dropout-free, L4096 admission/Stage-B/trajectory/dropout-free & 49 & blue-demon+Lizmark & \texttt{audit/LCA\_calibration\_20260718.md} \\
@@ -3109,7 +3146,7 @@ the 414 historical A-series rows of
 Table~\ref{tab:complete-causal-experiment-record} are pre-multiresolution
 provenance and are not re-counted here. Measured wall-clock launcher
 times (not framework-internal timers) give a representative sense of
-cost: at $L{=}4096$ a token row took about 42 minutes and a b75 row about
+cost: at $L{=}4096$ a token configuration took about 42 minutes and a b75 configuration about
 4.9 hours per 4000 updates on the same host, roughly a $7\times$ slowdown
 from the denser routed computation (Section~\ref{sec:results}). No single
 run exceeded the 4000--8000-update budgets stated in the corresponding
@@ -3226,7 +3263,7 @@ natural-AR, and LCA diagrams.
 \centering
 \includegraphics[page=1,width=\textwidth]{benchmark_task_diagrams.tikz.pdf}
 \caption{WikiText-2 context formation under three executed paths.  In dense
-token attention, $h_t^\ell$ forms the query while the causal layer states form
+token attention, $h_t^\lambda$ forms the query while the causal layer states form
 the key/value prefix.  Both set paths first fan tokens into the upper fine and
 lower coarse banks, contextualize those banks in parallel, and merge them only
 after separate group routing.  Amber rails admit at most two recent endpoints
@@ -3268,7 +3305,7 @@ not a dedicated retrieval circuit.}
 \centering
 \includegraphics[page=4,width=\textwidth]{benchmark_task_diagrams.tikz.pdf}
 \caption{LCA aggregation paths.  In dense token attention, the current state
-forms $q_t^\ell$ while causal marker-bearing states supply keys and values.  The
+forms $q_t^\lambda$ while causal marker-bearing states supply keys and values.  The
 black diamonds denote marker tokens, and the smaller magenta diamonds denote
 their evidence after pooling into an atom.  The
 failed local set calibration must compress remote
@@ -3284,13 +3321,6 @@ distinct from token-to-atom readback.}
 \label{fig:benchmark-lca-paths}
 \end{figure}
 
-% PROOFREAD[APPENDIX]: Several rows of this table restate definitions
-% already given inline in Section 3.1 ("Paper-specific structural
-% terminology": candidate fiber, routing bandwidth, score mode, blur
-% allocation) and in the "Training objectives and reported metrics"
-% paragraph (PPL/NLL/peak VRAM). This is a convenience lookup table, not
-% new content -> a strong candidate for Appendix D (Implementation Notes)
-% or Appendix C, with a one-sentence pointer left here for the reader.
 \subsection{Results Glossary and Comparison Rules}
 \label{sec:results-glossary}
 
@@ -3310,18 +3340,18 @@ here.}
 \toprule
 Term & Meaning \\
 \midrule
-model row and replicate & A \emph{model row} is token attention or one set blur allocation.  A \emph{replicate} is one applied random seed of that row. \\
+model configuration and replicate & A \emph{model configuration} is token attention or one set blur allocation.  A \emph{replicate} is one applied random seed of that configuration. \\
 island $(L,B)$ & One fixed sequence length $L$ and native training batch size $B$.  Quality and memory comparisons are made only inside an island unless explicitly labeled as a scaling trend. \\
 atom, bank, head group & An \emph{atom} is one pooled token set.  A \emph{bank} is the ordered collection of atoms at one resolution.  A \emph{head group} is the routing heads assigned to that bank. \\
-blur allocation b$q$ & The percentage $q$ of eight routing heads assigned to the coarse $(w,s)=(4,2)$ bank; the remaining heads use the fine $(2,1)$ bank.  Thus b0 and b100 are set-model endpoints, not token-attention rows. \\
+blur allocation b$q$ & The percentage $q$ of eight routing heads assigned to the coarse $(w,s)=(4,2)$ bank; the remaining heads use the fine $(2,1)$ bank (Section~\ref{sec:exp-setup}).  Thus b0 and b100 are set-model endpoints, not token-attention configurations. \\
 routing recipe & The joint choice of candidate fiber, router score mode, and routing bandwidth.  The \emph{local-candidate-fiber routing recipe} is \texttt{endpoint\_window}$+$\texttt{candidate\_gather}$+$top-$k{=}16$; for the executed $(2,1)$ and $(4,2)$ banks the fiber has at most two candidates, so this top-$k$ is nonbinding.  The \emph{global-candidate-fiber routing recipe} is \texttt{all\_past}$+$dense scoring; its bandwidth is always stated. \\
-candidate fiber & The set atoms a token query is allowed to score.  \texttt{endpoint\_window} is the \emph{local candidate fiber}; \texttt{all\_past} is the \emph{global candidate fiber}.  This is reachability, not top-$k$ pruning. \\
-score mode and routing bandwidth & The \emph{score mode} specifies how candidate scores are materialized: \texttt{candidate\_gather} duplicates eligible keys across query positions before their dot products and gathers the corresponding values for readout, whereas \texttt{dense} forms $[B,H_g,T,M_g]$ scores and masks ineligible entries.  \emph{Routing bandwidth} is the number $k$ retained after scoring.  \emph{Full routing} means $k$ is at least the bank size, so no eligible candidate is pruned. \\
+candidate fiber & The set atoms a token query is allowed to score (defined in Section~\ref{sec:model-overview}, spelled out in Appendix~\ref{sec:bank-topology}).  \texttt{endpoint\_window} is the \emph{local candidate fiber}; \texttt{all\_past} is the \emph{global candidate fiber}.  This is reachability, not top-$k$ pruning. \\
+score mode and routing bandwidth & The \emph{score mode} specifies how candidate scores are materialized, \texttt{candidate\_gather} or \texttt{dense} (mechanics in Appendix~\ref{sec:routing-operator}).  \emph{Routing bandwidth} is the number $k$ retained after scoring.  \emph{Full routing} means $k$ is at least the bank size, so no eligible candidate is pruned. \\
 training protocol & Dataset, supervision positions, dropout, optimizer, applied seed, and update or epoch budget.  \emph{Prefix supervision} on LCA gives every position a prefix-count target; standard language modeling already supervises every next-token position. \\
 endpoint and best-of-trajectory & \emph{Endpoint} is the metric at the final update.  \emph{Best-of-trajectory} is the best metric observed at periodic validation checkpoints; it is reported when endpoint oscillation makes a final-update sample unstable. \\
 quality--memory frontier & The within-island relation between validation quality and peak training VRAM.  \emph{Pareto-better} means no worse on either measured axis and strictly better on at least one.  Overlapping uncertainty intervals without axis-wise dominance are described as a tradeoff or matched-quality result, not as a Pareto win. \\
-anchor--span readout & The readout $f_t=h_t^{(0)}+W_o r_t$: the routed span added to the thin token--position anchor, then decoded by $W_{\rm lm}$.  Named \texttt{anchor\_span} in the code (\texttt{output\_residual\_mode=anchor\_span}); the code literal appears only in the appendix code correspondence. \\
-PPL, NLL, and peak VRAM & Perplexity (PPL) is exponentiated mean token negative log-likelihood (NLL); lower is better.  Peak VRAM is PyTorch's maximum allocated training memory.  Unless stated otherwise, $\pm$ is sample standard deviation across applied seeds, not a confidence interval. \\
+anchor--span readout & The readout $f_t=h_t^{(0)}+W_o r_t$: the routed span added to the thin token--position anchor, then decoded by $W_{\rm lm}$.  Named \texttt{anchor\_span} in the code (\texttt{output\_residual\_mode=anchor\_span}); code literals are used only where they name executed modes and are cataloged in the code-correspondence subsection (Appendix~\ref{sec:mrp6-code-correspondence}). \\
+PPL, NLL, and peak VRAM & As defined in Section~\ref{sec:exp-setup}: perplexity (PPL) is exponentiated mean token negative log-likelihood (NLL); lower is better.  Peak VRAM is PyTorch's maximum allocated training memory.  Unless stated otherwise, $\pm$ is sample standard deviation across applied seeds, not a confidence interval. \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -3330,120 +3360,70 @@ PPL, NLL, and peak VRAM & Perplexity (PPL) is exponentiated mean token negative 
 \label{sec:results-research-history}
 
 The results below come from an extended campaign in which each phase was
-designed to answer questions the previous phase left open.  We record that
-sequence here for two reasons: several design choices only make sense in
-chronological order, and the campaign developed the vocabulary fixed in
-Table~\ref{tab:results-glossary}.  Later subsections use that vocabulary
-without introducing alternate names for the same objects.
+designed to answer questions the previous phase left open; the campaign
+developed the vocabulary fixed in Table~\ref{tab:results-glossary}, and
+later subsections use that vocabulary without introducing alternate names
+for the same objects.  \emph{Registered} means the configurations, seeds,
+and stopping rules were frozen before launch, and later analysis was not
+allowed to quietly redefine them.  Each model family or blur allocation is a
+\emph{configuration} (token attention, or one of the set blur allocations
+b0--b100), and each fixed combination of sequence length and batch size is
+an \emph{island}, because comparisons are only valid inside one.  A
+configuration that could not run to completion under the registered
+implementation, typically because it exceeded GPU memory, is
+\emph{censored}: recorded as missing rather than assigned a bad number.
+\emph{Probes} are small, single-purpose diagnostic runs outside the
+registered matrix, designed to answer one question rather than to fill a
+comparable matrix cell.
 
-\paragraph{Phase 1: the registered WikiText-2 matrix.}  The campaign began
-with a pre-registered experiment grid on WikiText-2 language modeling:
-\emph{registered} means the configurations, seeds, and stopping rules were
-frozen before launch, and later analysis was not allowed to quietly redefine
-them.  We call each model family or blur allocation a \emph{row} (token
-attention, or one of
-the set blur allocations b0--b100 defined in the protocol above), and each
-fixed combination of sequence length and batch size an \emph{island},
-because comparisons are only valid inside one.  A row that could not run to
-completion under the registered implementation --- typically because it
-exceeded GPU memory --- is \emph{censored}: recorded as missing rather than
-assigned a bad number.  This phase produced the frontier results of
-Sections~\ref{sec:results-sd-grid-final}--\ref{sec:results-natural-ar}:
-an interior blur allocation (b25) is usually the best set row, and heavier
-blur extends the feasible region at the memory boundary.  What it could not
-produce was mechanism evidence, because perplexity is dominated by local
-context.
+The campaign began with the registered WikiText-2 matrix, which produced the
+frontier results of
+Sections~\ref{sec:results-sd-grid-final}--\ref{sec:results-natural-ar} but
+no mechanism evidence, because perplexity is dominated by local context.
+The MQAR and natural repeated-bigram mechanism probes followed and returned
+the recipe-robust nulls of Section~\ref{sec:results-natural-ar}: every
+configuration, including token attention, stayed near chance on MQAR, and
+the repeated-bigram evaluation found no set-specific advantage under either
+routing recipe, so recall specialization could not be attributed to any part
+of the architecture and the WikiText-2 frontier is not explained by
+coarse-head associative recall.
 
-\paragraph{Phase 2: mechanism probes.}  To ask mechanism questions we used
-\emph{probes}: small, single-purpose diagnostic runs outside the registered
-matrix, designed to answer one question rather than to fill a comparable
-matrix cell.  The registered MQAR probe (multi-query associative recall ---
-retrieve a value seen earlier under a matching key) returned null: every row,
-including token attention, stayed near chance, so recall specialization
-could not be attributed to any part of the architecture.  The registered
-natural associative-recall evaluation then measured next-token loss on
-repeated in-context bigrams.  It also returned null for b25 specialization:
-token attention had the lowest associative-recall NLL, b25 was statistically
-tied with b0 on those targets, and b25's small all-target NLL advantage came
-from non-associative-recall targets.  Fine-group ablation damaged both target
-types much more than coarse-group ablation.  A later bridge repeated the same
-evaluation under the global recipe with b0, b25, and b75.  Every set row again
-had higher AR-target NLL than its matched token control, and paired
-AR-minus-non-AR contrasts found no hidden set-specific AR advantage.  Phase 2
-therefore supplies a recipe-robust negative result for demonstrated AR
-specialization: the WikiText-2 frontier is not explained by coarse-head
-associative recall, and global readback does not create that advantage.
-
-\paragraph{Phase 3: the LCA diagnostic.}  We built the LCA (long-context
-aggregation) task to force exactly the question perplexity cannot ask: can
-the model use information distributed across the \emph{whole} context
-(\emph{global aggregation}), rather than the recent local neighborhood?
-Synthetic sequences contain marker tokens spread over the context, and the
-target is a bucketed count of them.  The task is generated deterministically
-from the seed, and token and set rows share data, supervision, fixed
-architecture settings, and optimizer-update budget, so any quality
-difference is attributable to the attention path alone.
-
-\paragraph{Phase 4: calibration and repair.}  The first LCA grid failed
-instructively: token attention learned the task while every set row stayed
-at chance.  Controlled probes localized that failure to the combined routing
-and supervision protocol rather than to an intrinsic inability to represent
-the task.  Under the \texttt{endpoint\_window} \emph{candidate fiber}
-(the rule deciding which set atoms a query is allowed to read), the
-supervised final token could only reach the two atoms nearest its own
-position.  Three controls turned out to govern whether the
-set path aggregates at all: \emph{reachability} (which atoms a query can
-read), \emph{supervision density} (at how many sequence positions a training
-signal is given --- only the final token in the initial LCA protocol, or
-every position under \emph{prefix supervision}, where each position predicts
-the count so far), and \emph{routing bandwidth} (how many atoms each query
-may retain --- 16 under the initial \texttt{router\_topk=16}, or all of them
-under \emph{full routing}, where top-$k$ pruning is disabled).  Repairing
-these three properties moved the set rows from chance to near-token quality.
-
-\paragraph{Phase 5: the memory frontier on LCA.}  With the
-global-candidate-fiber routing recipe and prefix supervision, we re-measured the
-quality--memory frontier at
-$L\in\{1024,2048,4096\}$.  Two lessons resulted.  First, the set row trains
-more slowly than token attention, so a fixed short update budget can mistake
-undertraining for converged quality; we call this a \emph{budget confound},
-and it is why rows are compared at matched and sufficient budgets.  Second,
-the set row's memory advantage grows with context length, exactly where
-token attention stops fitting in GPU memory.
-
-\paragraph{Phase 6: a measurement correction.}  The first $L=4096$ runs
-appeared to show that the set row overfits at scale: its final validation
-score degraded when the budget was doubled.  This was an artifact of how we
-measured.  Our default was \emph{endpoint-only validation}: evaluating
-validation metrics once, at the final update.  A \emph{trajectory probe} ---
-a run that also evaluates validation \emph{periodically} during training,
-tracing the validation curve instead of a single point --- showed that the
-$L=4096$ validation signal oscillates strongly throughout training, so a
-single endpoint is a phase-dependent sample rather than a trend.  The
-apparent overfitting was a trough of that oscillation; we retracted the
-corresponding internal report, and we now report $L=4096$ as the endpoint
+The LCA (long-context aggregation) diagnostic was built to force exactly the
+question perplexity cannot ask: whether the model can use information
+distributed across the \emph{whole} context (\emph{global aggregation})
+rather than the recent local neighborhood.  Its first grid failed
+informatively: token attention learned the task while every set
+configuration stayed at chance, and controlled probes localized the failure
+to the combined routing and supervision protocol rather than to an intrinsic
+inability to represent the task (the reachability, supervision-density, and
+routing-bandwidth controls of Section~\ref{sec:results-lca-calibration}).
+The re-measured quality--memory frontier under the repaired recipe is
+reported in Section~\ref{sec:results-lca-frontier}; two protocol lessons
+remain relevant here.  First, the set configuration trains more slowly than
+token attention, so a fixed short update budget can mistake undertraining
+for converged quality; we call this a \emph{budget confound}, and it is why
+configurations are compared at matched and sufficient budgets.  Second,
+endpoint-only validation initially suggested that the set configuration
+overfits at $L=4096$, but a \emph{trajectory probe} (a run that also
+evaluates validation periodically during training, tracing the validation
+curve instead of a single point) showed that the $L=4096$ validation signal
+oscillates strongly throughout training, so a single endpoint is a
+phase-dependent sample rather than a trend; the apparent overfitting was a
+trough of that oscillation, and $L=4096$ is now reported as the endpoint
 together with the \emph{best-of-trajectory} value (the best validation score
 observed at any periodic checkpoint).
 
-% PROOFREAD[QUALITY]: This paragraph's L=4096 numbers (0.9448+-0.0029 vs
-% 0.9461+-0.0315, -13.7% peak VRAM, tenfold lower endpoint variance, token
-% best-of-trajectory 0.9680+-0.0046) are repeated almost word-for-word in
-% Section 4.12 "Updated Claim Boundary", item (iii). Consider stating the
-% numbers once (likely here, since this section motivates them) and having
-% 4.12 reference this paragraph rather than restate the same sentence.
 \paragraph{Where the line stands.}  The frontier claim survives the
 correction, with one honest caveat per island size: seed variance at
 $L=2048$ (with a host-mixing caveat on that number), and estimator
 instability at $L=4096$ (bounded by three seeds on one host: token
-best-of-trajectory accuracy is nearly seed-deterministic, while the set row's
-is not).  The dropout-free set protocol is confirmed at $L=2048$ (three seeds, one host,
-dropout-free token controls: the set row's best-of-trajectory accuracy rises from
-$0.880$ to $0.936 \pm 0.007$ and its peak memory drops by about $25$\%),
+best-of-trajectory accuracy is nearly seed-deterministic, while the set configuration's
+is not).  The dropout-free set protocol is confirmed at $L=2048$ (three
+seeds, one host, dropout-free token controls; the numbers are recorded in
+Appendix~\ref{sec:mrp6-limitations}),
 and the dropout-free $L=4096$ frontier re-measurement it motivated is now
-complete: endpoint parity with token ($0.9448\pm0.0029$ versus
-$0.9461\pm0.0315$) at $-13.7$\% peak VRAM, with the set row's endpoint
-variance tenfold lower and token retaining a higher best-of-trajectory
-accuracy ($0.9680\pm0.0046$).  The natural associative-recall bridge is also
+complete (the numbers are reported in Section~\ref{sec:results-lca-frontier}).
+The natural associative-recall bridge is also
 complete: opening global readback does not produce an AR-target advantage over
 the matched token control.  This closes the routing-recipe confound for the
 scoped repeated-bigram diagnostic, but it does not prove that every AR-labeled
@@ -3452,12 +3432,11 @@ Separately, LCA rewards a sum while softmax routing computes a normalized
 average, motivating an additive-routing probe as an aggregation-operator test.
 
 \paragraph{Tokenizer-matched transfer (registered follow-up).}
-The interior multiresolution frontier of Section~\ref{sec:results} is measured
-on WikiText-2 under one tokenizer and one training budget; whether it
+Whether the interior multiresolution frontier of Section~\ref{sec:results}
 transfers to a different long-document corpus without retuning blur is a
 separate, registered follow-up, not part of the evidence reported here.  The
 frozen protocol fixes one public byte-level subword tokenizer for both
-corpora, trains exactly four rows per dataset (exact token, all-fine b0, the
+corpora, trains exactly four configurations per dataset (exact token, all-fine b0, the
 frozen interior-optimum b25, and all-coarse b100) with no additional blur
 points and no corpus-specific retuning, matches the training budget across
 corpora at ten tokenizer-matched WikiText-2 passes, and reports bits per byte
@@ -3476,10 +3455,7 @@ $(L,B)$ island.  Within a panel, the gray path follows the set allocation
 b0$\to$b25$\to$b50$\to$b75$\to$b100 in PPL--peak-GiB space; the dashed vertical
 line marks the matched token peak-memory control when present, and the black
 token point has its own interval.  Vertical bars are five-seed 95\%
-t-intervals for PPL.  This view shows that the useful point is usually
-interior, that b100 is consistently the low-memory/high-PPL all-coarse
-endpoint, and that b50 is the first feasible moderate-blur row at the L4096/B4
-boundary.  Censored rows are absent rather than imputed.}
+t-intervals for PPL.  Censored cells are absent rather than imputed.}
 \label{fig:sd-blur-path-frontier}
 \end{figure*}
 
@@ -3489,12 +3465,12 @@ boundary.  Censored rows are absent rather than imputed.}
 \caption{Exact-dense matrix map.  Colored cells
 report set-minus-token validation PPL and peak GiB saved versus token; gray
 cells denote token-censored or set-censored comparisons, with feasible
-L4096/B4 set rows shown by absolute PPL/GiB.  The completed short and bridge
-rows show that behavior is batch-sensitive: b25 beats token at L512/B3,
-L512/B4, and L1024/B3, while token remains the best-quality row at L512/B16
-and L1024/B4.  From L2048 through L4096/B3, b25 is the coherent interior
-quality--memory winner; at L4096/B4, b50 is the first feasible moderate-blur
-row.  b75/b100 mostly represent memory-for-quality degradation.}
+L4096/B4 set configurations shown by absolute PPL/GiB.  Among the completed
+short and bridge islands the sign of the PPL difference is batch-dependent:
+negative for b25 at L512/B3, L512/B4, and L1024/B3, and positive at L512/B16
+and L1024/B4, where token is the best-quality configuration.  At L2048/B4,
+L3584/B3, L3584/B4, and L4096/B3 the b25 cells improve on both token and b0
+in both axes; at L4096/B4 the feasible set cells begin at b50.}
 \label{fig:sd-operating-regime-map}
 \end{figure*}
 
@@ -3508,9 +3484,7 @@ context lengths; the x-axis is coarse-head fraction.  Batch is encoded as a
 sub-position around each blur tick, so B3, B4, and B16 are distinguishable
 without connecting different islands.  Fine traces run b0 to b75 and
 coarse traces run b25 to b100, because b0 has no coarse group and b100 has no
-fine group.  The persistent vertical gap shows two distinct learned routing
-distributions: a local, concentrated fine path and a broader, higher-entropy coarse
-path.}
+fine group.}
 \label{fig:sd-group-routing-diagnostics}
 \end{figure*}
 \begin{figure*}[t]
@@ -3539,11 +3513,9 @@ order of increasing L.  These ablations are not token-relative losses.}
 \centering
 \caption{Registered MQAR prototype comparison at $L=2048$, batch 4, and three
 applied seeds.  Lower loss is better; accuracy is query-only.  The
-mechanism-gate threshold was $0.90$ accuracy, so these rows are
+mechanism-gate threshold was $0.90$ accuracy, so these configurations are
 descriptive prototype comparisons rather than positive recall-specialization
-evidence.  The relative pattern is still informative: token has the best loss,
-while b25 is the best set row by loss and uses less peak VRAM than token and
-b0.}
+evidence.}
 \label{tab:mqar-prototype-comparison}
 \begin{tabular}{lrrrr}
 \toprule
@@ -3560,23 +3532,23 @@ b100 & 0.000263 & 8.5226 & +0.1802 & 4.21 \\
 \end{table}
 
 The MQAR comparison therefore gives a weaker but recognizable version of the
-allocation story: the all-fine set row is not the best set row, b25 is the best
+allocation story: the all-fine set configuration is not the best set configuration, b25 is the best
 set loss/VRAM compromise, and heavier blur buys memory but degrades loss.  The
 difference from the WikiText frontier is that token remains clearly better on
 MQAR loss.  The dotted remote-atom stubs in
 Figure~\ref{fig:benchmark-mqar-paths} supply the mechanism boundary: these
-rows test whether the exact binding survives pooling and causal atom transport
+configurations test whether the exact binding survives pooling and causal atom transport
 to a recent endpoint; they do not test direct all-past atom selection.  We
 therefore treat MQAR as a completed descriptive null probe and
 do not trigger the scale-separation follow-up.
 
-\subsection{Why the First Set Rows Stayed at Chance}
+\subsection{Why the First Set Configurations Stayed at Chance}
 \label{sec:results-lca-calibration}
 
 The registered 36-row calibration matrix (token plus b0--b100, $L=1024$ and
 $L=2048$, seeds $0,\ldots,2$, 2000 updates) produced a clean failure.  The
 token control learns the task ($0.713\pm0.083$ mean accuracy at $L=1024$,
-individual seeds $0.618$--$0.770$), while every set row stays at chance
+individual seeds $0.618$--$0.770$), while every set configuration stays at chance
 ($0.483$--$0.524$ across all blur allocations, both lengths, and all seeds).
 The clean chance result initially implicated the local readback bottleneck.
 Under \texttt{endpoint\_window}, each query can select at most the two set
@@ -3600,7 +3572,7 @@ GPU memory on both hosts, which we record as a censored implementation
 boundary rather than a scientific result).  Scoring densely instead
 (\texttt{router.score\_mode=dense}, scores materialized as $[B,H,T,M]$ with
 invalid entries masked) fits at $3216$ MiB with
-\texttt{candidate\_count\_max=1023}, but the row still does not learn under
+\texttt{candidate\_count\_max=1023}, but the configuration still does not learn under
 final-token-only supervision (validation accuracy $0.498$ versus $0.770$ for
 the matched token seed).  Three probes (P1--P3) then localized the residual
 deficit (Table~\ref{tab:lca-calibration-probes}).  P1, full routing
@@ -3610,7 +3582,7 @@ was discarding the many weak evidence paths that global counting needs.  P2,
 prefix supervision (every position predicts its own prefix count), reaches
 $0.787$ against a token control at $0.903$: final-token-only supervision was an
 independent bottleneck that token attention tolerates, because its gradient
-routes directly to all positions, whereas the set row still retains only
+routes directly to all positions, whereas the set configuration still retains only
 top-$k{=}16$ candidates after global scoring.
 P3, which hands the model the true marker count as an input feature (an
 oracle that bypasses representation learning), reaches $0.985$: when the
@@ -3619,12 +3591,12 @@ routing and readout solve the task, so the residual deficit lives in the
 training-signal/routing interface rather than in an intrinsic inability of
 set-dictionary attention to aggregate.  Combining the global candidate fiber,
 dense scoring, full routing, and prefix supervision
-reaches $0.936$ on seed 0, apparently above the token control --- but a
+reaches $0.936$ on seed 0, apparently above the token control, but a
 three-seed follow-up showed this to be within seed-to-seed variation: token
 $0.9443\pm0.0317$, b25 with full routing $0.8956\pm0.0407$, b25 with
 top-$k{=}16$ $0.8171\pm0.0114$.  We apply the resulting lesson throughout this
-section: no single-seed conclusions, and set rows carry higher seed variance
-than token rows.
+section: no single-seed conclusions, and set configurations carry higher seed variance
+than token configurations.
 
 \input{tables/lca_calibration_probes}
 
@@ -3635,7 +3607,7 @@ than token rows.
 validation every 500 updates).  Left: with dropout, both families
 oscillate with amplitude $\approx 0.15$ throughout training, so any single
 endpoint is a phase sample.  Right: under the confirmed dropout-free
-protocol the set row's endpoints coincide with its best-of-trajectory value on
+protocol the set configuration's endpoints coincide with its best-of-trajectory value on
 every seed (endpoint variance $\pm 0.003$), while token still oscillates
 at update 8000 (endpoint variance $\pm 0.032$); token retains the higher
 best-of-trajectory accuracy.  Lines are seed means and bands are pointwise
@@ -3651,10 +3623,9 @@ VRAM reduction caused by removing dropout for each family.}
 2000 updates, prefix supervision, and full routing.  Points are three-seed
 means and vertical whiskers are 95\% Student-$t$ confidence intervals; peak
 VRAM is effectively seed-invariant.  The connected set path is ordered b25,
-b50, b75, b100.  b75 is the interior selected row: its mean accuracy is close
-to the matched token control while using $12.5\%$ less peak VRAM.  Moving to
-b100 saves more memory but lowers accuracy, establishing the non-monotone blur
-tradeoff used to choose b75 for the long-context frontier.}
+b50, b75, b100.  b75 is the interior point selected for the long-context
+frontier (Section~\ref{sec:results-lca-frontier}); b100 closes the path at
+the low-memory, low-accuracy end.}
 \label{fig:lca-blur-frontier}
 \end{figure*}
 
@@ -3663,11 +3634,9 @@ tradeoff used to choose b75 for the long-context frontier.}
 \begin{table}[t]
 \centering
 \caption{Routing-bandwidth sweep at b75/$L=1024$ under dense scoring (three
-seeds per $k$, 2000 updates).  Validation accuracy is the three-seed mean and
-is monotone in top-$k$ with no plateau; peak VRAM is flat across $k$ because
-the dense $[B,H,T,M]$ score tensor is materialized regardless of $k$.  Full
-routing ($k{=}1023=\texttt{candidate\_count\_max}$) is therefore the dominant
-measured bandwidth in this router mode.}
+seeds per $k$, 2000 updates).  Validation accuracy is the three-seed mean.
+Full routing denotes $k{=}1023=\texttt{candidate\_count\_max}$, the largest
+candidate count in this router mode.}
 \label{tab:lca-topk-bandwidth}
 \begin{tabular}{rrr}
 \toprule
@@ -3693,9 +3662,7 @@ a measured plateau; the horizontal token line and band are the matched
 three-seed prefix-supervision control.  Right: b75 peak training VRAM remains
 within $2347$--$2408$ MiB while routing bandwidth changes, whereas the token
 control uses $2681$ MiB.  Lines are three-seed means and bands or whiskers are
-95\% Student-$t$ confidence intervals.  The two panels jointly show that
-post-score top-$k$ pruning loses aggregation quality without removing the
-dense router score allocation.}
+95\% Student-$t$ confidence intervals.}
 \label{fig:lca-topk-bandwidth}
 \end{figure*}
 

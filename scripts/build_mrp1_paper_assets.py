@@ -34,6 +34,7 @@ ROUTING_TEX = ROOT / "out/final_paper_bundle/plots/main/fig_sd_group_routing_dia
 ABLATION_TEX = ROOT / "out/final_paper_bundle/plots/main/fig_sd_span_ablation_diagnostics.tex"
 BUCKET_TEX = ROOT / "out/final_paper_bundle/plots/main/fig_sd_bucket_diagnostics.tex"
 MATRIX_DELTA_TEX = ROOT / "out/final_paper_bundle/plots/main/fig_sd_matrix_delta.tex"
+PAIRED_B25_TOKEN_TSV = ROOT / "out/paper_integrated_evidence/checks/tab_paired_b25_token.tsv"
 
 ROWS = ["token", "b0", "b25", "b50", "b75", "b100"]
 ROW_LABEL = {
@@ -689,22 +690,65 @@ def write_operating_regime_map(cells: dict[tuple[int, int, str], dict[str, str]]
     REGIME_TEX.write_text("\n".join(lines), encoding="utf-8")
 
 
-def write_matrix_delta_figure(cells: dict[tuple[int, int, str], dict[str, str]]) -> None:
+def load_paired_b25_token_status() -> dict[tuple[int, int], str]:
+    """Paired b25-minus-token DeltaPPL interval status per (L, B) island.
+
+    Source of truth: the regenerated Student-t register
+    `out/paper_integrated_evidence/checks/tab_paired_b25_token.tsv`
+    (t_{0.975,4}=2.776 over the five shared seeds). Returns "b25" where the
+    paired 95% interval excludes zero in favor of b25 (negative mean),
+    "token" where it excludes zero in favor of token, and "overlap"
+    otherwise. The register's exclusion flag is cross-checked against
+    mean +/- half-width so a stale or edited register fails loudly here.
+    """
+    out: dict[tuple[int, int], str] = {}
+    with PAIRED_B25_TOKEN_TSV.open(newline="") as f:
+        for row in csv.DictReader(f, delimiter="\t"):
+            key = (int(row["L"]), int(row["B"]))
+            mean = float(row["delta_ppl_mean"])
+            half = float(row["delta_ppl_ci95"])
+            excludes = (mean - half > 0.0) or (mean + half < 0.0)
+            flag = row["ci_excludes_zero"].strip().lower() == "true"
+            if excludes != flag:
+                raise ValueError(
+                    f"paired b25-token register inconsistency at {key}: "
+                    f"mean +/- half-width implies excludes={excludes}, flag={flag}"
+                )
+            out[key] = "overlap" if not excludes else ("b25" if mean < 0 else "token")
+    return out
+
+
+def write_matrix_delta_figure(
+    cells: dict[tuple[int, int, str], dict[str, str]],
+    paired_status: dict[tuple[int, int], str] | None = None,
+) -> None:
     """F2 main-text matrix map: set-minus-token delta PPL and delta peak GiB panels.
 
     Rows are context lengths; columns are blur groups as adjacent B3-left/B4-right
     pairs (batch is never a row; there is no token column and no B16 row). Every
     difference cell prints the five-seed mean set-minus-token difference, so
-    negative (teal) favors the set row in both panels. Color bins are diverging,
+    negative (teal) favors the set configuration in both panels. Color bins are diverging,
     symmetric near zero, saturated at the extremes, shared by B3 and B4 within
     each panel, and their edges are printed on the full-width colorbars. The
     L=4096/B4 pair has no token control: b50/b75/b100 print absolute values on
     neutral gray (PPL in panel (a), peak GiB in panel (b)) and b0/b25 are marked
     as exceeding memory; nothing there is imputed or difference-colored.
+
+    Panel (a) additionally frames each b25 cell with its paired b25-minus-token
+    95% Student-t interval status (AC-15 / plan item E8; source
+    `tab_paired_b25_token.tsv`, no recomputation): a thick black frame with a
+    small corner triangle where the interval excludes zero (triangle points
+    down when the interval favors b25, up when it favors token) and a thin
+    dotted frame where it overlaps zero. The paired test is b25-vs-token only,
+    so no other column or panel is framed; the token-favoring L512/B16 register
+    row is not shown because the figure has no B16 column. The frame legend is
+    the small boxed strip between the two panels.
     """
     MATRIX_DELTA_TEX.parent.mkdir(parents=True, exist_ok=True)
+    if paired_status is None:
+        paired_status = load_paired_b25_token_status()
     cell_w = 1.28
-    cell_h = 0.70
+    cell_h = 0.58
     left = 1.30
     Ls = [512, 1024, 2048, 3584, 4096]
     pair = [3, 4]
@@ -743,8 +787,8 @@ def write_matrix_delta_figure(cells: dict[tuple[int, int, str], dict[str, str]])
         "gib": lambda item: f"{float(item['vram_mean']) / 1024.0:.1f}",
     }
     titles = {
-        "ppl": "(a) $\\Delta$PPL $=$ PPL(set) $-$ PPL(token) on the matched token row",
-        "gib": "(b) $\\Delta$GiB $=$ peak GiB(set) $-$ peak GiB(token) on the matched token row",
+        "ppl": "(a) $\\Delta$PPL $=$ PPL(set) $-$ PPL(token) relative to the matched token configuration",
+        "gib": "(b) $\\Delta$GiB $=$ peak GiB(set) $-$ peak GiB(token) relative to the matched token configuration",
     }
 
     lines = [
@@ -762,7 +806,7 @@ def write_matrix_delta_figure(cells: dict[tuple[int, int, str], dict[str, str]])
     ]
 
     bar_y_by_panel: dict[str, float] = {}
-    for kind, top in (("ppl", 0.0), ("gib", -6.45)):
+    for kind, top in (("ppl", 0.0), ("gib", -6.50)):
         edges = edges_by_panel[kind]
         lines.append(
             f"\\node[anchor=west,font=\\sffamily\\bfseries\\small] at (0,{top:.2f}) {{{titles[kind]}}};"
@@ -770,7 +814,7 @@ def write_matrix_delta_figure(cells: dict[tuple[int, int, str], dict[str, str]])
         if kind == "ppl":
             lines.append(
                 f"\\node[anchor=north west,align=left,font=\\scriptsize,text=gray!65!black] at (0,{top - 0.34:.2f}) "
-                "{Cells print five-seed mean differences; teal favors the set row, red favors token;\\\\"
+                "{Cells print five-seed mean differences; teal favors the set configuration, red favors token;\\\\"
                 "one shared binned scale per panel (B3 and B4 share).};"
             )
         head_y = top - (1.04 if kind == "ppl" else 0.40)
@@ -781,6 +825,7 @@ def write_matrix_delta_figure(cells: dict[tuple[int, int, str], dict[str, str]])
                 xs = left + (2 * g + p) * cell_w + cell_w / 2
                 lines.append(f"\\node[font=\\scriptsize,text=gray!65!black] at ({xs:.2f},{head_y - 0.28:.2f}) {{B{B}}};")
         grid_top = head_y - 0.56
+        marker_lines: list[str] = []
         for i, L in enumerate(Ls):
             y_top = grid_top - i * cell_h
             y_mid = y_top - cell_h / 2
@@ -803,6 +848,47 @@ def write_matrix_delta_figure(cells: dict[tuple[int, int, str], dict[str, str]])
                             f"\\node[align=center,font=\\scriptsize,text={bin_text[bi]}] "
                             f"at ({x + cell_w / 2:.2f},{y_mid:.2f}) {{{fmts[kind](d)}}};"
                         )
+                        if kind == "ppl" and name == "b25":
+                            status = paired_status.get((L, B))
+                            if status is None:
+                                raise ValueError(
+                                    f"no paired b25-token register row for shown cell {(L, B)}"
+                                )
+                            inset = 0.035
+                            fx0, fx1 = x + inset, x + cell_w - inset
+                            fy0, fy1 = y_top - cell_h + inset, y_top - inset
+                            if status == "overlap":
+                                marker_lines.append(
+                                    f"\\draw[gray!55!black,line width=0.45pt,densely dotted] "
+                                    f"({fx0:.3f},{fy0:.3f}) rectangle ({fx1:.3f},{fy1:.3f});"
+                                )
+                            else:
+                                # White halo keeps the frame legible on the dark
+                                # saturated bins; the black frame carries the meaning.
+                                marker_lines.append(
+                                    f"\\draw[white,line width=1.75pt] "
+                                    f"({fx0:.3f},{fy0:.3f}) rectangle ({fx1:.3f},{fy1:.3f});"
+                                )
+                                marker_lines.append(
+                                    f"\\draw[black!85,line width=1.15pt] "
+                                    f"({fx0:.3f},{fy0:.3f}) rectangle ({fx1:.3f},{fy1:.3f});"
+                                )
+                                mx, my = fx1 - 0.14, fy1 - 0.13
+                                if status == "b25":
+                                    tri = (
+                                        f"({mx - 0.075:.3f},{my + 0.055:.3f}) -- "
+                                        f"({mx + 0.075:.3f},{my + 0.055:.3f}) -- "
+                                        f"({mx:.3f},{my - 0.070:.3f}) -- cycle"
+                                    )
+                                else:
+                                    tri = (
+                                        f"({mx - 0.075:.3f},{my - 0.055:.3f}) -- "
+                                        f"({mx + 0.075:.3f},{my - 0.055:.3f}) -- "
+                                        f"({mx:.3f},{my + 0.070:.3f}) -- cycle"
+                                    )
+                                marker_lines.append(
+                                    f"\\filldraw[fill=black!85,draw=white,line width=0.30pt] {tri};"
+                                )
                     elif item is not None:
                         lines.append(
                             f"\\filldraw[fill=gray!25,draw=white,line width=0.6pt] "
@@ -823,6 +909,21 @@ def write_matrix_delta_figure(cells: dict[tuple[int, int, str], dict[str, str]])
                             f"\\node[align=center,font=\\scriptsize,text=gray!55!black] "
                             f"at ({x + cell_w / 2:.2f},{y_mid:.2f}) {{exceeds\\\\memory}};"
                         )
+        lines.extend(marker_lines)
+        if kind == "ppl":
+            shown_b25 = {
+                (L, B)
+                for L in Ls
+                for B in pair
+                if cells.get((L, B, "b25")) is not None and cells.get((L, B, "token")) is not None
+            }
+            registered_b25 = {key for key in paired_status if key[0] in Ls and key[1] in pair}
+            if shown_b25 != registered_b25:
+                raise ValueError(
+                    "paired b25-token register/figure mismatch: "
+                    f"register-only {sorted(registered_b25 - shown_b25)}, "
+                    f"figure-only {sorted(shown_b25 - registered_b25)}"
+                )
         bar_y = grid_top - len(Ls) * cell_h - 0.16
         bar_y_by_panel[kind] = bar_y
         seg = grid_w / len(bin_colors)
@@ -845,15 +946,54 @@ def write_matrix_delta_figure(cells: dict[tuple[int, int, str], dict[str, str]])
             f"at ({left + grid_w:.2f},{bar_y - 0.50:.2f}) {{favors token}};"
         )
 
-    note_y = bar_y_by_panel["gib"] - 0.95
+    # Paired-interval marker legend: a small boxed strip between the panels
+    # (AC-15 requires the marker legend in the figure, not only the caption).
+    leg_y1, leg_y0 = -5.52, -6.12
+    leg_mid1, leg_mid2 = -5.70, -5.96
     lines.append(
-        f"\\node[anchor=north west,align=left,font=\\scriptsize,text=gray!65!black,"
-        f"text width={left + grid_w:.2f}cm] at (0,{note_y:.2f}) "
-        f"{{Row $L{{=}}4096$, B4: the matched token control exceeds the memory limit, so no "
-        "set$-$token difference is defined there; b50/b75/b100 print absolute values on neutral "
-        "gray (PPL in panel (a), peak GiB in panel (b)) and b0/b25 exceed memory as well. "
-        "Nothing in that row is imputed or difference-colored.};"
+        f"\\draw[fill=white,draw=gray!55,line width=0.4pt] "
+        f"(0,{leg_y0:.2f}) rectangle ({left + grid_w:.2f},{leg_y1:.2f});"
     )
+    lines.append(
+        f"\\node[anchor=west,font=\\scriptsize] at (0.12,{leg_mid1:.2f}) "
+        "{Paired b25$-$token 95\\% $t$-interval on $\\Delta$PPL (panel (a), b25 cells):};"
+    )
+
+    def legend_swatch(x0: float, excludes: bool) -> None:
+        sw_w, sw_h = 0.36, 0.24
+        sy0, sy1 = leg_mid2 - sw_h / 2, leg_mid2 + sw_h / 2
+        lines.append(
+            f"\\filldraw[fill=winsoft,draw=white,line width=0.4pt] "
+            f"({x0:.2f},{sy0:.2f}) rectangle ({x0 + sw_w:.2f},{sy1:.2f});"
+        )
+        if excludes:
+            lines.append(
+                f"\\draw[white,line width=1.50pt] "
+                f"({x0 + 0.02:.2f},{sy0 + 0.02:.2f}) rectangle ({x0 + sw_w - 0.02:.2f},{sy1 - 0.02:.2f});"
+            )
+            lines.append(
+                f"\\draw[black!85,line width=1.00pt] "
+                f"({x0 + 0.02:.2f},{sy0 + 0.02:.2f}) rectangle ({x0 + sw_w - 0.02:.2f},{sy1 - 0.02:.2f});"
+            )
+            mx, my = x0 + sw_w - 0.085, sy1 - 0.080
+            lines.append(
+                f"\\filldraw[fill=black!85,draw=white,line width=0.25pt] "
+                f"({mx - 0.045:.3f},{my + 0.032:.3f}) -- ({mx + 0.045:.3f},{my + 0.032:.3f}) -- "
+                f"({mx:.3f},{my - 0.042:.3f}) -- cycle;"
+            )
+        else:
+            lines.append(
+                f"\\draw[gray!55!black,line width=0.40pt,densely dotted] "
+                f"({x0 + 0.02:.2f},{sy0 + 0.02:.2f}) rectangle ({x0 + sw_w - 0.02:.2f},{sy1 - 0.02:.2f});"
+            )
+
+    legend_swatch(0.12, True)
+    lines.append(f"\\node[anchor=west,font=\\scriptsize] at (0.59,{leg_mid2:.2f}) {{excludes 0 (favors b25)}};")
+    legend_swatch(4.40, False)
+    lines.append(f"\\node[anchor=west,font=\\scriptsize] at (4.87,{leg_mid2:.2f}) {{overlaps 0}};")
+
+    # The L=4096/B4 gray-row semantics are carried by the paper caption
+    # (R12: no in-figure duplicate note).
     lines.extend(["\\end{tikzpicture}", "\\end{document}", ""])
     MATRIX_DELTA_TEX.write_text("\n".join(lines), encoding="utf-8")
 
