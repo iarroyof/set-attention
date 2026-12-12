@@ -1,0 +1,501 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{fix-cm}
+\usepackage{tgheros}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usetikzlibrary{arrows.meta,calc,positioning,shadows.blur,fit,backgrounds}
+
+% --- Color Palette ---
+% Slate
+\definecolor{slate900}{HTML}{0F172A}
+\definecolor{slate800}{HTML}{1E293B}
+\definecolor{slate700}{HTML}{334155}
+\definecolor{slate600}{HTML}{475569}
+\definecolor{slate500}{HTML}{64748B}
+\definecolor{slate300}{HTML}{CBD5E1}
+\definecolor{slate100}{HTML}{F1F5F9}
+\definecolor{slate50}{HTML}{F8FAFC}
+% Amber (Thin Anchor & Residual/Query Bypass)
+\definecolor{amber50}{HTML}{FFFBEB}
+\definecolor{amber100}{HTML}{FEF3C7}
+\definecolor{amber500}{HTML}{F59E0B}
+\definecolor{amber600}{HTML}{D97706}
+\definecolor{amber700}{HTML}{B45309}
+\definecolor{amber800}{HTML}{92400E}
+% Blue (Groups, Causal Bank, Global Fiber)
+\definecolor{blue50}{HTML}{EFF6FF}
+\definecolor{blue100}{HTML}{DBEAFE}
+\definecolor{blue200}{HTML}{BFDBFE}
+\definecolor{blue300}{HTML}{93C5FD}
+\definecolor{blue400}{HTML}{60A5FA}
+\definecolor{blue500}{HTML}{3B82F6}
+\definecolor{blue600}{HTML}{2563EB}
+\definecolor{blue700}{HTML}{1D4ED8}
+\definecolor{blue800}{HTML}{1E40AF}
+\definecolor{blue900}{HTML}{1E3A8A}
+% Teal (Pooling, Set Features/Bias Adapter, Router Keys Bypass)
+\definecolor{teal50}{HTML}{F0FDFA}
+\definecolor{teal100}{HTML}{CCFBF1}
+\definecolor{teal300}{HTML}{5EEAD4}
+\definecolor{teal400}{HTML}{2DD4BF}
+\definecolor{teal600}{HTML}{0D9488}
+\definecolor{teal700}{HTML}{0F766E}
+% Indigo (Set-Attention Stack)
+\definecolor{indigo50}{HTML}{EEF2FF}
+\definecolor{indigo100}{HTML}{E0E7FF}
+\definecolor{indigo400}{HTML}{818CF8}
+\definecolor{indigo500}{HTML}{6366F1}
+\definecolor{indigo600}{HTML}{4F46E5}
+\definecolor{indigo800}{HTML}{3730A3}
+% Purple (Learned Router & Local Fiber)
+\definecolor{purple50}{HTML}{F5F3FF}
+\definecolor{purple100}{HTML}{EDE9FE}
+\definecolor{purple200}{HTML}{DDD6FE}
+\definecolor{purple400}{HTML}{A78BFA}
+\definecolor{purple500}{HTML}{8B5CF6}
+\definecolor{purple600}{HTML}{7C3AED}
+\definecolor{purple800}{HTML}{5B21B6}
+\definecolor{purple900}{HTML}{4C1D95}
+% Emerald (Token Unembedding)
+\definecolor{emerald50}{HTML}{ECFDF5}
+\definecolor{emerald600}{HTML}{059669}
+\definecolor{emerald700}{HTML}{047857}
+\definecolor{emerald800}{HTML}{065F46}
+% Green (Fine Bank in Inset)
+\definecolor{green100}{HTML}{DCFCE7}
+\definecolor{green200}{HTML}{BBF7D0}
+\definecolor{green600}{HTML}{16A34A}
+\definecolor{green700}{HTML}{15803D}
+\definecolor{green800}{HTML}{166534}
+\definecolor{green900}{HTML}{14532D}
+% Red (Strict-Past Wall & Dropped Trailing)
+\definecolor{red100}{HTML}{FEE2E2}
+\definecolor{red500}{HTML}{EF4444}
+\definecolor{red600}{HTML}{DC2626}
+\definecolor{red700}{HTML}{B91C1C}
+
+\tikzset{
+  >=Latex,
+  softshadow/.style={blur shadow={shadow xshift=0.6pt,shadow yshift=-1.1pt,shadow blur steps=5,shadow opacity=14,shadow blur radius=2.2pt}},
+  flow/.style={-{Latex[length=2.1mm,width=1.45mm]},line width=1.15pt,draw=slate600},
+  flowthin/.style={-{Latex[length=1.9mm,width=1.35mm]},line width=0.95pt,draw=slate500},
+  amberbypass/.style={-{Latex[length=2.2mm,width=1.5mm]},line width=1.25pt,draw=amber600,dashed,dash pattern=on 4pt off 2.5pt},
+  tealbypass/.style={-{Latex[length=2.1mm,width=1.45mm]},line width=1.15pt,draw=teal600,dashed,dash pattern=on 3.5pt off 2.2pt},
+  indigoflow/.style={-{Latex[length=2.1mm,width=1.45mm]},line width=1.15pt,draw=indigo600},
+  purpleflow/.style={-{Latex[length=2.0mm,width=1.4mm]},line width=1.05pt,draw=purple600},
+  pill/.style={rounded corners=4pt,inner xsep=4.5pt,inner ysep=2.0pt,align=center},
+  tokbox/.style={rounded corners=3pt,minimum width=1.20cm,minimum height=0.42cm,inner sep=1pt,align=center,font=\sffamily\fontsize{8.8}{9.8}\selectfont},
+  zbox/.style={rounded corners=3pt,minimum width=1.36cm,minimum height=0.40cm,inner sep=1.5pt,align=center,font=\sffamily\fontsize{8.4}{9.4}\selectfont}
+}
+
+\begin{document}
+\begin{tikzpicture}[x=1cm,y=1cm]
+% Canvas bounds: x in [0, 28.3], y in [0, 12.1] (~2.34:1 aspect ratio, 1200x520 proportions)
+\fill[white] (0,0) rectangle (28.3,12.10);
+
+% ==============================================================================
+% 0. HEADER
+% ==============================================================================
+\node[anchor=west,font=\sffamily\bfseries\fontsize{13.5}{15}\selectfont,text=slate900]
+  at (0.18,11.74) {Multi-Resolution Set Routed Attention (Mr.SRA)};
+\node[anchor=east,font=\sffamily\fontsize{9.5}{11}\selectfont,text=slate600]
+  at (28.12,11.74) {Generalized $|\mathcal{G}|$-Group Architecture $\;\bullet\; H = \sum_{g\in\mathcal{G}} H_g \;\bullet\; D_g = D \cdot (H_g / H)$ ($D_{\mathrm{set}}{=}D$)};
+\draw[slate300,line width=0.6pt] (0.18,11.46) -- (28.12,11.46);
+
+% ==============================================================================
+% 1. BOX 1: THIN ANCHOR & INPUT PILL (LEFT)
+% ==============================================================================
+\draw[fill=amber50,draw=amber500,line width=1.2pt,rounded corners=6pt,softshadow]
+  (0.18,5.84) rectangle (3.82,8.84);
+\fill[amber100,rounded corners=5pt] (0.21,8.35) rectangle (3.79,8.81);
+\fill[amber100] (0.21,8.35) rectangle (3.79,8.50);
+\draw[amber500!55,line width=0.5pt] (0.21,8.35) -- (3.79,8.35);
+\node[font=\sffamily\bfseries\fontsize{9.8}{10.8}\selectfont,text=amber800] at (2.00,8.58) {1. Thin Anchor};
+
+% Formula pill inside Box 1
+\node[pill,fill=amber100,draw=amber500!75,line width=0.7pt,text=amber800,
+      font=\sffamily\bfseries\fontsize{9.3}{10.4}\selectfont]
+  at (2.00,7.76) {$h_t^{(0)} = e(x_t) + p_t$};
+
+\node[align=center,font=\sffamily\fontsize{8.1}{9.8}\selectfont,text=slate700]
+  at (2.00,6.96) {Token + Pos.\ Embedding\\(Shape: $L \times D$)};
+
+\node[align=center,font=\sffamily\itshape\fontsize{8.1}{9.5}\selectfont,text=amber700]
+  at (2.00,6.24) {Forms queries $q_t^{u,g}$\\for all routers};
+
+% Input Tokens Pill below Box 1
+\draw[fill=slate50,draw=slate500,line width=0.95pt,rounded corners=10pt,softshadow]
+  (0.32,4.40) rectangle (3.68,5.06);
+\node[font=\sffamily\bfseries\fontsize{9.0}{10.2}\selectfont,text=slate900]
+  at (2.00,4.73) {Tokens $x_0,\ldots,x_{L-1}$};
+
+% Arrow Input -> Box 1
+\draw[flow] (2.00,5.06) -- (2.00,5.84);
+
+% ==============================================================================
+% 2. PARALLEL RESOLUTION GROUPS CONTAINER (CENTER)
+% ==============================================================================
+\draw[fill=slate50,draw=slate300,line width=1.0pt,rounded corners=7pt]
+  (4.44,3.96) rectangle (23.06,10.56);
+
+\node[anchor=west,font=\sffamily\fontsize{9.0}{10.4}\selectfont,text=slate600]
+  at (4.64,10.31) {{\color{blue900}\bfseries PARALLEL RESOLUTION GROUPS}\;\;($g \in \mathcal{G} \;\mid\;$ Head Partition $H = \sum_{g\in\mathcal{G}} H_g$)};
+
+% --- Top Compact Lane: Group 1 ---
+\draw[fill=blue50,draw=blue300,line width=0.9pt,rounded corners=5pt]
+  (4.62,9.46) rectangle (22.88,10.02);
+\node[anchor=west,font=\sffamily\bfseries\fontsize{8.5}{9.5}\selectfont,text=blue800]
+  at (4.78,9.74) {Group $1$ ($w_1, s_1, H_1$)};
+\node[anchor=west,font=\sffamily\fontsize{8.1}{9.2}\selectfont,text=slate700]
+  at (8.10,9.74) {Causal Bank $\to$ Boltzmann Pool $\to$ $K{\times}$ Set-Attention ($H_1$) $\to$ Learned Router ($H_1$)};
+\node[pill,fill=purple100,draw=purple400,line width=0.65pt,text=purple800,
+      font=\sffamily\bfseries\fontsize{8.4}{9.4}\selectfont,anchor=east]
+  at (22.76,9.74) {$r_t^{1} \in \mathbb{R}^{D_1}$};
+
+% --- Bottom Compact Lane: Group |G| ---
+\draw[fill=blue50,draw=blue300,line width=0.9pt,rounded corners=5pt]
+  (4.62,4.08) rectangle (22.88,4.64);
+\node[anchor=west,font=\sffamily\bfseries\fontsize{8.4}{9.4}\selectfont,text=blue800]
+  at (4.78,4.36) {Group $|\mathcal{G}|$ ($w_{|\mathcal{G}|}, s_{|\mathcal{G}|}, H_{|\mathcal{G}|}$)};
+\node[anchor=west,font=\sffamily\fontsize{7.9}{9.0}\selectfont,text=slate700]
+  at (8.90,4.36) {Causal Bank $\to$ Boltzmann Pool $\to$ $K{\times}$ Set-Attention ($H_{|\mathcal{G}|}$) $\to$ Learned Router ($H_{|\mathcal{G}|}$)};
+\node[pill,fill=purple100,draw=purple400,line width=0.65pt,text=purple800,
+      font=\sffamily\bfseries\fontsize{8.2}{9.2}\selectfont,anchor=east]
+  at (22.76,4.36) {$r_t^{|\mathcal{G}|} \in \mathbb{R}^{D_{|\mathcal{G}|}}$};
+
+% --- Expanded Middle Lane: Group g ---
+\draw[fill=white,draw=blue500,line width=1.2pt,rounded corners=6pt,softshadow]
+  (4.62,4.78) rectangle (22.88,9.32);
+% Group g header strip
+\fill[blue50,rounded corners=5pt] (4.65,8.92) rectangle (22.85,9.29);
+\fill[blue50] (4.65,8.92) rectangle (22.85,9.06);
+\draw[blue300,line width=0.55pt] (4.65,8.92) -- (22.85,8.92);
+\node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{10.2}\selectfont,text=blue800]
+  at (4.82,9.11) {Group $g$ ($w_g, s_g, H_g \;\mid\; D_g = D \cdot H_g / H$)};
+
+% --- Inside Group g: Box 2 (Causal Bank) ---
+\draw[fill=blue50,draw=blue400,line width=1.0pt,rounded corners=5pt]
+  (4.78,6.18) rectangle (7.46,8.24);
+\node[font=\sffamily\bfseries\fontsize{8.8}{9.8}\selectfont,text=blue800]
+  at (6.12,7.99) {2. Causal Bank};
+\node[font=\sffamily\fontsize{7.7}{8.9}\selectfont,text=slate700]
+  at (6.12,7.59) {Window $w_g$, Stride $s_g$};
+\node[pill,fill=blue100,draw=blue300,line width=0.65pt,text=blue900,
+      font=\sffamily\bfseries\fontsize{7.8}{8.8}\selectfont,inner xsep=3.5pt]
+  at (6.12,7.11) {Sealed iff $e_m^g \le t$};
+\node[align=center,font=\sffamily\fontsize{7.7}{9.2}\selectfont,text=slate600]
+  at (6.12,6.53) {Strict-past causality\\Drop partial trailing};
+
+% --- Inside Group g: Box 3 (Token-to-Set Pool) ---
+\draw[fill=teal50,draw=teal400,line width=1.0pt,rounded corners=5pt]
+  (7.80,6.18) rectangle (11.70,8.24);
+\node[font=\sffamily\bfseries\fontsize{8.8}{9.8}\selectfont,text=teal700]
+  at (9.75,7.99) {3. Token-to-Set Pool};
+\node[align=center,font=\sffamily\fontsize{7.7}{9.1}\selectfont,text=slate700]
+  at (9.75,7.47) {Soft-trimmed Boltzmann\\($\tau_{\mathrm{pool}}, q, \alpha$; mean if $w_g\!\le\!3$)};
+\node[font=\sffamily\fontsize{7.4}{8.6}\selectfont,text=slate700]
+  at (9.75,6.90) {Proj.\ $W_{\mathrm{in},g} z_m^{0,g}\!+\!b_{\mathrm{in},g} \to \mathbb{R}^{D_g}$};
+\node[pill,fill=teal100,draw=teal400,line width=0.7pt,text=teal700,
+      font=\sffamily\bfseries\fontsize{8.4}{9.4}\selectfont]
+  at (9.75,6.44) {$\widetilde{z}_m^{0,g} \in \mathbb{R}^{D_g}$};
+
+% --- Inside Group g: Box 4 (Set Features & Bias Adapter) ---
+\draw[fill=teal50,draw=teal300,line width=0.95pt,rounded corners=5pt]
+  (4.78,4.90) rectangle (11.70,5.88);
+\node[anchor=west,font=\sffamily\bfseries\fontsize{8.5}{9.5}\selectfont,text=teal700]
+  at (4.94,5.67) {4. Set Features \& Bias Adapter};
+\node[anchor=west,font=\sffamily\fontsize{8.0}{9.1}\selectfont,text=slate700]
+  at (4.94,5.36) {$G^g$ (geometry) $+$ hashed $\phi_{\mathrm{attn}}^g \to \Psi^{\mathrm{cnt},(h,g)}$};
+\node[anchor=west,font=\sffamily\fontsize{7.6}{8.6}\selectfont,text=slate500]
+  at (4.94,5.08) {Shared across all $K$ set-attention blocks};
+
+% --- Inside Group g: Box 5 (Set-Attention Stack, Stacked Multi-Head Deck Cards) ---
+% Back cards for deck silhouette (front card width = 5.18cm: 12.18 .. 17.36)
+\draw[fill=indigo100,draw=indigo400,line width=0.8pt,rounded corners=5pt]
+  (12.38,5.72) rectangle (17.56,8.04);
+\draw[fill=indigo50,draw=indigo400,line width=0.85pt,rounded corners=5pt]
+  (12.28,5.82) rectangle (17.46,8.14);
+% Front card
+\draw[fill=white,draw=indigo600,line width=1.15pt,rounded corners=5pt,softshadow]
+  (12.18,5.92) rectangle (17.36,8.24);
+
+% Box 5 title & H_g heads badge (generous clean separation!)
+\node[anchor=west,font=\sffamily\bfseries\fontsize{8.6}{9.6}\selectfont,text=indigo800]
+  at (12.34,7.98) {5. Set-Attention ($K{\times}$)};
+\node[pill,fill=indigo100,draw=indigo400,line width=0.6pt,text=indigo800,
+      font=\sffamily\bfseries\fontsize{7.4}{8.4}\selectfont,anchor=east,inner xsep=3.8pt,inner ysep=1.5pt]
+  at (17.22,7.98) {$H_g$ heads};
+
+\node[align=center,font=\sffamily\fontsize{7.3}{8.9}\selectfont,text=slate700]
+  at (14.77,7.43) {Pre-LN Exact-Dense Stack\\Causal mask $\mathcal{M}^g$ + biases $G^g, \Psi^{\mathrm{cnt},(h,g)}$};
+
+% Multi-head strip inside Box 5
+\node[pill,fill=indigo50,draw=indigo400,line width=0.65pt,text=indigo800,
+      font=\sffamily\fontsize{7.3}{8.4}\selectfont,inner xsep=4pt]
+  at (14.77,6.81) {$H_g$ set-attn heads: $[\,h_0 \mid \cdots \mid h_{H_g-1}\,]$};
+
+% Bottom state badge inside Box 5
+\node[pill,fill=indigo100,draw=indigo500,line width=0.7pt,text=indigo800,
+      font=\sffamily\bfseries\fontsize{8.3}{9.3}\selectfont]
+  at (14.77,6.25) {States $z_m^{K,g} \in \mathbb{R}^{D_g}$};
+
+% --- Inside Group g: Box 6 (Learned Router, width = 4.66cm: 18.06 .. 22.72) ---
+\draw[fill=purple50,draw=purple600,line width=1.15pt,rounded corners=5pt,softshadow]
+  (18.06,5.90) rectangle (22.72,8.24);
+\node[font=\sffamily\bfseries\fontsize{8.5}{9.5}\selectfont,text=purple800]
+  at (20.39,7.98) {6. Learned Router (Multi-Head)};
+
+\node[pill,fill=white,draw=purple400!80,line width=0.6pt,text=slate800,
+      font=\sffamily\fontsize{7.9}{8.9}\selectfont,inner xsep=4.5pt,inner ysep=1.8pt]
+  at (20.39,7.51) {{\color{amber700}\textbf{$Q$}}:\,$h_t^{(0)} \;\bullet\; ${\color{teal700}\textbf{$K$}}:\,$\widetilde{z}_m^{0,g} \;\bullet\; ${\color{indigo800}\textbf{$V$}}:\,$z_m^{K,g}$};
+
+\node[font=\sffamily\fontsize{8.0}{9.1}\selectfont,text=purple900]
+  at (20.39,7.07) {Fiber $\mathcal{C}_t^g$: local $\mid$ global};
+
+\node[pill,fill=purple100,draw=purple400,line width=0.65pt,text=purple800,
+      font=\sffamily\fontsize{7.0}{8.0}\selectfont,inner xsep=3pt,inner ysep=1.7pt]
+  at (20.39,6.64) {$H_g$ routing heads ($u{\in}\mathcal{U}_g$, $\tau_{r,\mathrm{eff}}$, top-$k$)};
+
+\node[pill,fill=purple200,draw=purple500,line width=0.7pt,text=purple900,
+      font=\sffamily\bfseries\fontsize{8.3}{9.3}\selectfont]
+  at (20.39,6.18) {Concat $\to r_t^g \in \mathbb{R}^{D_g}$};
+
+% --- Internal Arrows inside Group g (Strictly Planar, Zero Duplicates) ---
+% 2 -> 3
+\draw[flow] (7.46,7.18) -- (7.80,7.18);
+% 2 -> 4 (token/bank supports feed set features)
+\draw[flowthin] (6.12,6.18) -- (6.12,5.88);
+% 3 -> 5
+\draw[flow] (11.70,7.18) -- (12.18,7.18);
+% SINGLE clean arrow 4 -> 5 (biases into Set-Attention stack)
+\draw[flow,draw=teal600,rounded corners=4pt] (11.70,5.34) -- (14.77,5.34) -- (14.77,5.72);
+\node[font=\sffamily\fontsize{7.8}{8.8}\selectfont,text=teal700,anchor=north]
+  at (13.25,5.30) {$G^g, \Psi^{\mathrm{cnt},(h,g)}$};
+% SINGLE clean dashed teal bypass 3 -> 6 (Router Keys K)
+\draw[tealbypass,rounded corners=4pt] (9.75,8.24) -- (9.75,8.60) -- (19.05,8.60) -- (19.05,8.24);
+\node[pill,fill=teal50,draw=teal400,line width=0.65pt,text=teal700,
+      font=\sffamily\bfseries\fontsize{8.1}{9.1}\selectfont,inner xsep=4.5pt,inner ysep=1.5pt]
+  at (14.40,8.60) {Router Keys $K$: $\widetilde{z}_m^{0,g}$};
+% 5 -> 6 (Values V)
+\draw[indigoflow] (17.56,7.07) -- (18.06,7.07);
+\node[font=\sffamily\bfseries\fontsize{8.6}{9.4}\selectfont,text=indigo800,above=1pt]
+  at (17.81,7.09) {$V$};
+
+% ==============================================================================
+% 3. FAN-OUT ARROWS (Box 1 -> Resolution Groups)
+% ==============================================================================
+\draw[flow,rounded corners=5pt] (3.82,7.38) -- (4.13,7.38) -- (4.13,9.74) -- (4.62,9.74);
+\draw[flow] (3.82,7.18) -- (4.78,7.18);
+\draw[flow,rounded corners=5pt] (3.82,6.98) -- (4.13,6.98) -- (4.13,4.36) -- (4.62,4.36);
+
+% ==============================================================================
+% 4. BOX 7: ANCHOR--SPAN READOUT (RIGHT)
+% ==============================================================================
+\draw[fill=slate50,draw=slate500,line width=1.15pt,rounded corners=6pt,softshadow]
+  (23.68,4.62) rectangle (28.12,9.44);
+\fill[slate100,rounded corners=5pt] (23.71,9.00) rectangle (28.09,9.41);
+\fill[slate100] (23.71,9.00) rectangle (28.09,9.14);
+\draw[slate300,line width=0.55pt] (23.71,9.00) -- (28.09,9.00);
+\node[font=\sffamily\bfseries\fontsize{9.3}{10.3}\selectfont,text=slate900]
+  at (25.90,9.21) {7. Anchor--Span Readout};
+
+% Sub-box A: Concat
+\draw[fill=purple50,draw=purple500,line width=0.95pt,rounded corners=4.5pt]
+  (23.88,7.90) rectangle (26.50,8.74);
+\node[align=center,font=\sffamily\fontsize{8.5}{9.9}\selectfont,text=purple900]
+  at (25.19,8.32) {\textbf{Concat}\\$r_t \in \mathbb{R}^{D_{\mathrm{set}}}$};
+
+% Sub-box B: W_o (=I) / Routed Span
+\draw[fill=white,draw=slate500,line width=0.95pt,rounded corners=4.5pt]
+  (23.88,6.54) rectangle (26.50,7.42);
+\node[align=center,font=\sffamily\fontsize{8.0}{9.6}\selectfont,text=slate800]
+  at (25.19,6.98) {\textbf{$W_o$ ($=I$)}\\Routed Span $\operatorname{span}_t$};
+
+% Residual Add Circle (+)
+\node[circle,fill=amber100,draw=amber600,line width=1.25pt,minimum size=0.62cm,inner sep=0pt,
+      font=\sffamily\bfseries\fontsize{12.5}{12.5}\selectfont,text=amber800,softshadow]
+  (plusnode) at (27.36,6.98) {$+$};
+
+% Sub-box C: Emerald Token Unembedding W_lm
+\draw[fill=emerald50,draw=emerald600,line width=1.15pt,rounded corners=5pt,softshadow]
+  (23.88,4.84) rectangle (27.92,5.94);
+\node[align=center,font=\sffamily\bfseries\fontsize{8.7}{9.9}\selectfont,text=emerald800]
+  at (25.90,5.61) {Token Unembedding $W_{\mathrm{lm}}$};
+\node[align=center,font=\sffamily\fontsize{8.1}{9.3}\selectfont,text=emerald700]
+  at (25.90,5.15) {$p(\cdot \mid x_{\le t}) = \operatorname{softmax}(W_{\mathrm{lm}} f_t)$};
+
+% Arrows inside Box 7
+\draw[purpleflow] (25.19,7.90) -- (25.19,7.42);
+\draw[flow] (26.50,6.98) -- (plusnode.west);
+\draw[flow] (plusnode.south) -- (27.36,5.94);
+\node[font=\sffamily\bfseries\fontsize{8.8}{9.8}\selectfont,text=slate800,anchor=west]
+  at (27.44,6.30) {$f_t$};
+
+% ==============================================================================
+% 5. FAN-IN ARROWS (Resolution Groups -> Box 7 Concat)
+% ==============================================================================
+\draw[purpleflow,rounded corners=5pt] (22.88,9.74) -- (23.34,9.74) -- (23.34,8.52) -- (23.88,8.52);
+\draw[purpleflow,rounded corners=5pt] (22.72,7.07) -- (23.34,7.07) -- (23.34,8.32) -- (23.88,8.32);
+\draw[purpleflow,rounded corners=5pt] (22.88,4.36) -- (23.34,4.36) -- (23.34,8.12) -- (23.88,8.12);
+
+% ==============================================================================
+% 6. TOP AMBER RESIDUAL HIGHWAY & Q DROP-DOWN
+% ==============================================================================
+% Main top highway from Box 1 top -> (+) inside Box 7
+\draw[amberbypass,rounded corners=6pt]
+  (2.00,8.84) -- (2.00,11.02) -- (27.36,11.02) -- (plusnode.north);
+
+% Highway Pill Label
+\node[pill,fill=amber50,draw=amber500,line width=0.85pt,text=amber800,
+      font=\sffamily\bfseries\fontsize{8.8}{9.8}\selectfont,inner xsep=7pt,inner ysep=2.4pt]
+  at (11.50,11.02) {Thin Anchor Residual Bypass: $h_t^{(0)}$ (no past context)};
+
+% Small h_t^(0) label near entry to (+)
+\node[font=\sffamily\bfseries\fontsize{8.2}{9.2}\selectfont,text=amber700,anchor=west]
+  at (27.44,8.16) {$h_t^{(0)}$};
+
+% Dashed amber Q drop-down into Box 6 (passes cleanly through wide empty corridor at x=20.42!)
+\fill[amber600] (20.42,11.02) circle (2.0pt);
+\draw[amberbypass] (20.42,11.02) -- (20.42,8.24);
+\node[pill,fill=amber100,draw=amber500,line width=0.7pt,text=amber800,
+      font=\sffamily\bfseries\fontsize{8.2}{9.2}\selectfont,inner xsep=3.8pt,inner ysep=1.4pt]
+  at (20.42,8.60) {$Q$};
+
+% ==============================================================================
+% 7. BOTTOM CONCRETE MINI-INSET
+% ==============================================================================
+\draw[fill=slate50,draw=slate300,line width=1.0pt,rounded corners=7pt,softshadow]
+  (0.18,0.16) rectangle (28.12,3.70);
+% Inset top header bar
+\fill[slate100,rounded corners=6pt] (0.21,3.30) rectangle (28.09,3.67);
+\fill[slate100] (0.21,3.30) rectangle (28.09,3.44);
+\draw[slate300,line width=0.55pt] (0.21,3.30) -- (28.09,3.30);
+\node[anchor=west,font=\sffamily\bfseries\fontsize{9.2}{10.2}\selectfont,text=slate900]
+  at (0.38,3.49) {Concrete Mini-Inset: Strict-Past Set-Atom Sealing ($e_m^g \le t$) \& Group-Local Candidate Fibers};
+
+% Vertical divider inside inset
+\draw[slate300,line width=0.8pt] (13.48,0.30) -- (13.48,3.16);
+
+% --- LEFT HALF: Token timeline + Fine (2,1) + Coarse (4,2) for t=5 ---
+\node[anchor=west,font=\sffamily\bfseries\fontsize{8.5}{9.5}\selectfont,text=slate800]
+  at (0.38,2.54) {Tokens ($t{=}5$):};
+\node[anchor=west,font=\sffamily\bfseries\fontsize{8.5}{9.5}\selectfont,text=green800]
+  at (0.38,1.70) {Fine $(2,1)$:};
+\node[anchor=west,font=\sffamily\bfseries\fontsize{8.5}{9.5}\selectfont,text=blue800]
+  at (0.38,0.77) {Coarse $(4,2)$:};
+
+% Token boxes (0-indexed: x_0 .. x_5 (t), then wall, then x_6)
+\foreach \i/\lbl in {0/$x_0$,1/$x_1$,2/$x_2$,3/$x_3$,4/$x_4$}{
+  \pgfmathsetmacro{\xc}{2.78 + 0.60 + 1.30*\i}
+  \node[tokbox,fill=white,draw=slate300,line width=0.8pt,text=slate800]
+    at (\xc,2.54) {\lbl};
+}
+% x_5 (t) highlighted in amber
+\node[tokbox,fill=amber100,draw=amber600,line width=1.05pt,text=amber800,font=\sffamily\bfseries\fontsize{8.6}{9.5}\selectfont]
+  at ({2.78 + 0.60 + 1.30*5},2.54) {$x_5\,(t)$};
+
+% Strict-past vertical red dashed wall at x = 10.78
+\draw[red600,dashed,dash pattern=on 3.5pt off 2.2pt,line width=1.2pt]
+  (10.78,0.28) -- (10.78,2.88);
+\node[pill,fill=red100,draw=red500,line width=0.6pt,text=red700,
+      font=\sffamily\bfseries\fontsize{7.5}{8.3}\selectfont,inner xsep=3.8pt,inner ysep=1.2pt]
+  at (10.78,3.04) {strict past ($e_m^g \le t$)};
+
+% Future token x_6 (gray dashed)
+\node[tokbox,fill=slate100,draw=slate500,dashed,line width=0.8pt,text=slate500]
+  at (11.74,2.54) {$x_6$};
+
+% Fine (2,1) set atoms:
+% S_0^f (e=1): spans x_0..x_1 -> [2.78, 5.28]
+\draw[fill=green100!70,draw=green600!65,line width=0.8pt,rounded corners=3.5pt]
+  (2.78,1.78) rectangle (5.28,2.14);
+\node[font=\sffamily\fontsize{8.1}{9.1}\selectfont,text=green800]
+  at (4.03,1.96) {$S_0^{\mathrm f}\;(e{=}1)$};
+
+% ellipsis
+\node[font=\sffamily\bfseries\fontsize{10}{10}\selectfont,text=green700]
+  at (5.98,1.96) {$\cdots$};
+
+% S_3^f (e=4) checkmark: spans x_3..x_4 -> [6.68, 9.18]
+\draw[fill=green200,draw=green600,line width=1.0pt,rounded corners=3.5pt]
+  (6.68,1.78) rectangle (9.18,2.14);
+\node[font=\sffamily\bfseries\fontsize{8.1}{9.1}\selectfont,text=green900]
+  at (7.93,1.96) {$S_3^{\mathrm f}\;(e{=}4)\;\checkmark$};
+
+% S_4^f (e=5) checkmark: spans x_4..x_5 -> [7.98, 10.48]
+\draw[fill=green200,draw=green700,line width=1.1pt,rounded corners=3.5pt]
+  (7.98,1.32) rectangle (10.48,1.68);
+\node[font=\sffamily\bfseries\fontsize{8.1}{9.1}\selectfont,text=green900]
+  at (9.23,1.50) {$S_4^{\mathrm f}\;(e{=}5)\;\checkmark$};
+
+% Coarse (4,2) set atoms:
+% S_0^c (e=3) checkmark: spans x_0..x_3 -> [2.78, 7.88]
+\draw[fill=blue100,draw=blue600,line width=1.0pt,rounded corners=3.5pt]
+  (2.78,0.80) rectangle (7.88,1.14);
+\node[font=\sffamily\bfseries\fontsize{8.1}{9.1}\selectfont,text=blue900]
+  at (5.33,0.97) {$S_0^{\mathrm c}\;(e{=}3)\;\checkmark$};
+
+% S_1^c (e=5) checkmark: spans x_2..x_5 -> [5.38, 10.48]
+\draw[fill=blue200,draw=blue700,line width=1.1pt,rounded corners=3.5pt]
+  (5.38,0.34) rectangle (10.48,0.68);
+\node[font=\sffamily\bfseries\fontsize{8.1}{9.1}\selectfont,text=blue900]
+  at (7.93,0.51) {$S_1^{\mathrm c}\;(e{=}5)\;\checkmark$};
+
+% Red dashed box right of wall: Partial trailing dropped
+\draw[fill=red100,draw=red500,dashed,line width=0.9pt,rounded corners=4pt]
+  (11.02,0.40) rectangle (13.20,1.12);
+\node[align=center,font=\sffamily\bfseries\fontsize{7.8}{9.0}\selectfont,text=red700]
+  at (12.11,0.76) {Partial trailing\\dropped};
+
+% --- RIGHT HALF: Candidate Fibers Queried by Each Routing Head u in U_g ---
+\node[anchor=west,font=\sffamily\bfseries\fontsize{8.7}{9.7}\selectfont,text=slate800]
+  at (13.74,3.02) {Candidate Fibers Queried by Each Routing Head $u \in \mathcal{U}_g$:};
+
+% Card 1: Local fiber C_t^g (LM)
+\draw[fill=purple50,draw=purple400,line width=0.95pt,rounded corners=5pt]
+  (13.74,1.64) rectangle (27.92,2.80);
+\node[anchor=west,font=\sffamily\fontsize{8.1}{9.1}\selectfont,text=slate700]
+  at (13.94,2.56) {{\color{purple800}\textbf{1.\ Local fiber $\mathcal{C}_t^g$ (LM):}}\; At most $\lceil w_g/s_g\rceil$ sealed atoms ($t{-}w_g < e_m^g \le t$) $\;\bullet\;$ $O(1)$ gather};
+
+% Local fiber state boxes
+\node[zbox,fill=slate100,draw=slate300,line width=0.75pt,text=slate500] (lz0) at (14.66,1.94) {$z_0^{K,g}$};
+\node[zbox,fill=slate100,draw=slate300,line width=0.75pt,text=slate500] (lz1) at (16.22,1.94) {$z_1^{K,g}$};
+\node[font=\sffamily\bfseries\fontsize{9.5}{10}\selectfont,text=slate500] at (17.30,1.94) {$\cdots$};
+\node[zbox,fill=purple100,draw=purple600,line width=1.0pt,text=purple900,font=\sffamily\bfseries\fontsize{8.3}{9.3}\selectfont,minimum width=1.64cm] (lzm1) at (18.56,1.94) {$z_{m-1}^{K,g}\,\checkmark$};
+\node[zbox,fill=purple200,draw=purple600,line width=1.1pt,text=purple900,font=\sffamily\bfseries\fontsize{8.3}{9.3}\selectfont,minimum width=1.50cm] (lzm) at (20.38,1.94) {$z_m^{K,g}\,\checkmark$};
+
+% Amber query arrow into local fiber
+\node[pill,fill=amber100,draw=amber500,line width=0.8pt,text=amber800,
+      font=\sffamily\bfseries\fontsize{8.3}{9.3}\selectfont,anchor=east]
+  (lq) at (27.72,1.94) {$q_t^{u,g}(h_t^{(0)})$};
+\draw[-{Latex[length=2.1mm,width=1.45mm]},line width=1.15pt,draw=amber600]
+  (lq.west) -- (lzm.east);
+\node[font=\sffamily\fontsize{7.4}{8.2}\selectfont,text=amber700,above=0.5pt]
+  at ($(lq.west)!0.5!(lzm.east)$) {query local fiber};
+
+% Card 2: Global fiber C_t^{g,all} (LCA / Bridges)
+\draw[fill=blue50,draw=blue400,line width=0.95pt,rounded corners=5pt]
+  (13.74,0.34) rectangle (27.92,1.50);
+\node[anchor=west,font=\sffamily\fontsize{8.1}{9.1}\selectfont,text=slate700]
+  at (13.94,1.26) {{\color{blue700}\textbf{2.\ Global fiber $\mathcal{C}_t^{g,\mathrm{all}}$ (LCA / Bridges):}}\; All sealed atoms ($e_m^g \le t$) $\;\bullet\;$ Dense scores + optional top-$k$};
+
+% Global fiber state boxes
+\node[zbox,fill=blue100,draw=blue600,line width=0.95pt,text=blue900,font=\sffamily\bfseries\fontsize{8.2}{9.2}\selectfont] (gz0) at (14.66,0.64) {$z_0^{K,g}\,\checkmark$};
+\node[zbox,fill=blue100,draw=blue600,line width=0.95pt,text=blue900,font=\sffamily\bfseries\fontsize{8.2}{9.2}\selectfont] (gz1) at (16.22,0.64) {$z_1^{K,g}\,\checkmark$};
+\node[font=\sffamily\bfseries\fontsize{9.5}{10}\selectfont,text=blue700] at (17.30,0.64) {$\cdots$};
+\node[zbox,fill=blue100,draw=blue600,line width=1.0pt,text=blue900,font=\sffamily\bfseries\fontsize{8.2}{9.2}\selectfont,minimum width=1.64cm] (gzm1) at (18.56,0.64) {$z_{m-1}^{K,g}\,\checkmark$};
+\node[zbox,fill=blue200,draw=blue700,line width=1.1pt,text=blue900,font=\sffamily\bfseries\fontsize{8.2}{9.2}\selectfont,minimum width=1.50cm] (gzm) at (20.38,0.64) {$z_m^{K,g}\,\checkmark$};
+
+% Amber query arrow into global fiber
+\node[pill,fill=amber100,draw=amber500,line width=0.8pt,text=amber800,
+      font=\sffamily\bfseries\fontsize{8.3}{9.3}\selectfont,anchor=east]
+  (gq) at (27.72,0.64) {$q_t^{u,g}(h_t^{(0)})$};
+\draw[-{Latex[length=2.1mm,width=1.45mm]},line width=1.15pt,draw=amber600]
+  (gq.west) -- (gzm.east);
+\node[font=\sffamily\fontsize{7.4}{8.2}\selectfont,text=amber700,above=0.5pt]
+  at ($(gq.west)!0.5!(gzm.east)$) {query all sealed};
+
+\end{tikzpicture}
+\end{document}

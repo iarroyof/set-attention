@@ -133,8 +133,8 @@ Here $W_o$ is the set-output projection, which reduces to the identity ($W_o=I$)
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.58\textwidth]{plots/main/fig_model_overview.pdf}
-\caption{Mr.SRA as an ordered computation. (a) Thin anchors $h_t^{(0)}$ on supports $S_m^g$ produce pooled states $z_m^{0,g}$; after projection to $D_g$, causal set-attention stacks yield $z_m^{K,g}$; group-local routing aggregates routed vectors into $\operatorname{span}_t$, added to $h_t^{(0)}$ before token unembedding. (b) Candidate eligibility, top-$k$ pruning, routing probabilities, and value aggregation are distinct operations.}
+\includegraphics[width=0.98\textwidth]{plots/main/fig_model_overview.pdf}
+\caption{Generalized $|\mathcal{G}|$-group Mr.SRA architecture. \emph{Top:} Thin anchors $h_t^{(0)}$ fan out to parallel resolution groups ($H=\sum_{g\in\mathcal{G}} H_g$, $D_g=D\cdot H_g/H$); each group builds a strict-past causal bank ($e_m^g\le t$), pools and projects supports to $\widetilde{z}_m^{0,g}$ (reused as router keys), runs a $K$-block exact-dense set-attention stack with shared biases $G^g,\Psi^{\mathrm{cnt},(h,g)}$ to produce $z_m^{K,g}$, and routes values back to tokens via multi-head queries from $h_t^{(0)}$ before anchor--span readout and unembedding $W_{\mathrm{lm}}$. \emph{Bottom:} Concrete $t{=}5$ mini-inset illustrating strict-past sealing for fine $(2,1)$ and coarse $(4,2)$ banks alongside local ($\mathcal{C}_t^g$) versus global ($\mathcal{C}_t^{g,\mathrm{all}}$) candidate fibers.}
 \label{fig:model-overview}
 \vspace{-6pt}
 \end{figure*}
