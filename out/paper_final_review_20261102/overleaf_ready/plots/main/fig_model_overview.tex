@@ -5,7 +5,7 @@
 \renewcommand{\familydefault}{\sfdefault}
 \usepackage{amsmath,amssymb}
 \usepackage{xcolor}
-\usetikzlibrary{arrows.meta,calc,positioning,shadows.blur,fit,backgrounds}
+\usetikzlibrary{arrows.meta,calc,positioning,shadows.blur,fit,backgrounds,decorations.pathreplacing}
 
 % --- Color Palette ---
 % Slate
@@ -177,111 +177,218 @@
 
 % --- Inside Group g: Box 2 (Causal Bank) ---
 \draw[fill=blue50,draw=blue400,line width=1.0pt,rounded corners=5pt]
-  (4.78,6.18) rectangle (7.46,8.24);
+  (4.78,6.18) rectangle (7.40,8.24);
 \node[font=\sffamily\bfseries\fontsize{8.8}{9.8}\selectfont,text=blue800]
-  at (6.12,7.99) {2. Causal Bank};
+  at (6.09,7.99) {2. Causal Bank};
 \node[font=\sffamily\fontsize{7.7}{8.9}\selectfont,text=slate700]
-  at (6.12,7.59) {Window $w_g$, Stride $s_g$};
+  at (6.09,7.59) {Window $w_g$, Stride $s_g$};
 \node[pill,fill=blue100,draw=blue300,line width=0.65pt,text=blue900,
       font=\sffamily\bfseries\fontsize{7.8}{8.8}\selectfont,inner xsep=3.5pt]
-  at (6.12,7.11) {Sealed iff $e_m^g \le t$};
+  at (6.09,7.11) {Sealed iff $e_m^g \le t$};
 \node[align=center,font=\sffamily\fontsize{7.7}{9.2}\selectfont,text=slate600]
-  at (6.12,6.53) {Strict-past causality\\Drop partial trailing};
+  at (6.09,6.53) {Strict-past causality\\Drop partial trailing};
 
 % --- Inside Group g: Box 3 (Token-to-Set Pool) ---
 \draw[fill=teal50,draw=teal400,line width=1.0pt,rounded corners=5pt]
-  (7.80,6.18) rectangle (11.70,8.24);
+  (7.72,6.18) rectangle (11.56,8.24);
 \node[font=\sffamily\bfseries\fontsize{8.8}{9.8}\selectfont,text=teal700]
-  at (9.75,7.99) {3. Token-to-Set Pool};
-\node[align=center,font=\sffamily\fontsize{7.7}{9.1}\selectfont,text=slate700]
-  at (9.75,7.47) {Soft-trimmed Boltzmann\\($\tau_{\mathrm{pool}}, q, \alpha$; mean if $w_g\!\le\!3$)};
-\node[font=\sffamily\fontsize{7.4}{8.6}\selectfont,text=slate700]
-  at (9.75,6.90) {Proj.\ $W_{\mathrm{in},g} z_m^{0,g}\!+\!b_{\mathrm{in},g} \to \mathbb{R}^{D_g}$};
+  at (9.64,7.99) {3. Token-to-Set Pool};
+\node[align=center,font=\sffamily\fontsize{7.6}{9.0}\selectfont,text=slate700]
+  at (9.64,7.47) {Soft-trimmed Boltzmann\\($\tau_{\mathrm{pool}}, q, \alpha$; mean if $w_g\!\le\!3$)};
+\node[font=\sffamily\fontsize{7.3}{8.5}\selectfont,text=slate700]
+  at (9.64,6.90) {Proj.\ $W_{\mathrm{in},g} z_m^{0,g}\!+\!b_{\mathrm{in},g} \to \mathbb{R}^{D_g}$};
 \node[pill,fill=teal100,draw=teal400,line width=0.7pt,text=teal700,
       font=\sffamily\bfseries\fontsize{8.4}{9.4}\selectfont]
-  at (9.75,6.44) {$\widetilde{z}_m^{0,g} \in \mathbb{R}^{D_g}$};
+  at (9.64,6.44) {$\widetilde{z}_m^{0,g} \in \mathbb{R}^{D_g}$};
 
 % --- Inside Group g: Box 4 (Set Features & Bias Adapter) ---
 \draw[fill=teal50,draw=teal300,line width=0.95pt,rounded corners=5pt]
-  (4.78,4.90) rectangle (11.70,5.88);
+  (4.78,4.90) rectangle (11.56,5.88);
 \node[anchor=west,font=\sffamily\bfseries\fontsize{8.5}{9.5}\selectfont,text=teal700]
   at (4.94,5.67) {4. Set Features \& Bias Adapter};
-\node[anchor=west,font=\sffamily\fontsize{8.0}{9.1}\selectfont,text=slate700]
+\node[anchor=west,font=\sffamily\fontsize{7.9}{9.0}\selectfont,text=slate700]
   at (4.94,5.36) {$G^g$ (geometry) $+$ hashed $\phi_{\mathrm{attn}}^g \to \Psi^{\mathrm{cnt},(h,g)}$};
 \node[anchor=west,font=\sffamily\fontsize{7.6}{8.6}\selectfont,text=slate500]
   at (4.94,5.08) {Shared across all $K$ set-attention blocks};
 
-% --- Inside Group g: Box 5 (Set-Attention Stack, Stacked Multi-Head Deck Cards) ---
-% Back cards for deck silhouette (front card width = 5.18cm: 12.18 .. 17.36)
-\draw[fill=indigo100,draw=indigo400,line width=0.8pt,rounded corners=5pt]
-  (12.38,5.72) rectangle (17.56,8.04);
-\draw[fill=indigo50,draw=indigo400,line width=0.85pt,rounded corners=5pt]
-  (12.28,5.82) rectangle (17.46,8.14);
-% Front card
-\draw[fill=white,draw=indigo600,line width=1.15pt,rounded corners=5pt,softshadow]
-  (12.18,5.92) rectangle (17.36,8.24);
+% --- Inside Group g: Box 5 (Set-Attention Stack, Vaswani Kx Outer Frame + Stacked H_g Heads) ---
+% Single outer enclosure frame = K sequential Pre-LN blocks (Vaswani N x convention)
+\draw[fill=white,draw=indigo600,line width=1.2pt,rounded corners=5.5pt,softshadow]
+  (11.94,5.34) rectangle (17.26,8.26);
+% Header bar
+\fill[indigo100,rounded corners=4.5pt] (11.97,7.96) rectangle (17.23,8.23);
+\fill[indigo100] (11.97,7.96) rectangle (17.23,8.07);
+\draw[indigo400!75,line width=0.5pt] (11.97,7.96) -- (17.23,7.96);
+\node[anchor=west,font=\sffamily\bfseries\fontsize{7.5}{8.5}\selectfont,text=indigo800]
+  at (12.06,8.10) {5. Set-Attention (Pre-LN)};
+% Explicit Vaswani-style Kx sequential-block badge on the outer frame
+\node[pill,fill=indigo600,draw=indigo800,line width=0.55pt,text=white,
+      font=\sffamily\bfseries\fontsize{6.5}{7.4}\selectfont,anchor=east,inner xsep=3.0pt,inner ysep=1.2pt]
+  at (17.16,8.10) {$K{\times}$ blocks};
 
-% Box 5 title & H_g heads badge (generous clean separation!)
-\node[anchor=west,font=\sffamily\bfseries\fontsize{8.6}{9.6}\selectfont,text=indigo800]
-  at (12.34,7.98) {5. Set-Attention ($K{\times}$)};
-\node[pill,fill=indigo100,draw=indigo400,line width=0.6pt,text=indigo800,
-      font=\sffamily\bfseries\fontsize{7.4}{8.4}\selectfont,anchor=east,inner xsep=3.8pt,inner ysep=1.5pt]
-  at (17.22,7.98) {$H_g$ heads};
+% Self-attention 3-way split bar from Box 3 input (y=7.88) into V, K, Q stacked Linear projections
+\draw[slate600,line width=0.8pt] (11.94,7.88) -- (15.52,7.88);
+\draw[-{Latex[length=1.15mm,width=0.85mm]},slate600,line width=0.72pt] (12.78,7.88) -- (12.78,7.75);
+\draw[-{Latex[length=1.15mm,width=0.85mm]},slate600,line width=0.72pt] (14.15,7.88) -- (14.15,7.75);
+\draw[-{Latex[length=1.15mm,width=0.85mm]},slate600,line width=0.72pt] (15.52,7.88) -- (15.52,7.75);
 
-\node[align=center,font=\sffamily\fontsize{7.3}{8.9}\selectfont,text=slate700]
-  at (14.77,7.43) {Pre-LN Exact-Dense Stack\\Causal mask $\mathcal{M}^g$ + biases $G^g, \Psi^{\mathrm{cnt},(h,g)}$};
+% Row 1: Stacked Linear (V, K, Q) projections (Vaswani multi-head linear deck)
+\foreach \xc/\lbl in {12.78/$V$,14.15/$K$,15.52/$Q$}{
+  \draw[fill=indigo50,draw=indigo400!80,line width=0.55pt,rounded corners=2.2pt]
+    ({\xc-0.45+0.10},7.47) rectangle ({\xc+0.45+0.10},7.75);
+  \draw[fill=indigo100!70,draw=indigo400,line width=0.6pt,rounded corners=2.2pt]
+    ({\xc-0.45+0.05},7.43) rectangle ({\xc+0.45+0.05},7.71);
+  \draw[fill=white,draw=indigo600,line width=0.75pt,rounded corners=2.2pt]
+    ({\xc-0.45},7.39) rectangle ({\xc+0.45},7.67);
+  \node[font=\sffamily\bfseries\fontsize{6.6}{7.4}\selectfont,text=indigo800]
+    at (\xc,7.53) {Linear \lbl};
+  \draw[-{Latex[length=1.35mm,width=1.0mm]},indigo600,line width=0.8pt]
+    (\xc,7.39) -- (\xc,7.13);
+}
 
-% Multi-head strip inside Box 5
-\node[pill,fill=indigo50,draw=indigo400,line width=0.65pt,text=indigo800,
-      font=\sffamily\fontsize{7.3}{8.4}\selectfont,inner xsep=4pt]
-  at (14.77,6.81) {$H_g$ set-attn heads: $[\,h_0 \mid \cdots \mid h_{H_g-1}\,]$};
+% Row 2: Stacked Scaled Dot-Product Attention cards (Vaswani h-head deck + right brace H_g)
+\draw[fill=indigo50,draw=indigo400!85,line width=0.65pt,rounded corners=3.5pt]
+  (12.32,6.70) rectangle (16.26,7.22);
+\draw[fill=indigo100!80,draw=indigo400,line width=0.7pt,rounded corners=3.5pt]
+  (12.24,6.64) rectangle (16.18,7.16);
+\draw[fill=indigo100,draw=indigo600,line width=0.95pt,rounded corners=3.5pt]
+  (12.16,6.58) rectangle (16.10,7.10);
+\node[align=center,font=\sffamily\fontsize{6.7}{7.7}\selectfont,text=indigo800]
+  at (14.13,6.84) {\textbf{Scaled Dot-Product Attn}\\{\fontsize{6.0}{6.9}\selectfont Mask $\mathcal{M}^g + G^g + \Psi^{\mathrm{cnt},(h,g)}$}};
+% Right Vaswani curly brace labeling H_g parallel attention heads
+\draw[decorate,decoration={brace,amplitude=3.2pt},indigo600,line width=0.9pt]
+  (16.32,7.22) -- (16.32,6.58)
+  node[midway,right=3.2pt,font=\sffamily\bfseries\fontsize{7.4}{8.2}\selectfont,text=indigo800] {$H_g$};
 
-% Bottom state badge inside Box 5
+% Vaswani-style multiple parallel head arrows -> Concat
+\draw[-{Latex[length=1.3mm,width=0.95mm]},indigo400,line width=0.7pt] (13.34,6.58) -- (13.34,6.30);
+\draw[-{Latex[length=1.3mm,width=0.95mm]},indigo500,line width=0.75pt] (13.58,6.58) -- (13.58,6.30);
+\draw[-{Latex[length=1.35mm,width=1.0mm]},indigo600,line width=0.85pt] (13.82,6.58) -- (13.82,6.30);
+
+% Row 3: Concat -> Linear (W_out) + FFN (Pre-LN residual block)
+\draw[fill=amber100!85,draw=amber600,line width=0.75pt,rounded corners=3pt]
+  (12.78,5.98) rectangle (14.38,6.30);
+\node[font=\sffamily\bfseries\fontsize{7.0}{7.8}\selectfont,text=amber800]
+  at (13.58,6.14) {Concat};
+\draw[-{Latex[length=1.4mm,width=1.0mm]},indigo600,line width=0.8pt] (14.38,6.14) -- (14.68,6.14);
+\draw[fill=indigo50,draw=indigo500,line width=0.75pt,rounded corners=3pt]
+  (14.68,5.98) rectangle (17.08,6.30);
+\node[font=\sffamily\bfseries\fontsize{6.6}{7.4}\selectfont,text=indigo800]
+  at (15.88,6.14) {Linear + FFN (Res)};
+
+% Arrow down to processed states pill
+\draw[-{Latex[length=1.4mm,width=1.0mm]},indigo600,line width=0.85pt] (15.88,5.98) -- (15.88,5.76);
+
+% Row 4: Output states pill inside Box 5
 \node[pill,fill=indigo100,draw=indigo500,line width=0.7pt,text=indigo800,
-      font=\sffamily\bfseries\fontsize{8.3}{9.3}\selectfont]
-  at (14.77,6.25) {States $z_m^{K,g} \in \mathbb{R}^{D_g}$};
+      font=\sffamily\bfseries\fontsize{7.7}{8.7}\selectfont,inner ysep=1.7pt]
+  at (14.60,5.58) {States $z_m^{K,g} \in \mathbb{R}^{D_g}$};
 
-% --- Inside Group g: Box 6 (Learned Router, width = 4.66cm: 18.06 .. 22.72) ---
-\draw[fill=purple50,draw=purple600,line width=1.15pt,rounded corners=5pt,softshadow]
-  (18.06,5.90) rectangle (22.72,8.24);
-\node[font=\sffamily\bfseries\fontsize{8.5}{9.5}\selectfont,text=purple800]
-  at (20.39,7.98) {6. Learned Router (Multi-Head)};
+% --- Inside Group g: Box 6 (Learned Router, Single-Stage + Vaswani Stacked H_g Heads) ---
+% Single stage (NO Kx repetition); V, K, Q ordered left-to-right matching Vaswani MHA zoom-in!
+\draw[fill=purple50,draw=purple600,line width=1.2pt,rounded corners=5.5pt,softshadow]
+  (17.84,5.34) rectangle (22.76,8.26);
+% Header bar
+\fill[purple100,rounded corners=4.5pt] (17.87,7.96) rectangle (22.73,8.23);
+\fill[purple100] (17.87,7.96) rectangle (22.73,8.07);
+\draw[purple400!75,line width=0.5pt] (17.87,7.96) -- (22.73,7.96);
+\node[anchor=west,font=\sffamily\bfseries\fontsize{7.1}{8.1}\selectfont,text=purple800]
+  at (17.92,8.10) {6. Learned Router};
+\node[pill,fill=purple600,draw=purple800,line width=0.55pt,text=white,
+      font=\sffamily\bfseries\fontsize{6.3}{7.2}\selectfont,anchor=east,inner xsep=2.8pt,inner ysep=1.2pt]
+  at (22.67,8.10) {$1{\times}$ stage};
 
-\node[pill,fill=white,draw=purple400!80,line width=0.6pt,text=slate800,
-      font=\sffamily\fontsize{7.9}{8.9}\selectfont,inner xsep=4.5pt,inner ysep=1.8pt]
-  at (20.39,7.51) {{\color{amber700}\textbf{$Q$}}:\,$h_t^{(0)} \;\bullet\; ${\color{teal700}\textbf{$K$}}:\,$\widetilde{z}_m^{0,g} \;\bullet\; ${\color{indigo800}\textbf{$V$}}:\,$z_m^{K,g}$};
+% Row 1: V (Slice, NO Linear!) | K (Stacked Linear W_{K,r}) | Q (Stacked Linear W_{Q,r})
+% V: direct head slice (no value projection, faithful to router.py)
+\draw[fill=indigo50,draw=indigo500,dashed,line width=0.75pt,rounded corners=2.2pt]
+  (18.02,7.39) rectangle (19.06,7.67);
+\node[font=\sffamily\bfseries\fontsize{6.5}{7.3}\selectfont,text=indigo800]
+  at (18.54,7.53) {Slice $V$};
+\draw[-{Latex[length=1.35mm,width=1.0mm]},indigo600,line width=0.8pt]
+  (18.54,7.39) -- (18.54,7.13);
 
-\node[font=\sffamily\fontsize{8.0}{9.1}\selectfont,text=purple900]
-  at (20.39,7.07) {Fiber $\mathcal{C}_t^g$: local $\mid$ global};
+% K: stacked Linear W_{K,r} (teal-accented input from Box 3; K drop at x=19.90 clears title!)
+\draw[fill=purple100!55,draw=purple400!80,line width=0.55pt,rounded corners=2.2pt]
+  (19.44,7.47) rectangle (20.48,7.75);
+\draw[fill=purple100!90,draw=purple400,line width=0.6pt,rounded corners=2.2pt]
+  (19.39,7.43) rectangle (20.43,7.71);
+\draw[fill=white,draw=teal600,line width=0.75pt,rounded corners=2.2pt]
+  (19.34,7.39) rectangle (20.38,7.67);
+\node[font=\sffamily\bfseries\fontsize{6.5}{7.3}\selectfont,text=teal700]
+  at (19.86,7.53) {Linear $K$};
+\draw[-{Latex[length=1.35mm,width=1.0mm]},teal600,line width=0.8pt]
+  (19.86,7.39) -- (19.86,7.13);
 
-\node[pill,fill=purple100,draw=purple400,line width=0.65pt,text=purple800,
-      font=\sffamily\fontsize{7.0}{8.0}\selectfont,inner xsep=3pt,inner ysep=1.7pt]
-  at (20.39,6.64) {$H_g$ routing heads ($u{\in}\mathcal{U}_g$, $\tau_{r,\mathrm{eff}}$, top-$k$)};
+% Q: stacked Linear W_{Q,r} (amber-accented input from Thin Anchor)
+\draw[fill=purple100!55,draw=purple400!80,line width=0.55pt,rounded corners=2.2pt]
+  (20.72,7.47) rectangle (21.76,7.75);
+\draw[fill=purple100!90,draw=purple400,line width=0.6pt,rounded corners=2.2pt]
+  (20.67,7.43) rectangle (21.71,7.71);
+\draw[fill=white,draw=amber600,line width=0.75pt,rounded corners=2.2pt]
+  (20.62,7.39) rectangle (21.66,7.67);
+\node[font=\sffamily\bfseries\fontsize{6.5}{7.3}\selectfont,text=amber800]
+  at (21.14,7.53) {Linear $Q$};
+\draw[-{Latex[length=1.35mm,width=1.0mm]},amber600,line width=0.8pt]
+  (21.14,7.39) -- (21.14,7.13);
 
+% Row 2: Stacked Router Dot-Product Attention cards (Vaswani h-head deck + right brace H_g)
+\draw[fill=purple100!55,draw=purple400!85,line width=0.65pt,rounded corners=3.5pt]
+  (18.18,6.70) rectangle (21.86,7.22);
+\draw[fill=purple100,draw=purple400,line width=0.7pt,rounded corners=3.5pt]
+  (18.10,6.64) rectangle (21.78,7.16);
+\draw[fill=purple200!80,draw=purple600,line width=0.95pt,rounded corners=3.5pt]
+  (18.02,6.58) rectangle (21.70,7.10);
+\node[align=center,font=\sffamily\fontsize{6.7}{7.7}\selectfont,text=purple900]
+  at (19.86,6.84) {\textbf{Router Dot-Product Attn}\\{\fontsize{6.0}{6.9}\selectfont Fiber $\mathcal{C}_t^g$ (local$\mid$global), $\tau_{r,\mathrm{eff}}$, top-$k$}};
+% Right Vaswani curly brace labeling H_g parallel routing heads (separate params)
+\draw[decorate,decoration={brace,amplitude=3.2pt},purple600,line width=0.9pt]
+  (21.92,7.22) -- (21.92,6.58)
+  node[midway,right=3.0pt,font=\sffamily\bfseries\fontsize{7.4}{8.2}\selectfont,text=purple800] {$H_g$};
+
+% Vaswani-style multiple parallel routing-head arrows -> Concat
+\draw[-{Latex[length=1.3mm,width=0.95mm]},purple400,line width=0.7pt] (19.62,6.58) -- (19.62,6.28);
+\draw[-{Latex[length=1.3mm,width=0.95mm]},purple500,line width=0.75pt] (19.86,6.58) -- (19.86,6.28);
+\draw[-{Latex[length=1.35mm,width=1.0mm]},purple600,line width=0.85pt] (20.10,6.58) -- (20.10,6.28);
+\node[anchor=west,font=\sffamily\itshape\fontsize{5.8}{6.6}\selectfont,text=purple800]
+  at (20.22,6.39) {$r_t^{u,g}\!\in\!\mathbb{R}^{d_a}$};
+
+% Row 3: Concat (no per-group output Linear; W_o is in Box 7)
+\draw[fill=amber100!85,draw=amber600,line width=0.75pt,rounded corners=3pt]
+  (19.06,5.96) rectangle (20.66,6.28);
+\node[font=\sffamily\bfseries\fontsize{7.0}{7.8}\selectfont,text=amber800]
+  at (19.86,6.12) {Concat};
+\node[anchor=west,font=\sffamily\fontsize{6.1}{6.9}\selectfont,text=slate500]
+  at (20.74,6.12) {(no $W_{\mathrm{out}}$)};
+
+% Arrow down to routed group vector pill
+\draw[-{Latex[length=1.4mm,width=1.0mm]},purple600,line width=0.85pt] (19.86,5.96) -- (19.86,5.76);
+
+% Row 4: Output routed group vector pill inside Box 6
 \node[pill,fill=purple200,draw=purple500,line width=0.7pt,text=purple900,
-      font=\sffamily\bfseries\fontsize{8.3}{9.3}\selectfont]
-  at (20.39,6.18) {Concat $\to r_t^g \in \mathbb{R}^{D_g}$};
+      font=\sffamily\bfseries\fontsize{7.8}{8.8}\selectfont,inner ysep=1.7pt]
+  at (19.86,5.58) {$r_t^g \in \mathbb{R}^{D_g}$};
 
 % --- Internal Arrows inside Group g (Strictly Planar, Zero Duplicates) ---
 % 2 -> 3
-\draw[flow] (7.46,7.18) -- (7.80,7.18);
+\draw[flow] (7.40,7.18) -- (7.72,7.18);
 % 2 -> 4 (token/bank supports feed set features)
-\draw[flowthin] (6.12,6.18) -- (6.12,5.88);
-% 3 -> 5
-\draw[flow] (11.70,7.18) -- (12.18,7.18);
-% SINGLE clean arrow 4 -> 5 (biases into Set-Attention stack)
-\draw[flow,draw=teal600,rounded corners=4pt] (11.70,5.34) -- (14.77,5.34) -- (14.77,5.72);
-\node[font=\sffamily\fontsize{7.8}{8.8}\selectfont,text=teal700,anchor=north]
-  at (13.25,5.30) {$G^g, \Psi^{\mathrm{cnt},(h,g)}$};
-% SINGLE clean dashed teal bypass 3 -> 6 (Router Keys K)
-\draw[tealbypass,rounded corners=4pt] (9.75,8.24) -- (9.75,8.60) -- (19.05,8.60) -- (19.05,8.24);
+\draw[flowthin] (6.09,6.18) -- (6.09,5.88);
+% 3 -> 5 (feeds 3-way self-attention split at y=7.88)
+\draw[flow,rounded corners=3pt] (11.56,7.88) -- (11.94,7.88);
+% SINGLE clean arrow 4 -> 5 (biases into Set-Attention stack, centered pill clears both borders!)
+\draw[flow,draw=teal600,rounded corners=4pt] (11.56,5.02) -- (14.15,5.02) -- (14.15,5.34);
+\node[fill=white,inner xsep=2.2pt,inner ysep=0.6pt,font=\sffamily\fontsize{6.4}{7.2}\selectfont,text=teal700]
+  at (12.84,5.02) {$G^g, \Psi^{\mathrm{cnt},(h,g)}$};
+% SINGLE clean dashed teal bypass 3 -> 6 (Router Keys K -> Linear K inside Box 6)
+\draw[tealbypass,rounded corners=4pt] (9.64,8.24) -- (9.64,8.60) -- (19.90,8.60) -- (19.90,7.75);
 \node[pill,fill=teal50,draw=teal400,line width=0.65pt,text=teal700,
       font=\sffamily\bfseries\fontsize{8.1}{9.1}\selectfont,inner xsep=4.5pt,inner ysep=1.5pt]
   at (14.40,8.60) {Router Keys $K$: $\widetilde{z}_m^{0,g}$};
-% 5 -> 6 (Values V)
-\draw[indigoflow] (17.56,7.07) -- (18.06,7.07);
-\node[font=\sffamily\bfseries\fontsize{8.6}{9.4}\selectfont,text=indigo800,above=1pt]
-  at (17.81,7.09) {$V$};
+% 5 -> 6 (Values V -> Slice V inside Box 6, clean air around V badge)
+\draw[indigoflow,rounded corners=3pt] (17.26,5.58) -- (17.55,5.58) -- (17.55,7.53) -- (18.02,7.53);
+\node[pill,fill=indigo50,draw=indigo400,line width=0.55pt,text=indigo800,
+      font=\sffamily\bfseries\fontsize{6.9}{7.7}\selectfont,inner xsep=2.0pt,inner ysep=0.9pt]
+  at (17.55,6.55) {$V$};
 
 % ==============================================================================
 % 3. FAN-OUT ARROWS (Box 1 -> Resolution Groups)
@@ -337,7 +444,7 @@
 % 5. FAN-IN ARROWS (Resolution Groups -> Box 7 Concat)
 % ==============================================================================
 \draw[purpleflow,rounded corners=5pt] (22.88,9.74) -- (23.34,9.74) -- (23.34,8.52) -- (23.88,8.52);
-\draw[purpleflow,rounded corners=5pt] (22.72,7.07) -- (23.34,7.07) -- (23.34,8.32) -- (23.88,8.32);
+\draw[purpleflow,rounded corners=5pt] (22.76,5.56) -- (23.34,5.56) -- (23.34,8.32) -- (23.88,8.32);
 \draw[purpleflow,rounded corners=5pt] (22.88,4.36) -- (23.34,4.36) -- (23.34,8.12) -- (23.88,8.12);
 
 % ==============================================================================
@@ -356,12 +463,12 @@
 \node[font=\sffamily\bfseries\fontsize{8.2}{9.2}\selectfont,text=amber700,anchor=west]
   at (27.44,8.16) {$h_t^{(0)}$};
 
-% Dashed amber Q drop-down into Box 6 (passes cleanly through wide empty corridor at x=20.42!)
-\fill[amber600] (20.42,11.02) circle (2.0pt);
-\draw[amberbypass] (20.42,11.02) -- (20.42,8.24);
+% Dashed amber Q drop-down straight into Linear Q inside Box 6 (passes cleanly through corridor at x=21.05!)
+\fill[amber600] (21.05,11.02) circle (2.0pt);
+\draw[amberbypass] (21.05,11.02) -- (21.05,7.75);
 \node[pill,fill=amber100,draw=amber500,line width=0.7pt,text=amber800,
       font=\sffamily\bfseries\fontsize{8.2}{9.2}\selectfont,inner xsep=3.8pt,inner ysep=1.4pt]
-  at (20.42,8.60) {$Q$};
+  at (21.05,8.60) {$Q$};
 
 % ==============================================================================
 % 7. BOTTOM CONCRETE MINI-INSET
