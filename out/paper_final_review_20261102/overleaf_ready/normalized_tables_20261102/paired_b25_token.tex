@@ -1,0 +1,27 @@
+\begin{table}[t]
+\centering
+\caption{Paired b25$-$token differences (same applied seed) for all ten
+token-comparable workloads, with 95\% confidence intervals under the
+Student-$t$ convention $t_{0.975,n-1}\,\mathrm{sd}/\sqrt n$
+($t_{0.975,4}=2.776$ over the five shared applied seeds). Positive $\Delta$PPL favors token; negative favors b25.}
+\label{tab:paired-b25-token}
+\footnotesize
+\begin{tabular}{lrrrl}
+\toprule
+$L$/$B$ & $n$ & $\Delta$PPL & $\Delta$VRAM (MiB) & resolved direction (CI excl.\ 0) \\
+\midrule
+512/3 & 5 & $-104.3\pm29.1$ & $+78\pm0$ & b25 \\
+512/4 & 5 & $-88.6\pm50.7$ & $+98\pm0$ & b25 \\
+512/16 & 5 & $+46.1\pm24.4$ & $+387\pm0$ & token \\
+1024/3 & 5 & $-18.9\pm60.4$ & $+43\pm0$ & neither \\
+1024/4 & 5 & $+39.4\pm85.0$ & $+46\pm0$ & neither \\
+2048/3 & 5 & $-2.3\pm46.9$ & $-378\pm0$ & neither \\
+2048/4 & 5 & $-26.5\pm48.1$ & $-517\pm0$ & neither \\
+3584/3 & 5 & $-51.8\pm54.9$ & $-1860\pm0$ & neither \\
+3584/4 & 5 & $-20.9\pm44.3$ & $-2506\pm0$ & neither \\
+4096/3 & 5 & $-44.7\pm44.0$ & $-2590\pm0$ & b25 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+

@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\caption{Post-hoc b50-minus-token comparison across all ten token-comparable WikiText-2 workloads at epoch 10, using the same five applied seeds. Intervals are paired 95\% Student-$t$ intervals, without multiplicity adjustment. Relative PPL change is $100(\overline{P}_{\mathrm{b50}}/\overline{P}_{\mathrm{token}}-1)$; peak-VRAM saving is $100(1-\overline{M}_{\mathrm{b50}}/\overline{M}_{\mathrm{token}})$, computed from unrounded seed means. Negative PPL changes and positive memory savings favor b50.}
+\label{tab:paired-b50-token}
+\small
+\begin{tabular}{rrrrr}
+\toprule
+$L$/$B$ & $\Delta$PPL & Paired 95\% CI & PPL change (\%) & Memory saved (\%) \\
+\midrule
+512/3 & $-92.3$ & $[-145.4, -39.2]$ & $-8.81$ & $0.31$ \\
+512/4 & $-17.4$ & $[-52.0, 17.2]$ & $-1.70$ & $0.51$ \\
+512/16 & $+82.7$ & $[48.0, 117.5]$ & $+10.15$ & $0.65$ \\
+1024/3 & $-8.9$ & $[-34.4, 16.7]$ & $-0.90$ & $4.06$ \\
+1024/4 & $+31.8$ & $[-34.0, 97.6]$ & $+3.42$ & $4.35$ \\
+2048/3 & $+69.3$ & $[-16.7, 155.4]$ & $+7.34$ & $10.31$ \\
+2048/4 & $+19.3$ & $[-25.2, 63.9]$ & $+2.05$ & $10.49$ \\
+3584/3 & $-10.5$ & $[-81.9, 60.9]$ & $-1.11$ & $16.17$ \\
+3584/4 & $+8.1$ & $[-29.4, 45.6]$ & $+0.90$ & $16.30$ \\
+4096/3 & $+12.5$ & $[-35.3, 60.2]$ & $+1.37$ & $17.56$ \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,25 @@
+\begin{table}[t]
+\centering
+\caption{Recall-target/non-recall-target decomposition of the all-target NLL difference versus
+token attention, $\Delta_{\mathrm{all}}=w\Delta_{\mathrm{recall}}+(1-w)\Delta_{\mathrm{nonrecall}}$,
+for both the local recipe (Table~\ref{tab:mrp2-ar-hits}) and the
+global-recipe bridge ($w=0.076$ in both). The last column
+reconstructs $\Delta_{\mathrm{all}}$ from the two weighted terms as a
+check.}
+\label{tab:ar-decomposition}
+\footnotesize
+\begin{tabular}{llrrrr}
+\toprule
+recipe & row & $\Delta_{\mathrm{all}}$ & $w\Delta_{\mathrm{recall}}$ & $(1-w)\Delta_{\mathrm{nonrecall}}$ & sum \\
+\midrule
+local & b0 & $+0.0112$ & $+0.0108$ & $+0.0005$ & $+0.0113$ \\
+local & b25 & $-0.0155$ & $+0.0104$ & $-0.0259$ & $-0.0155$ \\
+local & b100 & $+0.3654$ & $+0.0327$ & $+0.3327$ & $+0.3655$ \\
+bridge & b0 & $+0.1675$ & $+0.0132$ & $+0.1542$ & $+0.1674$ \\
+bridge & b25 & $+0.1497$ & $+0.0111$ & $+0.1386$ & $+0.1497$ \\
+bridge & b75 & $+0.2170$ & $+0.0177$ & $+0.1992$ & $+0.2170$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+

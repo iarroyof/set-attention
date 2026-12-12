@@ -1,0 +1,27 @@
+\begin{table}[t]
+\centering
+\caption{LCA calibration and mechanistic-probe cascade at $L=1024$.  All probe
+rows are the \texttt{b25} Mr.SRA configuration (six fine/two coarse heads) at seed $0$ and $2000$
+updates; the prespecified calibration row spans all head allocations and
+seeds $0,\ldots,2$ under the local recipe
+(local fiber, top-$k{=}16$, final-token loss).
+Chance accuracy is $0.5$.  Single-seed probe values are diagnostic; the multi-seed follow-up is reported in the text.}
+\label{tab:lca-calibration-probes}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llr@{}}
+\toprule
+Probe & Configuration change & Val.\ acc.\ \\
+\midrule
+Prespecified calibration & local recipe, all Mr.SRA configurations & $0.483$--$0.524$ \\
+Router-dense probe & global fiber, dense score mode, top-$k{=}16$ & $0.498$ \\
+P1 & ${}+{}$ full routing (top-$k{=}1023$) & $0.827$ \\
+P2 & ${}+{}$ prefix supervision (top-$k{=}16$) & $0.787$ \\
+P2 token control & prefix supervision, dense-score-mode token control & $0.903$ \\
+P3 & oracle count token at position $L{-}2$ (top-$k{=}16$, final-token loss) & $0.985$ \\
+Combined & full routing ${}+{}$ prefix supervision & $0.936$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+

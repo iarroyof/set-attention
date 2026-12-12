@@ -1,0 +1,40 @@
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.18}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+$L$ / batch & Token & b0 & b25 & b50 & b75 & b100 \\
+\midrule
+512/B3 & \begin{tabular}{@{}c@{}}1048.0$\pm$30.0\\{\scriptsize 3.1 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}1040.0$\pm$42.1\\{\scriptsize 3.2 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}\textbf{943.7$\pm$26.4}\\{\scriptsize 3.2 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}955.8$\pm$40.5\\{\scriptsize 3.1 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}1080.6$\pm$15.9\\{\scriptsize 3.0 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}1517.9$\pm$50.5\\{\scriptsize \textbf{2.9 GiB}}\end{tabular} \\
+\addlinespace[1pt]
+512/B4 & \begin{tabular}{@{}c@{}}1022.0$\pm$19.9\\{\scriptsize 3.9 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}1015.7$\pm$51.0\\{\scriptsize 4.0 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}\textbf{933.4$\pm$38.1}\\{\scriptsize 4.0 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}1004.6$\pm$38.7\\{\scriptsize 3.9 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}1107.2$\pm$33.7\\{\scriptsize 3.8 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}1506.0$\pm$43.6\\{\scriptsize \textbf{3.6 GiB}}\end{tabular} \\
+\addlinespace[1pt]
+512/B16 & \begin{tabular}{@{}c@{}}\textbf{815.6$\pm$34.3}\\{\scriptsize 13.1 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}881.2$\pm$33.2\\{\scriptsize 13.6 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}861.6$\pm$24.2\\{\scriptsize 13.5 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}898.3$\pm$44.8\\{\scriptsize 13.0 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}972.4$\pm$27.7\\{\scriptsize 12.7 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}1260.7$\pm$28.2\\{\scriptsize \textbf{11.7 GiB}}\end{tabular} \\
+\addlinespace[1pt]
+1024/B3 & \begin{tabular}{@{}c@{}}988.0$\pm$23.8\\{\scriptsize 6.1 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}987.6$\pm$22.5\\{\scriptsize 6.3 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}\textbf{969.2$\pm$41.9}\\{\scriptsize 6.1 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}979.2$\pm$30.1\\{\scriptsize 5.8 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}1101.0$\pm$37.8\\{\scriptsize 5.6 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}1490.5$\pm$54.5\\{\scriptsize \textbf{5.1 GiB}}\end{tabular} \\
+\addlinespace[1pt]
+1024/B4 & \begin{tabular}{@{}c@{}}\textbf{929.2$\pm$9.7}\\{\scriptsize 7.8 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}941.1$\pm$22.4\\{\scriptsize 8.1 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}968.7$\pm$60.5\\{\scriptsize 7.9 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}961.0$\pm$50.8\\{\scriptsize 7.5 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}1054.2$\pm$44.7\\{\scriptsize 7.1 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}1437.2$\pm$22.0\\{\scriptsize \textbf{6.5 GiB}}\end{tabular} \\
+\addlinespace[1pt]
+2048/B3 & \begin{tabular}{@{}c@{}}944.8$\pm$28.3\\{\scriptsize 13.9 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}973.5$\pm$28.8\\{\scriptsize 14.3 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}\textbf{942.5$\pm$32.7}\\{\scriptsize 13.5 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}1014.1$\pm$65.7\\{\scriptsize 12.4 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}1077.3$\pm$43.9\\{\scriptsize 11.5 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}1354.8$\pm$49.3\\{\scriptsize \textbf{9.9 GiB}}\end{tabular} \\
+\addlinespace[1pt]
+2048/B4 & \begin{tabular}{@{}c@{}}942.8$\pm$15.6\\{\scriptsize 18.2 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}956.5$\pm$27.4\\{\scriptsize 18.8 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}\textbf{916.4$\pm$27.1}\\{\scriptsize 17.7 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}962.1$\pm$41.8\\{\scriptsize 16.3 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}1043.9$\pm$39.3\\{\scriptsize 15.0 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}1335.8$\pm$42.1\\{\scriptsize \textbf{13.0 GiB}}\end{tabular} \\
+\addlinespace[1pt]
+3584/B3 & \begin{tabular}{@{}c@{}}945.3$\pm$18.8\\{\scriptsize 30.3 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}913.4$\pm$23.2\\{\scriptsize 31.1 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}\textbf{893.5$\pm$26.8}\\{\scriptsize 28.5 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}934.8$\pm$42.5\\{\scriptsize 25.4 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}1006.4$\pm$26.9\\{\scriptsize 22.4 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}1277.4$\pm$55.8\\{\scriptsize \textbf{18.4 GiB}}\end{tabular} \\
+\addlinespace[1pt]
+3584/B4 & \begin{tabular}{@{}c@{}}896.6$\pm$19.7\\{\scriptsize 40.1 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}894.9$\pm$30.2\\{\scriptsize 41.2 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}\textbf{875.7$\pm$22.8}\\{\scriptsize 37.7 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}904.7$\pm$26.3\\{\scriptsize 33.6 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}993.5$\pm$32.6\\{\scriptsize 29.6 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}1238.9$\pm$53.2\\{\scriptsize \textbf{24.3 GiB}}\end{tabular} \\
+\addlinespace[1pt]
+4096/B3 & \begin{tabular}{@{}c@{}}909.3$\pm$28.8\\{\scriptsize 37.1 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}898.5$\pm$33.8\\{\scriptsize 38.0 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}\textbf{864.6$\pm$21.7}\\{\scriptsize 34.5 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}921.7$\pm$38.9\\{\scriptsize 30.6 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}996.1$\pm$35.9\\{\scriptsize 26.7 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}1288.1$\pm$18.1\\{\scriptsize \textbf{21.6 GiB}}\end{tabular} \\
+\addlinespace[1pt]
+4096/B4 & -- & -- & -- & \begin{tabular}{@{}c@{}}\textbf{893.2$\pm$39.3}\\{\scriptsize 40.4 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}976.8$\pm$33.3\\{\scriptsize 35.3 GiB}\end{tabular} & \begin{tabular}{@{}c@{}}1267.8$\pm$21.9\\{\scriptsize \textbf{28.5 GiB}}\end{tabular} \\
+\addlinespace[1pt]
+\bottomrule
+\end{tabular}%
+}
+\caption{Mr.SRA matrix under the materialized exact-dense backend. Each cell gives validation PPL on the first line and peak training VRAM on the second line. Each endpoint-valid cell uses seeds 0--4, 10 epochs, and matched $D=384/K=6/H=8$/CE-only/anchor--span/token-MLP-off controls. \texttt{b0} is all-fine; \texttt{b25}--\texttt{b75} are mixed fine/coarse head allocations; \texttt{b100} is all-coarse. Bold on the first line marks the lowest available PPL in that workload; bold on the second line marks the lowest peak VRAM. Missing L4096/B4 token, b0, and b25 entries reflect the materialized exact-dense memory boundary rather than failed statistical endpoints.}
+\label{tab:sd-grid-final-matrix}
+\end{table*}
+
+

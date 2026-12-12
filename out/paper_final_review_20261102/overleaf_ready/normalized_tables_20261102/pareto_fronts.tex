@@ -1,0 +1,27 @@
+\begin{table}[t]
+\centering
+\caption{Per-workload Pareto front over (PPL, peak VRAM) among
+\{token, b0, \ldots, b100\}; lower is better on both axes. b0 is
+Pareto-dominated in every workload with a b0 result.}
+\label{tab:pareto-fronts}
+\footnotesize
+\begin{tabular}{ll}
+\toprule
+$L$/$B$ & Pareto front (best to worst PPL) \\
+\midrule
+512/3 & b25, b50, b75, b100 \\
+512/4 & b25, b50, b75, b100 \\
+512/16 & token, b50, b75, b100 \\
+1024/3 & b25, b50, b75, b100 \\
+1024/4 & token, b50, b75, b100 \\
+2048/3 & b25, b50, b75, b100 \\
+2048/4 & b25, b50, b75, b100 \\
+3584/3 & b25, b50, b75, b100 \\
+3584/4 & b25, b50, b75, b100 \\
+4096/3 & b25, b50, b75, b100 \\
+4096/4 & b50, b75, b100 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
