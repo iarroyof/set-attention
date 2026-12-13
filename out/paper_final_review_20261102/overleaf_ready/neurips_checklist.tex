@@ -22,8 +22,9 @@ The checklist answers below describe the current manuscript and artifact state.
 \item {\bf Limitations}
     \item[] Question: Does the paper discuss the limitations of the work performed by the authors?
     \item[] Answer: \answerYes{}
-    \item[] Justification: The Discussion and Limitations section
-    (Section~\ref{sec:discussion-limitations}) and the appendix limitations
+    \item[] Justification: Section~\ref{sec:discussion-limitations}
+    (Discussion, Limitations, and Conclusion) and Appendices~\ref{sec:capacity-accounting},
+    \ref{app:reproducibility}, and~\ref{app:timing-audit}
     distinguish task scope, dense quadratic costs, censored runs, host
     effects, and unsupported mechanism claims.
     \item[] Guidelines:
@@ -60,8 +61,7 @@ The checklist answers below describe the current manuscript and artifact state.
     \item[] Answer: \answerYes{}
     \item[] Justification: The paper and supplement specify model equations,
     routing recipes, datasets, applied seeds, budgets, validation estimators,
-    and artifact provenance; fail-closed scanners exclude smoke and malformed
-    rows from reported evidence.
+    and artifact provenance.
     \item[] Guidelines:
     \begin{itemize}
         \item The answer NA means that the paper does not include experiments.
@@ -113,7 +113,7 @@ The checklist answers below describe the current manuscript and artifact state.
     \item[] Question: Does the paper report error bars suitably and correctly defined or other appropriate information about the statistical significance of the experiments?
     \item[] Answer: \answerYes{}
     \item[] Justification: Tables distinguish sample standard deviation from
-    95\% Student-$t$ intervals; the natural-AR gate uses a paired 10,000-draw
+    95\% Student-$t$ intervals; the repeated-bigram recall evaluation uses a paired 10,000-draw
     sequence-block bootstrap, and single-seed exceptions are labeled.
     \item[] Guidelines:
     \begin{itemize}
@@ -208,9 +208,10 @@ The checklist answers below describe the current manuscript and artifact state.
 \item {\bf New assets}
     \item[] Question: Are new assets introduced in the paper well documented and is the documentation provided alongside the assets?
     \item[] Answer: \answerNo{}
-    \item[] Justification: The new model code, experiment drivers, and
-    deterministic synthetic generator are documented internally, but the
-    public release package and its license are not yet complete.
+    \item[] Justification: Anonymized model code, configs, and synthetic task
+    generators with reproduction instructions accompany the supplementary
+    material (Item~5), while a public repository release with formal license
+    documentation is pending.
     \item[] Guidelines:
     \begin{itemize}
         \item The answer NA means that the paper does not release new assets.

@@ -1,10 +1,8 @@
 \begin{table}[t]
 \centering
 \caption{Bank-existence memory asymmetry: the four consecutive coarse-head-fraction steps
-(b0$\to$b25, \ldots, b75$\to$b100) in peak-VRAM GiB, for every evaluated
-workload with a complete five-allocation chain. Interior mean averages the two
-middle steps; first-deficit and last-excess are its gap from the first and
-last step; ratio is last-excess/first-deficit.}
+(\texttt{b0}$\to$\texttt{b25}, \ldots, \texttt{b75}$\to$\texttt{b100}) in peak-VRAM GiB, for every evaluated
+workload with a complete five-allocation chain. Step~1 (\texttt{b0}$\to$\texttt{b25}) saves less and step~4 (\texttt{b75}$\to$\texttt{b100}) saves more than the interior mean because instantiating or removing an entire resolution bank adds or removes its fixed FFN and linear-activation overhead (Corollary~\ref{cor:vram-crossover-length}). Interior mean averages the two middle steps; first-deficit and last-excess are its gap from the first and last step; ratio is last-excess/first-deficit.}
 \label{tab:vram-bank-steps}
 \scriptsize
 \begin{tabular}{lrrrrrrrr}

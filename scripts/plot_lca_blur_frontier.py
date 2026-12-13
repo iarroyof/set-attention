@@ -75,7 +75,7 @@ def main() -> None:
     def sy(value: float) -> float:
         return bottom + (value - ymin) / (ymax - ymin) * height
 
-    c.text(165, 371, "LCA blur allocation selects an interior quality-memory operating point", 13)
+    c.text(165, 371, "LCA head allocation selects an interior quality-memory operating point", 13)
     c.text(270, 20, "peak training VRAM (MiB)", 10)
     c.text(12, 340, "validation accuracy", 10)
 
@@ -140,7 +140,7 @@ def main() -> None:
     c.color(*PATH)
     c.line_width(1.5)
     c.line(112, 349, 135, 349)
-    c.text_colored(141, 346, "blur path: b25 to b100", SET, 8)
+    c.text_colored(141, 346, "allocation path: b25 to b100", SET, 8)
     c.color(*TOKEN)
     c.fill_polygon([(335, 354), (340, 349), (335, 344), (330, 349)])
     c.text(346, 346, "matched token control", 8)

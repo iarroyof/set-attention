@@ -12,9 +12,9 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
 endobj
 5 0 obj
-<< /Length 3975 >>
+<< /Length 3981 >>
 stream
-BT /F1 13 Tf 165.00 371.00 Td (LCA blur allocation selects an interior quality-memory operating point) Tj ET
+BT /F1 13 Tf 165.00 371.00 Td (LCA head allocation selects an interior quality-memory operating point) Tj ET
 BT /F1 10 Tf 270.00 20.00 Td (peak training VRAM \(MiB\)) Tj ET
 BT /F1 10 Tf 12.00 340.00 Td (validation accuracy) Tj ET
 0.120 0.120 0.120 rg 0.120 0.120 0.120 RG
@@ -116,7 +116,7 @@ BT /F1 9 Tf 395.00 123.00 Td (b100: minimum memory, but lower mean accuracy) Tj 
 1.50 w
 112.00 349.00 m 135.00 349.00 l S
 0.120 0.320 0.780 rg 0.120 0.320 0.780 RG
-BT /F1 8 Tf 141.00 346.00 Td (blur path: b25 to b100) Tj ET
+BT /F1 8 Tf 141.00 346.00 Td (allocation path: b25 to b100) Tj ET
 0.380 0.380 0.380 rg 0.380 0.380 0.380 RG
 335.00 354.00 m 340.00 349.00 l 335.00 344.00 l 330.00 349.00 l h f
 BT /F1 8 Tf 346.00 346.00 Td (matched token control) Tj ET
@@ -134,5 +134,5 @@ xref
 0000000311 00000 n 
 trailer << /Size 6 /Root 1 0 R >>
 startxref
-4338
+4344
 %%EOF

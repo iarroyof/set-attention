@@ -2,10 +2,9 @@
 \centering
 \caption{LCA global-recipe quadratic peak-VRAM share: two-parameter fits
 $\mathrm{VRAM}=aL+bL^2$ (no constant) over $L\in\{1024,2048,4096\}$
-(with-dropout rows, Table~\ref{tab:lca-frontier}) for token and b75. The
+(with-dropout rows, Table~\ref{tab:lca-frontier}) for token and \texttt{b75}. The
 measured $b_{\mathrm{b75}}/b_{\mathrm{token}}$ ratio exceeds the
-score-count-only prediction, quantifying the dense-score-mode router accounting gap
-discussed in Section~\ref{sec:discussion-limitations}.}
+score-count-only prediction, quantifying the additional dense-router intermediate memory beyond score-count accounting (Proposition~\ref{thm:main-exact-dense-memory-coefficient}, Appendix~\ref{sec:set-processing}).}
 \label{tab:lca-quadratic-share}
 \scriptsize
 \begin{tabular}{lrr}

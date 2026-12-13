@@ -42,7 +42,7 @@ The sum over ten epochs is therefore a timed-epoch total, not full launcher runt
 % src/train/loop.py, _update_diagnostics; baseline_token/transformer_lm.py,
 % forward and get_diagnostics. Both families collect diagnostics, with different work.
 \paragraph{Instrumentation and interpretation.}
-Both model families collect diagnostics, but set attention additionally tracks
+Both model families collect diagnostics, but Mr.SRA additionally tracks
 group-specific pooling, routing, parameters, and gradient probes. Thus, instrumentation
 is unequal and its contribution is not separately timed. Observed duration differences
 cannot be identified with an architectural slowdown, nor can they be attributed
@@ -72,7 +72,8 @@ $\sum_e t_{s,e}/3600$ across seeds. No epochs or outliers are excluded.
 \begin{longtable}{llrrr}
 \caption{Instrumented epoch durations for all ten comparable WikiText-2 workloads.
 Each row summarizes five seeds with ten epochs each. Seconds/epoch include
-training, validation and diagnostics; totals exclude work outside epoch timers.}
+training, validation and diagnostics; totals exclude work outside epoch timers.
+$^*$Unclipped symmetric Student-$t$ lower bound ($-587.6$\,s) is truncated at $0.0$ due to bimodal host contention across seeds ($787.6$--$5783.8$\,s).}
 \label{tab:timing-all-workloads}\\
 \toprule
 $L$/$B$ & Model & Seconds/epoch (mean $\pm$ SD) & 95\% CI (s) & Total (h) \\
@@ -84,185 +85,185 @@ $L$/$B$ & Model & Seconds/epoch (mean $\pm$ SD) & 95\% CI (s) & Total (h) \\
 \endhead
 \bottomrule
 \endfoot
-% ROW INPUT seed=0 SHA256=b10bd1a296bd6be2a9ed8e85a0a7030bc08fe4eed0c2888a3bf045f636651b24 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L512/sdgrid_seeded_v1_token_exact_L512_b3_seed0.csv
-% ROW INPUT seed=1 SHA256=2a8b97aa64614db6ffdb0ee863cb301bdd4c38f3861cf0b7a3ec64ae5e4bd88b /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L512/sdgrid_seeded_v1_token_exact_L512_b3_seed1.csv
-% ROW INPUT seed=2 SHA256=4083ec0c0177e4e99a7ae945094cdc1cd38aca66cec3c322306453241b05f6e6 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L512/sdgrid_seeded_v1_token_exact_L512_b3_seed2.csv
-% ROW INPUT seed=3 SHA256=d46c3723a21d83ffd23318a15cb2ce5d31fee5d19ea7049845442ed0a7e0fc6a /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L512/sdgrid_seeded_v1_token_exact_L512_b3_seed3.csv
-% ROW INPUT seed=4 SHA256=9b62baf50602048971bffe7ac13399b509845cf8e2608674bc9e7127d9aaa5d2 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L512/sdgrid_seeded_v1_token_exact_L512_b3_seed4.csv
+% ROW INPUT seed=0 SHA256=b10bd1a296bd6be2a9ed8e85a0a7030bc08fe4eed0c2888a3bf045f636651b24 out/paper_mechanisms/sd_grid_seeded_v1/token/L512/sdgrid_seeded_v1_token_exact_L512_b3_seed0.csv
+% ROW INPUT seed=1 SHA256=2a8b97aa64614db6ffdb0ee863cb301bdd4c38f3861cf0b7a3ec64ae5e4bd88b out/paper_mechanisms/sd_grid_seeded_v1/token/L512/sdgrid_seeded_v1_token_exact_L512_b3_seed1.csv
+% ROW INPUT seed=2 SHA256=4083ec0c0177e4e99a7ae945094cdc1cd38aca66cec3c322306453241b05f6e6 out/paper_mechanisms/sd_grid_seeded_v1/token/L512/sdgrid_seeded_v1_token_exact_L512_b3_seed2.csv
+% ROW INPUT seed=3 SHA256=d46c3723a21d83ffd23318a15cb2ce5d31fee5d19ea7049845442ed0a7e0fc6a out/paper_mechanisms/sd_grid_seeded_v1/token/L512/sdgrid_seeded_v1_token_exact_L512_b3_seed3.csv
+% ROW INPUT seed=4 SHA256=9b62baf50602048971bffe7ac13399b509845cf8e2608674bc9e7127d9aaa5d2 out/paper_mechanisms/sd_grid_seeded_v1/token/L512/sdgrid_seeded_v1_token_exact_L512_b3_seed4.csv
 512/3 & token & $58.4\pm0.7$ & $[57.5,59.3]$ & 0.162 \\
-% ROW INPUT seed=0 SHA256=fc74e1795771c59884193ed6da1ea53cbb9c039f04e1e5ec01d84057a24595f4 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b25_L512_exact_b3_seed0.csv
-% ROW INPUT seed=1 SHA256=c65275b52a95774eac968b633cc1c97fb06fff2b034b3a045de7301f90cf485a /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b25_L512_exact_b3_seed1.csv
-% ROW INPUT seed=2 SHA256=04598e0423f94b35cec260f583a50727347aac90a1a90887272dde16faad50d3 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b25_L512_exact_b3_seed2.csv
-% ROW INPUT seed=3 SHA256=4da1bf6a547e0fbb15c9c6ec471a06b8e5c4139be6b54d76e4c725cea3d1e76b /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b25_L512_exact_b3_seed3.csv
-% ROW INPUT seed=4 SHA256=2b86ba9d6bef57f5d79ec7a4ee45ae12af406019a07c3340aaa97fe925b5bd97 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b25_L512_exact_b3_seed4.csv
+% ROW INPUT seed=0 SHA256=fc74e1795771c59884193ed6da1ea53cbb9c039f04e1e5ec01d84057a24595f4 out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b25_L512_exact_b3_seed0.csv
+% ROW INPUT seed=1 SHA256=c65275b52a95774eac968b633cc1c97fb06fff2b034b3a045de7301f90cf485a out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b25_L512_exact_b3_seed1.csv
+% ROW INPUT seed=2 SHA256=04598e0423f94b35cec260f583a50727347aac90a1a90887272dde16faad50d3 out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b25_L512_exact_b3_seed2.csv
+% ROW INPUT seed=3 SHA256=4da1bf6a547e0fbb15c9c6ec471a06b8e5c4139be6b54d76e4c725cea3d1e76b out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b25_L512_exact_b3_seed3.csv
+% ROW INPUT seed=4 SHA256=2b86ba9d6bef57f5d79ec7a4ee45ae12af406019a07c3340aaa97fe925b5bd97 out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b25_L512_exact_b3_seed4.csv
 512/3 & b25 & $3990.8\pm1901.2$ & $[1630.2,6351.5]$ & 11.086 \\
-% ROW INPUT seed=0 SHA256=87400670b0e78810854244abaa07f4f1df5b36ddb5f80b16b0d5150400e8c155 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b50_L512_exact_b3_seed0.csv
-% ROW INPUT seed=1 SHA256=228b27710761c2a1653c5971f4ac09d42372fb86c13dbfd8b2d57a3c5427cf6b /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b50_L512_exact_b3_seed1.csv
-% ROW INPUT seed=2 SHA256=3bc7172b4735def08630e9f2055ce9ac0072f85745fa5ea880212d65d3883aa6 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b50_L512_exact_b3_seed2.csv
-% ROW INPUT seed=3 SHA256=84df64a121edfbe5c7c0d894c50775dd295fb553946b0efe6b40bef0a36e08db /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b50_L512_exact_b3_seed3.csv
-% ROW INPUT seed=4 SHA256=518d28c5c85e057225282b9b66a64e229fd2282ef04584359dcb112460c4e36a /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b50_L512_exact_b3_seed4.csv
-512/3 & b50 & $2797.4\pm2726.2$ & $[-587.6,6182.3]$ & 7.770 \\
-% ROW INPUT seed=0 SHA256=4982b5012f40b06e1c13fbc8f57bf3c1aae8262ac0cd064cd43d89464c9e0e46 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L512/sdgrid_seeded_v1_token_exact_L512_b4_seed0.csv
-% ROW INPUT seed=1 SHA256=24ca17ff249c80a026617a6cf33f28a082cad4582735bfe905f577e759303907 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L512/sdgrid_seeded_v1_token_exact_L512_b4_seed1.csv
-% ROW INPUT seed=2 SHA256=eaedff2a4a59513732752f82f336d3092e715882616c0621904b465a55c43156 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L512/sdgrid_seeded_v1_token_exact_L512_b4_seed2.csv
-% ROW INPUT seed=3 SHA256=09c3416f81ea071170ab1d627819a0498d355cedeaa5227693d1459e65fdfab4 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L512/sdgrid_seeded_v1_token_exact_L512_b4_seed3.csv
-% ROW INPUT seed=4 SHA256=03907b35083a0001203aff33aa86f8c12116d4f37615831df9fec018f5cdc1a2 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L512/sdgrid_seeded_v1_token_exact_L512_b4_seed4.csv
+% ROW INPUT seed=0 SHA256=87400670b0e78810854244abaa07f4f1df5b36ddb5f80b16b0d5150400e8c155 out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b50_L512_exact_b3_seed0.csv
+% ROW INPUT seed=1 SHA256=228b27710761c2a1653c5971f4ac09d42372fb86c13dbfd8b2d57a3c5427cf6b out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b50_L512_exact_b3_seed1.csv
+% ROW INPUT seed=2 SHA256=3bc7172b4735def08630e9f2055ce9ac0072f85745fa5ea880212d65d3883aa6 out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b50_L512_exact_b3_seed2.csv
+% ROW INPUT seed=3 SHA256=84df64a121edfbe5c7c0d894c50775dd295fb553946b0efe6b40bef0a36e08db out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b50_L512_exact_b3_seed3.csv
+% ROW INPUT seed=4 SHA256=518d28c5c85e057225282b9b66a64e229fd2282ef04584359dcb112460c4e36a out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b50_L512_exact_b3_seed4.csv
+512/3 & b50 & $2797.4\pm2726.2$ & $[0.0^*,6182.3]$ & 7.770 \\
+% ROW INPUT seed=0 SHA256=4982b5012f40b06e1c13fbc8f57bf3c1aae8262ac0cd064cd43d89464c9e0e46 out/paper_mechanisms/sd_grid_seeded_v1/token/L512/sdgrid_seeded_v1_token_exact_L512_b4_seed0.csv
+% ROW INPUT seed=1 SHA256=24ca17ff249c80a026617a6cf33f28a082cad4582735bfe905f577e759303907 out/paper_mechanisms/sd_grid_seeded_v1/token/L512/sdgrid_seeded_v1_token_exact_L512_b4_seed1.csv
+% ROW INPUT seed=2 SHA256=eaedff2a4a59513732752f82f336d3092e715882616c0621904b465a55c43156 out/paper_mechanisms/sd_grid_seeded_v1/token/L512/sdgrid_seeded_v1_token_exact_L512_b4_seed2.csv
+% ROW INPUT seed=3 SHA256=09c3416f81ea071170ab1d627819a0498d355cedeaa5227693d1459e65fdfab4 out/paper_mechanisms/sd_grid_seeded_v1/token/L512/sdgrid_seeded_v1_token_exact_L512_b4_seed3.csv
+% ROW INPUT seed=4 SHA256=03907b35083a0001203aff33aa86f8c12116d4f37615831df9fec018f5cdc1a2 out/paper_mechanisms/sd_grid_seeded_v1/token/L512/sdgrid_seeded_v1_token_exact_L512_b4_seed4.csv
 512/4 & token & $41.8\pm0.8$ & $[40.8,42.8]$ & 0.116 \\
-% ROW INPUT seed=0 SHA256=51f604357f285c34e24fef1051513fbf38a32ae2ad78f39fd481569e1299cb85 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b25_L512_exact_b4_seed0.csv
-% ROW INPUT seed=1 SHA256=2dc910291eb72423d65edca2930163b9c6dca9d532915814f6ab008c0e8687fb /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b25_L512_exact_b4_seed1.csv
-% ROW INPUT seed=2 SHA256=f39ef9ca48c31761b7841ac8efb93d8b6b18cfca3c8704023af9aa696f87da03 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b25_L512_exact_b4_seed2.csv
-% ROW INPUT seed=3 SHA256=9315256dff1bcc37e8fcc0838c9753dbdf6c83f5169b8e77ca3c2e65f551f4cd /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b25_L512_exact_b4_seed3.csv
-% ROW INPUT seed=4 SHA256=ee38f58f0343a95d5cf86bc492b668774d0e6340f638578672fb074e95d25bf0 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b25_L512_exact_b4_seed4.csv
+% ROW INPUT seed=0 SHA256=51f604357f285c34e24fef1051513fbf38a32ae2ad78f39fd481569e1299cb85 out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b25_L512_exact_b4_seed0.csv
+% ROW INPUT seed=1 SHA256=2dc910291eb72423d65edca2930163b9c6dca9d532915814f6ab008c0e8687fb out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b25_L512_exact_b4_seed1.csv
+% ROW INPUT seed=2 SHA256=f39ef9ca48c31761b7841ac8efb93d8b6b18cfca3c8704023af9aa696f87da03 out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b25_L512_exact_b4_seed2.csv
+% ROW INPUT seed=3 SHA256=9315256dff1bcc37e8fcc0838c9753dbdf6c83f5169b8e77ca3c2e65f551f4cd out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b25_L512_exact_b4_seed3.csv
+% ROW INPUT seed=4 SHA256=ee38f58f0343a95d5cf86bc492b668774d0e6340f638578672fb074e95d25bf0 out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b25_L512_exact_b4_seed4.csv
 512/4 & b25 & $602.2\pm27.1$ & $[568.6,635.8]$ & 1.673 \\
-% ROW INPUT seed=0 SHA256=4e5a313e3d2ed1573e55730845d5a63c516317a06ddb306510546d06b38f09b8 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b50_L512_exact_b4_seed0.csv
-% ROW INPUT seed=1 SHA256=1572dbdace3ae817b2c868660d25fa49b5523dd1caaaae9630ad033fc129135f /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b50_L512_exact_b4_seed1.csv
-% ROW INPUT seed=2 SHA256=b240f9655e97b7f80cb6cc58b543bd6c91884218703d62645a30120dda4d98bd /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b50_L512_exact_b4_seed2.csv
-% ROW INPUT seed=3 SHA256=e3552a5555736f16920ff5d6b20b91871dc3dee2f33fab85b8c7c5c794927ae8 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b50_L512_exact_b4_seed3.csv
-% ROW INPUT seed=4 SHA256=b9711798aae889d351fe9386cfee6e6336c405ec91ff57256dac7862f854b5a9 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b50_L512_exact_b4_seed4.csv
+% ROW INPUT seed=0 SHA256=4e5a313e3d2ed1573e55730845d5a63c516317a06ddb306510546d06b38f09b8 out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b50_L512_exact_b4_seed0.csv
+% ROW INPUT seed=1 SHA256=1572dbdace3ae817b2c868660d25fa49b5523dd1caaaae9630ad033fc129135f out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b50_L512_exact_b4_seed1.csv
+% ROW INPUT seed=2 SHA256=b240f9655e97b7f80cb6cc58b543bd6c91884218703d62645a30120dda4d98bd out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b50_L512_exact_b4_seed2.csv
+% ROW INPUT seed=3 SHA256=e3552a5555736f16920ff5d6b20b91871dc3dee2f33fab85b8c7c5c794927ae8 out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b50_L512_exact_b4_seed3.csv
+% ROW INPUT seed=4 SHA256=b9711798aae889d351fe9386cfee6e6336c405ec91ff57256dac7862f854b5a9 out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b50_L512_exact_b4_seed4.csv
 512/4 & b50 & $586.1\pm30.2$ & $[548.6,623.6]$ & 1.628 \\
-% ROW INPUT seed=0 SHA256=40b8dd012f05426109d1ea397119fb639040e1eb3ef2692700f9a1770125e788 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L512/sdgrid_seeded_v1_token_exact_L512_b16_seed0.csv
-% ROW INPUT seed=1 SHA256=31e24db2290f1b54eecda6cbbd993ce21a312308779bb615ea29b12750088789 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L512/sdgrid_seeded_v1_token_exact_L512_b16_seed1.csv
-% ROW INPUT seed=2 SHA256=29c33e6423d77a43d4fd8883e47105012a303ef52072e991ce34036bd1b1f15d /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L512/sdgrid_seeded_v1_token_exact_L512_b16_seed2.csv
-% ROW INPUT seed=3 SHA256=e11330f2816320173eb355c388bd6817ea32cece53f48367236d40be8ea060fe /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L512/sdgrid_seeded_v1_token_exact_L512_b16_seed3.csv
-% ROW INPUT seed=4 SHA256=88ca5b0b7f5b43a3106864ef25abc19c2bf22cfce46fe36a5c9ac71d88117d77 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L512/sdgrid_seeded_v1_token_exact_L512_b16_seed4.csv
+% ROW INPUT seed=0 SHA256=40b8dd012f05426109d1ea397119fb639040e1eb3ef2692700f9a1770125e788 out/paper_mechanisms/sd_grid_seeded_v1/token/L512/sdgrid_seeded_v1_token_exact_L512_b16_seed0.csv
+% ROW INPUT seed=1 SHA256=31e24db2290f1b54eecda6cbbd993ce21a312308779bb615ea29b12750088789 out/paper_mechanisms/sd_grid_seeded_v1/token/L512/sdgrid_seeded_v1_token_exact_L512_b16_seed1.csv
+% ROW INPUT seed=2 SHA256=29c33e6423d77a43d4fd8883e47105012a303ef52072e991ce34036bd1b1f15d out/paper_mechanisms/sd_grid_seeded_v1/token/L512/sdgrid_seeded_v1_token_exact_L512_b16_seed2.csv
+% ROW INPUT seed=3 SHA256=e11330f2816320173eb355c388bd6817ea32cece53f48367236d40be8ea060fe out/paper_mechanisms/sd_grid_seeded_v1/token/L512/sdgrid_seeded_v1_token_exact_L512_b16_seed3.csv
+% ROW INPUT seed=4 SHA256=88ca5b0b7f5b43a3106864ef25abc19c2bf22cfce46fe36a5c9ac71d88117d77 out/paper_mechanisms/sd_grid_seeded_v1/token/L512/sdgrid_seeded_v1_token_exact_L512_b16_seed4.csv
 512/16 & token & $33.0\pm0.2$ & $[32.7,33.2]$ & 0.092 \\
-% ROW INPUT seed=0 SHA256=9f098dc9342b5b3286ca8b4821557a5be3de0b64620c0391a60a2fa39b5760ba /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b25_L512_exact_b16_seed0.csv
-% ROW INPUT seed=1 SHA256=77acc349d877e3c3ed400b2c4419a91f8059d660a09667e456a06931a22ceb65 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b25_L512_exact_b16_seed1.csv
-% ROW INPUT seed=2 SHA256=67f35f2c8e8dcba7db17e32a9348ab88d0b3a0ff70370cdd3e909bddaa003e09 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b25_L512_exact_b16_seed2.csv
-% ROW INPUT seed=3 SHA256=13e36bc0a21cf173d8ea44e54020654c0e612ff0175d0daf54be8c6c3bd27ab0 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b25_L512_exact_b16_seed3.csv
-% ROW INPUT seed=4 SHA256=6b33eb7ac1475a78ea15ed8804d5595bbb29854596a11003e5e87183463892de /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b25_L512_exact_b16_seed4.csv
+% ROW INPUT seed=0 SHA256=9f098dc9342b5b3286ca8b4821557a5be3de0b64620c0391a60a2fa39b5760ba out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b25_L512_exact_b16_seed0.csv
+% ROW INPUT seed=1 SHA256=77acc349d877e3c3ed400b2c4419a91f8059d660a09667e456a06931a22ceb65 out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b25_L512_exact_b16_seed1.csv
+% ROW INPUT seed=2 SHA256=67f35f2c8e8dcba7db17e32a9348ab88d0b3a0ff70370cdd3e909bddaa003e09 out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b25_L512_exact_b16_seed2.csv
+% ROW INPUT seed=3 SHA256=13e36bc0a21cf173d8ea44e54020654c0e612ff0175d0daf54be8c6c3bd27ab0 out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b25_L512_exact_b16_seed3.csv
+% ROW INPUT seed=4 SHA256=6b33eb7ac1475a78ea15ed8804d5595bbb29854596a11003e5e87183463892de out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b25_L512_exact_b16_seed4.csv
 512/16 & b25 & $550.6\pm23.3$ & $[521.6,579.6]$ & 1.529 \\
-% ROW INPUT seed=0 SHA256=14431aee983a4179ef913dfbdea138597aa4801f02f48128d3437cb37062c8d1 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b50_L512_exact_b16_seed0.csv
-% ROW INPUT seed=1 SHA256=108918f11d110cbc9fb64c3606ea7938477c2638d39e84dc69258aefc63ccfad /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b50_L512_exact_b16_seed1.csv
-% ROW INPUT seed=2 SHA256=a55135136b936adbc307ce9ed28aa9e08269084bc3c733338fdd52f9374f9dfe /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b50_L512_exact_b16_seed2.csv
-% ROW INPUT seed=3 SHA256=0ea4597de72d925023cd6284e89717a2f33b0039a68b67b4e75febede18364a4 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b50_L512_exact_b16_seed3.csv
-% ROW INPUT seed=4 SHA256=2604d168c95a68f82cdeb998b40de43b7dcc46145970840af8073be9f05ae680 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b50_L512_exact_b16_seed4.csv
+% ROW INPUT seed=0 SHA256=14431aee983a4179ef913dfbdea138597aa4801f02f48128d3437cb37062c8d1 out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b50_L512_exact_b16_seed0.csv
+% ROW INPUT seed=1 SHA256=108918f11d110cbc9fb64c3606ea7938477c2638d39e84dc69258aefc63ccfad out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b50_L512_exact_b16_seed1.csv
+% ROW INPUT seed=2 SHA256=a55135136b936adbc307ce9ed28aa9e08269084bc3c733338fdd52f9374f9dfe out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b50_L512_exact_b16_seed2.csv
+% ROW INPUT seed=3 SHA256=0ea4597de72d925023cd6284e89717a2f33b0039a68b67b4e75febede18364a4 out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b50_L512_exact_b16_seed3.csv
+% ROW INPUT seed=4 SHA256=2604d168c95a68f82cdeb998b40de43b7dcc46145970840af8073be9f05ae680 out/paper_mechanisms/sd_grid_seeded_v1/set/L512/sdgrid_seeded_v1_set_b50_L512_exact_b16_seed4.csv
 512/16 & b50 & $532.5\pm22.3$ & $[504.8,560.2]$ & 1.479 \\
-% ROW INPUT seed=0 SHA256=9a8fccd9014a794a8e32c9560f5cd411a4dfabd577636a92aae65b2b1b1f28c8 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L1024/sdgrid_seeded_v1_token_exact_L1024_b3_seed0.csv
-% ROW INPUT seed=1 SHA256=46123f9f999cd7636ec1ec3bd91995778357e986b887b3992f81b9cdecf371ad /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L1024/sdgrid_seeded_v1_token_exact_L1024_b3_seed1.csv
-% ROW INPUT seed=2 SHA256=796179eb0857bdab08ab15089e9b4c4b076430330eb52dd8e31c873a4b857f38 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L1024/sdgrid_seeded_v1_token_exact_L1024_b3_seed2.csv
-% ROW INPUT seed=3 SHA256=f18947ad466a2be16e3d4a3d75ac8537df5cf6b9eb56d0191d6af252ccf0bc0d /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L1024/sdgrid_seeded_v1_token_exact_L1024_b3_seed3.csv
-% ROW INPUT seed=4 SHA256=87e154d145799dec2b0b2b8926036b5ee40b9e632611cf69536f1d13f8552e18 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L1024/sdgrid_seeded_v1_token_exact_L1024_b3_seed4.csv
+% ROW INPUT seed=0 SHA256=9a8fccd9014a794a8e32c9560f5cd411a4dfabd577636a92aae65b2b1b1f28c8 out/paper_mechanisms/sd_grid_seeded_v1/token/L1024/sdgrid_seeded_v1_token_exact_L1024_b3_seed0.csv
+% ROW INPUT seed=1 SHA256=46123f9f999cd7636ec1ec3bd91995778357e986b887b3992f81b9cdecf371ad out/paper_mechanisms/sd_grid_seeded_v1/token/L1024/sdgrid_seeded_v1_token_exact_L1024_b3_seed1.csv
+% ROW INPUT seed=2 SHA256=796179eb0857bdab08ab15089e9b4c4b076430330eb52dd8e31c873a4b857f38 out/paper_mechanisms/sd_grid_seeded_v1/token/L1024/sdgrid_seeded_v1_token_exact_L1024_b3_seed2.csv
+% ROW INPUT seed=3 SHA256=f18947ad466a2be16e3d4a3d75ac8537df5cf6b9eb56d0191d6af252ccf0bc0d out/paper_mechanisms/sd_grid_seeded_v1/token/L1024/sdgrid_seeded_v1_token_exact_L1024_b3_seed3.csv
+% ROW INPUT seed=4 SHA256=87e154d145799dec2b0b2b8926036b5ee40b9e632611cf69536f1d13f8552e18 out/paper_mechanisms/sd_grid_seeded_v1/token/L1024/sdgrid_seeded_v1_token_exact_L1024_b3_seed4.csv
 1024/3 & token & $54.6\pm13.0$ & $[38.5,70.7]$ & 0.152 \\
-% ROW INPUT seed=0 SHA256=a64b615f63f4d67a0b49530de84547b11c10a4f3f2d5ee7d2dac48648aac2aa8 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b25_L1024_exact_b3_seed0.csv
-% ROW INPUT seed=1 SHA256=1ea3ff7a0cce44fe3cd823bedc47f15ec9ae3317d563f43b43836a0fc50f5b55 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b25_L1024_exact_b3_seed1.csv
-% ROW INPUT seed=2 SHA256=06acf0c55d00c6405e7d0b6b5a2238b744a87678129186294666e0b2b7608654 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b25_L1024_exact_b3_seed2.csv
-% ROW INPUT seed=3 SHA256=9bcda8b6c307641674c4221a7450ff7903b524bdfe6b3004e591a467b06b22dd /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b25_L1024_exact_b3_seed3.csv
-% ROW INPUT seed=4 SHA256=89aeab467b7b3fc2f949e293c56d434271bc0569ea7c862a8c3a15ea21e13ed9 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b25_L1024_exact_b3_seed4.csv
+% ROW INPUT seed=0 SHA256=a64b615f63f4d67a0b49530de84547b11c10a4f3f2d5ee7d2dac48648aac2aa8 out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b25_L1024_exact_b3_seed0.csv
+% ROW INPUT seed=1 SHA256=1ea3ff7a0cce44fe3cd823bedc47f15ec9ae3317d563f43b43836a0fc50f5b55 out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b25_L1024_exact_b3_seed1.csv
+% ROW INPUT seed=2 SHA256=06acf0c55d00c6405e7d0b6b5a2238b744a87678129186294666e0b2b7608654 out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b25_L1024_exact_b3_seed2.csv
+% ROW INPUT seed=3 SHA256=9bcda8b6c307641674c4221a7450ff7903b524bdfe6b3004e591a467b06b22dd out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b25_L1024_exact_b3_seed3.csv
+% ROW INPUT seed=4 SHA256=89aeab467b7b3fc2f949e293c56d434271bc0569ea7c862a8c3a15ea21e13ed9 out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b25_L1024_exact_b3_seed4.csv
 1024/3 & b25 & $1924.7\pm740.4$ & $[1005.4,2844.1]$ & 5.347 \\
-% ROW INPUT seed=0 SHA256=654cd6037f9e566be52a7f48c48ed655a4565d542779478458e7c31e454221f3 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b50_L1024_exact_b3_seed0.csv
-% ROW INPUT seed=1 SHA256=2dca7c7bdd9409c1ee9b6b4bdee70dcf4b7dae3c89669b66a6bc784950b03bf6 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b50_L1024_exact_b3_seed1.csv
-% ROW INPUT seed=2 SHA256=fde05ba206b26a33dcf1943da3202e59927c1d459b6c93db9715eaa5a18c92b7 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b50_L1024_exact_b3_seed2.csv
-% ROW INPUT seed=3 SHA256=ab74ecacbf9701e6da8e288e26ffb3b5ac27cf2fd1accb793e51359a97d21f90 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b50_L1024_exact_b3_seed3.csv
-% ROW INPUT seed=4 SHA256=3ead4367f8bea995d9091f8e9491a0a03fdaaba0a766aee66f8b287e02665fbc /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b50_L1024_exact_b3_seed4.csv
+% ROW INPUT seed=0 SHA256=654cd6037f9e566be52a7f48c48ed655a4565d542779478458e7c31e454221f3 out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b50_L1024_exact_b3_seed0.csv
+% ROW INPUT seed=1 SHA256=2dca7c7bdd9409c1ee9b6b4bdee70dcf4b7dae3c89669b66a6bc784950b03bf6 out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b50_L1024_exact_b3_seed1.csv
+% ROW INPUT seed=2 SHA256=fde05ba206b26a33dcf1943da3202e59927c1d459b6c93db9715eaa5a18c92b7 out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b50_L1024_exact_b3_seed2.csv
+% ROW INPUT seed=3 SHA256=ab74ecacbf9701e6da8e288e26ffb3b5ac27cf2fd1accb793e51359a97d21f90 out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b50_L1024_exact_b3_seed3.csv
+% ROW INPUT seed=4 SHA256=3ead4367f8bea995d9091f8e9491a0a03fdaaba0a766aee66f8b287e02665fbc out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b50_L1024_exact_b3_seed4.csv
 1024/3 & b50 & $1066.9\pm578.3$ & $[348.9,1784.9]$ & 2.964 \\
-% ROW INPUT seed=0 SHA256=ef34a9a12304852d365544c629953bbe37760d685d9d1fa2a683cea3fc5c1267 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L1024/sdgrid_seeded_v1_token_exact_L1024_b4_seed0.csv
-% ROW INPUT seed=1 SHA256=85361a70db055ce434f2d3109c6ad5bae7a8263a04c34abd95251b0b6491ee49 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L1024/sdgrid_seeded_v1_token_exact_L1024_b4_seed1.csv
-% ROW INPUT seed=2 SHA256=6c563692cd13d9698284c19670bde09aa05fb28706c0e08a8bf1968ce970d1cc /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L1024/sdgrid_seeded_v1_token_exact_L1024_b4_seed2.csv
-% ROW INPUT seed=3 SHA256=012c18b409ebbefd36a236dc46a95fce81c99d73204c392c85720e23b3023c29 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L1024/sdgrid_seeded_v1_token_exact_L1024_b4_seed3.csv
-% ROW INPUT seed=4 SHA256=a8f3c62528b25200b9e4c868ea05f87e2b32052072136a4ee7a9dc514ee67302 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L1024/sdgrid_seeded_v1_token_exact_L1024_b4_seed4.csv
+% ROW INPUT seed=0 SHA256=ef34a9a12304852d365544c629953bbe37760d685d9d1fa2a683cea3fc5c1267 out/paper_mechanisms/sd_grid_seeded_v1/token/L1024/sdgrid_seeded_v1_token_exact_L1024_b4_seed0.csv
+% ROW INPUT seed=1 SHA256=85361a70db055ce434f2d3109c6ad5bae7a8263a04c34abd95251b0b6491ee49 out/paper_mechanisms/sd_grid_seeded_v1/token/L1024/sdgrid_seeded_v1_token_exact_L1024_b4_seed1.csv
+% ROW INPUT seed=2 SHA256=6c563692cd13d9698284c19670bde09aa05fb28706c0e08a8bf1968ce970d1cc out/paper_mechanisms/sd_grid_seeded_v1/token/L1024/sdgrid_seeded_v1_token_exact_L1024_b4_seed2.csv
+% ROW INPUT seed=3 SHA256=012c18b409ebbefd36a236dc46a95fce81c99d73204c392c85720e23b3023c29 out/paper_mechanisms/sd_grid_seeded_v1/token/L1024/sdgrid_seeded_v1_token_exact_L1024_b4_seed3.csv
+% ROW INPUT seed=4 SHA256=a8f3c62528b25200b9e4c868ea05f87e2b32052072136a4ee7a9dc514ee67302 out/paper_mechanisms/sd_grid_seeded_v1/token/L1024/sdgrid_seeded_v1_token_exact_L1024_b4_seed4.csv
 1024/4 & token & $45.0\pm0.4$ & $[44.6,45.4]$ & 0.125 \\
-% ROW INPUT seed=0 SHA256=aa5590474c1d42b95b69ff82fe9a393b35ff9bc912d4d006793c2fc0fb376a54 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b25_L1024_exact_b4_seed0.csv
-% ROW INPUT seed=1 SHA256=2851d674ff0f3a4f192d82b0bd4664e5fae8103a1406d5512b3f31b1158ae905 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b25_L1024_exact_b4_seed1.csv
-% ROW INPUT seed=2 SHA256=c3fe16f96ac29485df0b947f1b1631fc2c77c34e0452b8298513bad124e97879 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b25_L1024_exact_b4_seed2.csv
-% ROW INPUT seed=3 SHA256=f1f4a4c9a70d8d7c0a0d4d6c2b9a76027e45d525027213dba55379cca1b7f4c4 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b25_L1024_exact_b4_seed3.csv
-% ROW INPUT seed=4 SHA256=1297d294096a62da76a833d0f845211b7d65eae39328628924dc0a11c7c9e538 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b25_L1024_exact_b4_seed4.csv
+% ROW INPUT seed=0 SHA256=aa5590474c1d42b95b69ff82fe9a393b35ff9bc912d4d006793c2fc0fb376a54 out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b25_L1024_exact_b4_seed0.csv
+% ROW INPUT seed=1 SHA256=2851d674ff0f3a4f192d82b0bd4664e5fae8103a1406d5512b3f31b1158ae905 out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b25_L1024_exact_b4_seed1.csv
+% ROW INPUT seed=2 SHA256=c3fe16f96ac29485df0b947f1b1631fc2c77c34e0452b8298513bad124e97879 out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b25_L1024_exact_b4_seed2.csv
+% ROW INPUT seed=3 SHA256=f1f4a4c9a70d8d7c0a0d4d6c2b9a76027e45d525027213dba55379cca1b7f4c4 out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b25_L1024_exact_b4_seed3.csv
+% ROW INPUT seed=4 SHA256=1297d294096a62da76a833d0f845211b7d65eae39328628924dc0a11c7c9e538 out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b25_L1024_exact_b4_seed4.csv
 1024/4 & b25 & $608.5\pm25.7$ & $[576.6,640.4]$ & 1.690 \\
-% ROW INPUT seed=0 SHA256=caba7d386e64c393859d4955ed5890c5dfbe19f7ea228aac68ceec04ad071de2 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b50_L1024_exact_b4_seed0.csv
-% ROW INPUT seed=1 SHA256=a0e527d3499b40c87faba85e44060a8224e5588b41816403f87dc007f6af5af8 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b50_L1024_exact_b4_seed1.csv
-% ROW INPUT seed=2 SHA256=d1f227039a204a591278aca411bb55ca44445b18ea7b5592338d58fa21d40971 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b50_L1024_exact_b4_seed2.csv
-% ROW INPUT seed=3 SHA256=16892f56c79ac0c39ab32a9894e923cc655dd514789e8c98913c8cb8249b144b /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b50_L1024_exact_b4_seed3.csv
-% ROW INPUT seed=4 SHA256=9b39a9c57f8e5f16fda7a897bc49b30ff8fde158e69f818efeb8c887b10e9115 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b50_L1024_exact_b4_seed4.csv
+% ROW INPUT seed=0 SHA256=caba7d386e64c393859d4955ed5890c5dfbe19f7ea228aac68ceec04ad071de2 out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b50_L1024_exact_b4_seed0.csv
+% ROW INPUT seed=1 SHA256=a0e527d3499b40c87faba85e44060a8224e5588b41816403f87dc007f6af5af8 out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b50_L1024_exact_b4_seed1.csv
+% ROW INPUT seed=2 SHA256=d1f227039a204a591278aca411bb55ca44445b18ea7b5592338d58fa21d40971 out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b50_L1024_exact_b4_seed2.csv
+% ROW INPUT seed=3 SHA256=16892f56c79ac0c39ab32a9894e923cc655dd514789e8c98913c8cb8249b144b out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b50_L1024_exact_b4_seed3.csv
+% ROW INPUT seed=4 SHA256=9b39a9c57f8e5f16fda7a897bc49b30ff8fde158e69f818efeb8c887b10e9115 out/paper_mechanisms/sd_grid_seeded_v1/set/L1024/sdgrid_seeded_v1_set_b50_L1024_exact_b4_seed4.csv
 1024/4 & b50 & $595.2\pm29.5$ & $[558.5,631.8]$ & 1.653 \\
-% ROW INPUT seed=0 SHA256=0e88285e1e5298676e62fa32928e16b2906e0409a99b70c5d895b057e4faa00d /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L2048/sdgrid_seeded_v1_token_exact_L2048_b3_seed0.csv
-% ROW INPUT seed=1 SHA256=e08697d7f532528066102e3d0de489ecb8f8dd4f8771b94728f2a0a33de0e619 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L2048/sdgrid_seeded_v1_token_exact_L2048_b3_seed1.csv
-% ROW INPUT seed=2 SHA256=3c0e0e166b59d91fd1d696b63761c3262b6340e832701108923a9961c1ad3d33 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L2048/sdgrid_seeded_v1_token_exact_L2048_b3_seed2.csv
-% ROW INPUT seed=3 SHA256=387df34084f67b1956a236c99d17971b92e88095298850c89204637ff5b17581 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L2048/sdgrid_seeded_v1_token_exact_L2048_b3_seed3.csv
-% ROW INPUT seed=4 SHA256=984e16115f4b73c1785ff259d876bc01a45716331ec45b5dc66c8907cacfd6e3 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L2048/sdgrid_seeded_v1_token_exact_L2048_b3_seed4.csv
+% ROW INPUT seed=0 SHA256=0e88285e1e5298676e62fa32928e16b2906e0409a99b70c5d895b057e4faa00d out/paper_mechanisms/sd_grid_seeded_v1/token/L2048/sdgrid_seeded_v1_token_exact_L2048_b3_seed0.csv
+% ROW INPUT seed=1 SHA256=e08697d7f532528066102e3d0de489ecb8f8dd4f8771b94728f2a0a33de0e619 out/paper_mechanisms/sd_grid_seeded_v1/token/L2048/sdgrid_seeded_v1_token_exact_L2048_b3_seed1.csv
+% ROW INPUT seed=2 SHA256=3c0e0e166b59d91fd1d696b63761c3262b6340e832701108923a9961c1ad3d33 out/paper_mechanisms/sd_grid_seeded_v1/token/L2048/sdgrid_seeded_v1_token_exact_L2048_b3_seed2.csv
+% ROW INPUT seed=3 SHA256=387df34084f67b1956a236c99d17971b92e88095298850c89204637ff5b17581 out/paper_mechanisms/sd_grid_seeded_v1/token/L2048/sdgrid_seeded_v1_token_exact_L2048_b3_seed3.csv
+% ROW INPUT seed=4 SHA256=984e16115f4b73c1785ff259d876bc01a45716331ec45b5dc66c8907cacfd6e3 out/paper_mechanisms/sd_grid_seeded_v1/token/L2048/sdgrid_seeded_v1_token_exact_L2048_b3_seed4.csv
 2048/3 & token & $59.2\pm0.2$ & $[59.0,59.5]$ & 0.164 \\
-% ROW INPUT seed=0 SHA256=97f2365c16a53bea75e5fe43b81bf5cc61212b250a7057c86aa6778ed73edeea /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b25_L2048_exact_b3_seed0.csv
-% ROW INPUT seed=1 SHA256=ddd28b2e42f585a85dfe3ab048eaf8bf037f90a2fda78213d8c3458dbe2bcba6 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b25_L2048_exact_b3_seed1.csv
-% ROW INPUT seed=2 SHA256=6bd26dec3097e5e6cf5faf3d93d880f4ac31b62bec2526739ab5e20bf43ce175 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b25_L2048_exact_b3_seed2.csv
-% ROW INPUT seed=3 SHA256=fb1ef0da1258369ede6cb719c820b225ee9a2377121b0a6f4473723b6fb11ffb /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b25_L2048_exact_b3_seed3.csv
-% ROW INPUT seed=4 SHA256=332151762e4bd83a32f389f258c00cd8c142b9091145c53703d17bbae68e7c01 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b25_L2048_exact_b3_seed4.csv
+% ROW INPUT seed=0 SHA256=97f2365c16a53bea75e5fe43b81bf5cc61212b250a7057c86aa6778ed73edeea out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b25_L2048_exact_b3_seed0.csv
+% ROW INPUT seed=1 SHA256=ddd28b2e42f585a85dfe3ab048eaf8bf037f90a2fda78213d8c3458dbe2bcba6 out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b25_L2048_exact_b3_seed1.csv
+% ROW INPUT seed=2 SHA256=6bd26dec3097e5e6cf5faf3d93d880f4ac31b62bec2526739ab5e20bf43ce175 out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b25_L2048_exact_b3_seed2.csv
+% ROW INPUT seed=3 SHA256=fb1ef0da1258369ede6cb719c820b225ee9a2377121b0a6f4473723b6fb11ffb out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b25_L2048_exact_b3_seed3.csv
+% ROW INPUT seed=4 SHA256=332151762e4bd83a32f389f258c00cd8c142b9091145c53703d17bbae68e7c01 out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b25_L2048_exact_b3_seed4.csv
 2048/3 & b25 & $671.5\pm25.5$ & $[639.8,703.2]$ & 1.865 \\
-% ROW INPUT seed=0 SHA256=989b7d5825dcd37e827f6d852aba61015aa7e43adcd679d08216fbbd20738277 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b50_L2048_exact_b3_seed0.csv
-% ROW INPUT seed=1 SHA256=f6dd59a597d25072e6fc2ce8bcadc6ff832f5adae428f590543a6bb45226e5fb /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b50_L2048_exact_b3_seed1.csv
-% ROW INPUT seed=2 SHA256=e64587913fe53040419d249c830996a69cc18e7e2159880c95f982f78959d643 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b50_L2048_exact_b3_seed2.csv
-% ROW INPUT seed=3 SHA256=44b399a3368734f8e299f1ba63c8120dacfde6d973cafd98f2a4c54e9df998b8 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b50_L2048_exact_b3_seed3.csv
-% ROW INPUT seed=4 SHA256=4a4eab19daf105b1dc7eafee2fe886d20b88caf7ea192ac3b86fd8faed907d2c /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b50_L2048_exact_b3_seed4.csv
+% ROW INPUT seed=0 SHA256=989b7d5825dcd37e827f6d852aba61015aa7e43adcd679d08216fbbd20738277 out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b50_L2048_exact_b3_seed0.csv
+% ROW INPUT seed=1 SHA256=f6dd59a597d25072e6fc2ce8bcadc6ff832f5adae428f590543a6bb45226e5fb out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b50_L2048_exact_b3_seed1.csv
+% ROW INPUT seed=2 SHA256=e64587913fe53040419d249c830996a69cc18e7e2159880c95f982f78959d643 out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b50_L2048_exact_b3_seed2.csv
+% ROW INPUT seed=3 SHA256=44b399a3368734f8e299f1ba63c8120dacfde6d973cafd98f2a4c54e9df998b8 out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b50_L2048_exact_b3_seed3.csv
+% ROW INPUT seed=4 SHA256=4a4eab19daf105b1dc7eafee2fe886d20b88caf7ea192ac3b86fd8faed907d2c out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b50_L2048_exact_b3_seed4.csv
 2048/3 & b50 & $650.2\pm25.2$ & $[618.9,681.5]$ & 1.806 \\
-% ROW INPUT seed=0 SHA256=237d22a0bdacc6c743baedf378ad0eb59aaff9d13f9487900f03bff286c64177 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L2048/sdgrid_seeded_v1_token_exact_L2048_b4_seed0.csv
-% ROW INPUT seed=1 SHA256=9d90e1661eac3bfccd3ffe19599130ef38dd62ab3d0ea67ee35db408cd7ec441 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L2048/sdgrid_seeded_v1_token_exact_L2048_b4_seed1.csv
-% ROW INPUT seed=2 SHA256=680f068b5e1af9f86f20115fbe4e9f0249d75e682be3082a05bbf2f4352ba909 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L2048/sdgrid_seeded_v1_token_exact_L2048_b4_seed2.csv
-% ROW INPUT seed=3 SHA256=24f6e8cbde761f07f65d231eb9c8f586035bae1c32632a905150daacf60d3989 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L2048/sdgrid_seeded_v1_token_exact_L2048_b4_seed3.csv
-% ROW INPUT seed=4 SHA256=7b7daf942d9c6d2dca8685f11089830b439c0b272eaa02e4bd3c1402e3e8f4bc /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L2048/sdgrid_seeded_v1_token_exact_L2048_b4_seed4.csv
+% ROW INPUT seed=0 SHA256=237d22a0bdacc6c743baedf378ad0eb59aaff9d13f9487900f03bff286c64177 out/paper_mechanisms/sd_grid_seeded_v1/token/L2048/sdgrid_seeded_v1_token_exact_L2048_b4_seed0.csv
+% ROW INPUT seed=1 SHA256=9d90e1661eac3bfccd3ffe19599130ef38dd62ab3d0ea67ee35db408cd7ec441 out/paper_mechanisms/sd_grid_seeded_v1/token/L2048/sdgrid_seeded_v1_token_exact_L2048_b4_seed1.csv
+% ROW INPUT seed=2 SHA256=680f068b5e1af9f86f20115fbe4e9f0249d75e682be3082a05bbf2f4352ba909 out/paper_mechanisms/sd_grid_seeded_v1/token/L2048/sdgrid_seeded_v1_token_exact_L2048_b4_seed2.csv
+% ROW INPUT seed=3 SHA256=24f6e8cbde761f07f65d231eb9c8f586035bae1c32632a905150daacf60d3989 out/paper_mechanisms/sd_grid_seeded_v1/token/L2048/sdgrid_seeded_v1_token_exact_L2048_b4_seed3.csv
+% ROW INPUT seed=4 SHA256=7b7daf942d9c6d2dca8685f11089830b439c0b272eaa02e4bd3c1402e3e8f4bc out/paper_mechanisms/sd_grid_seeded_v1/token/L2048/sdgrid_seeded_v1_token_exact_L2048_b4_seed4.csv
 2048/4 & token & $78.0\pm0.4$ & $[77.5,78.5]$ & 0.217 \\
-% ROW INPUT seed=0 SHA256=95b81ff6e542d4532bd1d0505997442805601aeb5d64785e0b1b8ba3438ae6ae /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b25_L2048_exact_b4_seed0.csv
-% ROW INPUT seed=1 SHA256=b89c3564f23e3b8fdabec56674dcd269ff58085384a206e2322884d57bd87781 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b25_L2048_exact_b4_seed1.csv
-% ROW INPUT seed=2 SHA256=e8dbd51571264546c84c14ec5781d40ba4fc0ef16db0afa31d2c3e68ec030a72 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b25_L2048_exact_b4_seed2.csv
-% ROW INPUT seed=3 SHA256=264de211a26c229393ee127ef519bfb9089498b7b69bb2d631680737ceb52bde /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b25_L2048_exact_b4_seed3.csv
-% ROW INPUT seed=4 SHA256=66f543140560a2b1607c419170e51d3cc8ba6e9160cc457a7f55b6ee4fdc29bb /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b25_L2048_exact_b4_seed4.csv
+% ROW INPUT seed=0 SHA256=95b81ff6e542d4532bd1d0505997442805601aeb5d64785e0b1b8ba3438ae6ae out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b25_L2048_exact_b4_seed0.csv
+% ROW INPUT seed=1 SHA256=b89c3564f23e3b8fdabec56674dcd269ff58085384a206e2322884d57bd87781 out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b25_L2048_exact_b4_seed1.csv
+% ROW INPUT seed=2 SHA256=e8dbd51571264546c84c14ec5781d40ba4fc0ef16db0afa31d2c3e68ec030a72 out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b25_L2048_exact_b4_seed2.csv
+% ROW INPUT seed=3 SHA256=264de211a26c229393ee127ef519bfb9089498b7b69bb2d631680737ceb52bde out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b25_L2048_exact_b4_seed3.csv
+% ROW INPUT seed=4 SHA256=66f543140560a2b1607c419170e51d3cc8ba6e9160cc457a7f55b6ee4fdc29bb out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b25_L2048_exact_b4_seed4.csv
 2048/4 & b25 & $786.4\pm8.5$ & $[775.8,796.9]$ & 2.184 \\
-% ROW INPUT seed=0 SHA256=4363e8cefc71e49df11057fa88b46e316cc7717d942daca82d6beb9aeb78c020 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b50_L2048_exact_b4_seed0.csv
-% ROW INPUT seed=1 SHA256=7b3beba61e0bd596a1c69777133494813015b20ee6a352a87e790db6c9352952 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b50_L2048_exact_b4_seed1.csv
-% ROW INPUT seed=2 SHA256=cbef94b75563573428575b150731317f714f88418278baef2c58524a74631cea /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b50_L2048_exact_b4_seed2.csv
-% ROW INPUT seed=3 SHA256=312a51a7abda20edfd1cccd8808c733d677cab4a74fd467876321a39837b3f1f /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b50_L2048_exact_b4_seed3.csv
-% ROW INPUT seed=4 SHA256=7fefe366daf2a887d1ebab81b13b2da6c8f3e14e4532655568a29a47e8c4d859 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b50_L2048_exact_b4_seed4.csv
+% ROW INPUT seed=0 SHA256=4363e8cefc71e49df11057fa88b46e316cc7717d942daca82d6beb9aeb78c020 out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b50_L2048_exact_b4_seed0.csv
+% ROW INPUT seed=1 SHA256=7b3beba61e0bd596a1c69777133494813015b20ee6a352a87e790db6c9352952 out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b50_L2048_exact_b4_seed1.csv
+% ROW INPUT seed=2 SHA256=cbef94b75563573428575b150731317f714f88418278baef2c58524a74631cea out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b50_L2048_exact_b4_seed2.csv
+% ROW INPUT seed=3 SHA256=312a51a7abda20edfd1cccd8808c733d677cab4a74fd467876321a39837b3f1f out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b50_L2048_exact_b4_seed3.csv
+% ROW INPUT seed=4 SHA256=7fefe366daf2a887d1ebab81b13b2da6c8f3e14e4532655568a29a47e8c4d859 out/paper_mechanisms/sd_grid_seeded_v1/set/L2048/sdgrid_seeded_v1_set_b50_L2048_exact_b4_seed4.csv
 2048/4 & b50 & $775.2\pm9.3$ & $[763.7,786.8]$ & 2.153 \\
-% ROW INPUT seed=0 SHA256=5a491dd39ebdc789c2f5eca4d62e880b665f2983ac2273fda5d21b52e7fd9c24 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L3584/sdgrid_seeded_v1_token_exact_L3584_b3_seed0.csv
-% ROW INPUT seed=1 SHA256=c98b9d047b141b871033aa19a0088b2cae3a58fbf79b6571de09302e3471c3bc /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L3584/sdgrid_seeded_v1_token_exact_L3584_b3_seed1.csv
-% ROW INPUT seed=2 SHA256=3c125adce8eaddefa3312d9720c3b04fff40dc8bdecdc5e46112487af6405f5e /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L3584/sdgrid_seeded_v1_token_exact_L3584_b3_seed2.csv
-% ROW INPUT seed=3 SHA256=75f24e4082344f1cbb684bda8c59344e5ac57ffc75c97ecf08023c233fd32f41 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L3584/sdgrid_seeded_v1_token_exact_L3584_b3_seed3.csv
-% ROW INPUT seed=4 SHA256=6bac480df84ba98f34be830cc2d39c91df5dfa70d97a162a8c2f7d0c4d8ea621 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L3584/sdgrid_seeded_v1_token_exact_L3584_b3_seed4.csv
+% ROW INPUT seed=0 SHA256=5a491dd39ebdc789c2f5eca4d62e880b665f2983ac2273fda5d21b52e7fd9c24 out/paper_mechanisms/sd_grid_seeded_v1/token/L3584/sdgrid_seeded_v1_token_exact_L3584_b3_seed0.csv
+% ROW INPUT seed=1 SHA256=c98b9d047b141b871033aa19a0088b2cae3a58fbf79b6571de09302e3471c3bc out/paper_mechanisms/sd_grid_seeded_v1/token/L3584/sdgrid_seeded_v1_token_exact_L3584_b3_seed1.csv
+% ROW INPUT seed=2 SHA256=3c125adce8eaddefa3312d9720c3b04fff40dc8bdecdc5e46112487af6405f5e out/paper_mechanisms/sd_grid_seeded_v1/token/L3584/sdgrid_seeded_v1_token_exact_L3584_b3_seed2.csv
+% ROW INPUT seed=3 SHA256=75f24e4082344f1cbb684bda8c59344e5ac57ffc75c97ecf08023c233fd32f41 out/paper_mechanisms/sd_grid_seeded_v1/token/L3584/sdgrid_seeded_v1_token_exact_L3584_b3_seed3.csv
+% ROW INPUT seed=4 SHA256=6bac480df84ba98f34be830cc2d39c91df5dfa70d97a162a8c2f7d0c4d8ea621 out/paper_mechanisms/sd_grid_seeded_v1/token/L3584/sdgrid_seeded_v1_token_exact_L3584_b3_seed4.csv
 3584/3 & token & $105.3\pm0.5$ & $[104.7,105.9]$ & 0.293 \\
-% ROW INPUT seed=0 SHA256=27f3d29eba2cd5584664e02630a570ab3f930a12853c7c42ffaf790c9b1d51a2 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b25_L3584_exact_b3_seed0.csv
-% ROW INPUT seed=1 SHA256=fe6f31d760fd543438358fba17145f1e439754c4deba99b002551fddc81d39ce /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b25_L3584_exact_b3_seed1.csv
-% ROW INPUT seed=2 SHA256=f289272a6968264b7fd95fec0f41b03879d4851b4ddaa97fb6def9c6782f907e /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b25_L3584_exact_b3_seed2.csv
-% ROW INPUT seed=3 SHA256=f100c5c8db254914d786ab317fee72986999c517371167939e1cd599d69a078a /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b25_L3584_exact_b3_seed3.csv
-% ROW INPUT seed=4 SHA256=3973455ff29c7a979e0cea878bc5c6856416064f0515f820a54e13dfdc71af30 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b25_L3584_exact_b3_seed4.csv
+% ROW INPUT seed=0 SHA256=27f3d29eba2cd5584664e02630a570ab3f930a12853c7c42ffaf790c9b1d51a2 out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b25_L3584_exact_b3_seed0.csv
+% ROW INPUT seed=1 SHA256=fe6f31d760fd543438358fba17145f1e439754c4deba99b002551fddc81d39ce out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b25_L3584_exact_b3_seed1.csv
+% ROW INPUT seed=2 SHA256=f289272a6968264b7fd95fec0f41b03879d4851b4ddaa97fb6def9c6782f907e out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b25_L3584_exact_b3_seed2.csv
+% ROW INPUT seed=3 SHA256=f100c5c8db254914d786ab317fee72986999c517371167939e1cd599d69a078a out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b25_L3584_exact_b3_seed3.csv
+% ROW INPUT seed=4 SHA256=3973455ff29c7a979e0cea878bc5c6856416064f0515f820a54e13dfdc71af30 out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b25_L3584_exact_b3_seed4.csv
 3584/3 & b25 & $900.5\pm6.0$ & $[893.1,907.9]$ & 2.501 \\
-% ROW INPUT seed=0 SHA256=9ded41a1787090177f598a918af510e16300eea72cc95905751c829df9476cfa /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b50_L3584_exact_b3_seed0.csv
-% ROW INPUT seed=1 SHA256=c4a6843d864a9775efeaeb66cfbb6d812fb2dddecebdaf6184e8233c3973b953 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b50_L3584_exact_b3_seed1.csv
-% ROW INPUT seed=2 SHA256=856045e1464269b34181657374ceef5fc567c6ec74d89c55b1d145b4615c79c3 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b50_L3584_exact_b3_seed2.csv
-% ROW INPUT seed=3 SHA256=c30899c350c1178cf2c5fd6af2a18b3521756a2af4265d9c6fc6d371a79f49d5 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b50_L3584_exact_b3_seed3.csv
-% ROW INPUT seed=4 SHA256=b93fbe05b3921d02a9a484c6dcf940136744bc18c41a9c2d80fa58a684e3ee43 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b50_L3584_exact_b3_seed4.csv
+% ROW INPUT seed=0 SHA256=9ded41a1787090177f598a918af510e16300eea72cc95905751c829df9476cfa out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b50_L3584_exact_b3_seed0.csv
+% ROW INPUT seed=1 SHA256=c4a6843d864a9775efeaeb66cfbb6d812fb2dddecebdaf6184e8233c3973b953 out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b50_L3584_exact_b3_seed1.csv
+% ROW INPUT seed=2 SHA256=856045e1464269b34181657374ceef5fc567c6ec74d89c55b1d145b4615c79c3 out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b50_L3584_exact_b3_seed2.csv
+% ROW INPUT seed=3 SHA256=c30899c350c1178cf2c5fd6af2a18b3521756a2af4265d9c6fc6d371a79f49d5 out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b50_L3584_exact_b3_seed3.csv
+% ROW INPUT seed=4 SHA256=b93fbe05b3921d02a9a484c6dcf940136744bc18c41a9c2d80fa58a684e3ee43 out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b50_L3584_exact_b3_seed4.csv
 3584/3 & b50 & $881.9\pm8.6$ & $[871.2,892.6]$ & 2.450 \\
-% ROW INPUT seed=0 SHA256=cdb92c3af330d374a46c35d311fd0000cbf44ca7c270a69712ec4cd1bf67bd22 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L3584/sdgrid_seeded_v1_token_exact_L3584_b4_seed0.csv
-% ROW INPUT seed=1 SHA256=76551f9cc6df64df9cde425640daf1a623aa7d7162ec0a71a248650673b4b9c9 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L3584/sdgrid_seeded_v1_token_exact_L3584_b4_seed1.csv
-% ROW INPUT seed=2 SHA256=7d852b388141329222853c3ae1c85a0986a42f11c147d17edebf5392b15e7abf /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L3584/sdgrid_seeded_v1_token_exact_L3584_b4_seed2.csv
-% ROW INPUT seed=3 SHA256=e8d2958313b6e0ebe397e4fda6a8b619177b0b3a5c2012fa963fc7d31f229280 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L3584/sdgrid_seeded_v1_token_exact_L3584_b4_seed3.csv
-% ROW INPUT seed=4 SHA256=c6379e71a3fe8378cdace5548fd14e12e8ff30f9e62ab858dc3debbe95c378e1 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L3584/sdgrid_seeded_v1_token_exact_L3584_b4_seed4.csv
+% ROW INPUT seed=0 SHA256=cdb92c3af330d374a46c35d311fd0000cbf44ca7c270a69712ec4cd1bf67bd22 out/paper_mechanisms/sd_grid_seeded_v1/token/L3584/sdgrid_seeded_v1_token_exact_L3584_b4_seed0.csv
+% ROW INPUT seed=1 SHA256=76551f9cc6df64df9cde425640daf1a623aa7d7162ec0a71a248650673b4b9c9 out/paper_mechanisms/sd_grid_seeded_v1/token/L3584/sdgrid_seeded_v1_token_exact_L3584_b4_seed1.csv
+% ROW INPUT seed=2 SHA256=7d852b388141329222853c3ae1c85a0986a42f11c147d17edebf5392b15e7abf out/paper_mechanisms/sd_grid_seeded_v1/token/L3584/sdgrid_seeded_v1_token_exact_L3584_b4_seed2.csv
+% ROW INPUT seed=3 SHA256=e8d2958313b6e0ebe397e4fda6a8b619177b0b3a5c2012fa963fc7d31f229280 out/paper_mechanisms/sd_grid_seeded_v1/token/L3584/sdgrid_seeded_v1_token_exact_L3584_b4_seed3.csv
+% ROW INPUT seed=4 SHA256=c6379e71a3fe8378cdace5548fd14e12e8ff30f9e62ab858dc3debbe95c378e1 out/paper_mechanisms/sd_grid_seeded_v1/token/L3584/sdgrid_seeded_v1_token_exact_L3584_b4_seed4.csv
 3584/4 & token & $103.2\pm0.2$ & $[103.0,103.4]$ & 0.287 \\
-% ROW INPUT seed=0 SHA256=fe52eca3a13b19fb5ae131b490db225fbcfa7cb1b793e4d3840ca5e32948b77b /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b25_L3584_exact_b4_seed0.csv
-% ROW INPUT seed=1 SHA256=01a093e3511ca5c48a57116d803376ce97cb2742221db9bbd3e790d8106a723c /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b25_L3584_exact_b4_seed1.csv
-% ROW INPUT seed=2 SHA256=466f264228459b9787dec3afdfd6cfc4c9bc38d908587cff0f1b33293c2a8b78 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b25_L3584_exact_b4_seed2.csv
-% ROW INPUT seed=3 SHA256=deff46b5174ec33566faa32e4fe5e498999d6acffa12d15e60e269b875c8a841 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b25_L3584_exact_b4_seed3.csv
-% ROW INPUT seed=4 SHA256=ec6432c6411c4876b5a37d3efc28813eebd479fca2f3529177196ec7cc43df66 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b25_L3584_exact_b4_seed4.csv
+% ROW INPUT seed=0 SHA256=fe52eca3a13b19fb5ae131b490db225fbcfa7cb1b793e4d3840ca5e32948b77b out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b25_L3584_exact_b4_seed0.csv
+% ROW INPUT seed=1 SHA256=01a093e3511ca5c48a57116d803376ce97cb2742221db9bbd3e790d8106a723c out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b25_L3584_exact_b4_seed1.csv
+% ROW INPUT seed=2 SHA256=466f264228459b9787dec3afdfd6cfc4c9bc38d908587cff0f1b33293c2a8b78 out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b25_L3584_exact_b4_seed2.csv
+% ROW INPUT seed=3 SHA256=deff46b5174ec33566faa32e4fe5e498999d6acffa12d15e60e269b875c8a841 out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b25_L3584_exact_b4_seed3.csv
+% ROW INPUT seed=4 SHA256=ec6432c6411c4876b5a37d3efc28813eebd479fca2f3529177196ec7cc43df66 out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b25_L3584_exact_b4_seed4.csv
 3584/4 & b25 & $850.2\pm12.4$ & $[834.9,865.5]$ & 2.362 \\
-% ROW INPUT seed=0 SHA256=9710e52a0a7d05c79f902b1cad6bf93296f5bdc6bdcf80bf4a75a65eb5c26f5b /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b50_L3584_exact_b4_seed0.csv
-% ROW INPUT seed=1 SHA256=2b7949ce3803297e4f27999b3dc888193ab4b1b42c719e1417da0c3399fc8bff /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b50_L3584_exact_b4_seed1.csv
-% ROW INPUT seed=2 SHA256=6789d332e018044c1378d7597553d381f4fb8c182a568ac97a0a31baba0148bf /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b50_L3584_exact_b4_seed2.csv
-% ROW INPUT seed=3 SHA256=0bfdaaaabd76dcfd4741b9356a578f16cb8b90bf0f24a04d5e5b2e15fc56380d /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b50_L3584_exact_b4_seed3.csv
-% ROW INPUT seed=4 SHA256=46284a35f1be637283a673016601c8e4d5ef9cc40fb7bcbfe5735650d3c044f2 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b50_L3584_exact_b4_seed4.csv
+% ROW INPUT seed=0 SHA256=9710e52a0a7d05c79f902b1cad6bf93296f5bdc6bdcf80bf4a75a65eb5c26f5b out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b50_L3584_exact_b4_seed0.csv
+% ROW INPUT seed=1 SHA256=2b7949ce3803297e4f27999b3dc888193ab4b1b42c719e1417da0c3399fc8bff out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b50_L3584_exact_b4_seed1.csv
+% ROW INPUT seed=2 SHA256=6789d332e018044c1378d7597553d381f4fb8c182a568ac97a0a31baba0148bf out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b50_L3584_exact_b4_seed2.csv
+% ROW INPUT seed=3 SHA256=0bfdaaaabd76dcfd4741b9356a578f16cb8b90bf0f24a04d5e5b2e15fc56380d out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b50_L3584_exact_b4_seed3.csv
+% ROW INPUT seed=4 SHA256=46284a35f1be637283a673016601c8e4d5ef9cc40fb7bcbfe5735650d3c044f2 out/paper_mechanisms/sd_grid_seeded_v1/set/L3584/sdgrid_seeded_v1_set_b50_L3584_exact_b4_seed4.csv
 3584/4 & b50 & $829.7\pm11.0$ & $[816.1,843.4]$ & 2.305 \\
-% ROW INPUT seed=0 SHA256=9273f61c84cbe19eb50cf741476a1b8a40c881d5ec39729f152ae2dc637f907f /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L4096/sdgrid_seeded_v1_token_exact_L4096_b3_seed0.csv
-% ROW INPUT seed=1 SHA256=ee60ee2098d2d6ced6ebf93db922744773e3eadda5d0e6a002a3c96f2eec6c62 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L4096/sdgrid_seeded_v1_token_exact_L4096_b3_seed1.csv
-% ROW INPUT seed=2 SHA256=b394d7e03f9d11b7882981900dd7e4c4cdc23f25818c39a1771c283039efdf58 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L4096/sdgrid_seeded_v1_token_exact_L4096_b3_seed2.csv
-% ROW INPUT seed=3 SHA256=1af34c79e686c16d042ee14edfb4562b4c21825edea00daf1202bae50c567c3b /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L4096/sdgrid_seeded_v1_token_exact_L4096_b3_seed3.csv
-% ROW INPUT seed=4 SHA256=0b89325ff3c17856aa7339cea99e5d1276a1c6279aeec13f9f01d9cbaabfcfa9 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/token/L4096/sdgrid_seeded_v1_token_exact_L4096_b3_seed4.csv
+% ROW INPUT seed=0 SHA256=9273f61c84cbe19eb50cf741476a1b8a40c881d5ec39729f152ae2dc637f907f out/paper_mechanisms/sd_grid_seeded_v1/token/L4096/sdgrid_seeded_v1_token_exact_L4096_b3_seed0.csv
+% ROW INPUT seed=1 SHA256=ee60ee2098d2d6ced6ebf93db922744773e3eadda5d0e6a002a3c96f2eec6c62 out/paper_mechanisms/sd_grid_seeded_v1/token/L4096/sdgrid_seeded_v1_token_exact_L4096_b3_seed1.csv
+% ROW INPUT seed=2 SHA256=b394d7e03f9d11b7882981900dd7e4c4cdc23f25818c39a1771c283039efdf58 out/paper_mechanisms/sd_grid_seeded_v1/token/L4096/sdgrid_seeded_v1_token_exact_L4096_b3_seed2.csv
+% ROW INPUT seed=3 SHA256=1af34c79e686c16d042ee14edfb4562b4c21825edea00daf1202bae50c567c3b out/paper_mechanisms/sd_grid_seeded_v1/token/L4096/sdgrid_seeded_v1_token_exact_L4096_b3_seed3.csv
+% ROW INPUT seed=4 SHA256=0b89325ff3c17856aa7339cea99e5d1276a1c6279aeec13f9f01d9cbaabfcfa9 out/paper_mechanisms/sd_grid_seeded_v1/token/L4096/sdgrid_seeded_v1_token_exact_L4096_b3_seed4.csv
 4096/3 & token & $114.7\pm0.4$ & $[114.2,115.2]$ & 0.319 \\
-% ROW INPUT seed=0 SHA256=5e7e3258a23c2b574371d492d95890e41499e397f4effa5865bda73ddef7b1a8 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L4096/sdgrid_seeded_v1_set_b25_L4096_exact_b3_seed0.csv
-% ROW INPUT seed=1 SHA256=9981f96252894dc69e5be1bf68b2b4f990f8b0d480551d23fc3f10eb64c48f2b /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L4096/sdgrid_seeded_v1_set_b25_L4096_exact_b3_seed1.csv
-% ROW INPUT seed=2 SHA256=d721811364feaece26bbea62223d4538bf173c8d9d92095bd03e7ec1dcb635ad /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L4096/sdgrid_seeded_v1_set_b25_L4096_exact_b3_seed2.csv
-% ROW INPUT seed=3 SHA256=3da162e1184fa53c4088c8fec11d14496417454e9598b9ec5e36285577b252ab /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L4096/sdgrid_seeded_v1_set_b25_L4096_exact_b3_seed3.csv
-% ROW INPUT seed=4 SHA256=2fe1311ec581b3872d991391b822d4e0d58385b99d567bf49db53bba3816de5a /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L4096/sdgrid_seeded_v1_set_b25_L4096_exact_b3_seed4.csv
+% ROW INPUT seed=0 SHA256=5e7e3258a23c2b574371d492d95890e41499e397f4effa5865bda73ddef7b1a8 out/paper_mechanisms/sd_grid_seeded_v1/set/L4096/sdgrid_seeded_v1_set_b25_L4096_exact_b3_seed0.csv
+% ROW INPUT seed=1 SHA256=9981f96252894dc69e5be1bf68b2b4f990f8b0d480551d23fc3f10eb64c48f2b out/paper_mechanisms/sd_grid_seeded_v1/set/L4096/sdgrid_seeded_v1_set_b25_L4096_exact_b3_seed1.csv
+% ROW INPUT seed=2 SHA256=d721811364feaece26bbea62223d4538bf173c8d9d92095bd03e7ec1dcb635ad out/paper_mechanisms/sd_grid_seeded_v1/set/L4096/sdgrid_seeded_v1_set_b25_L4096_exact_b3_seed2.csv
+% ROW INPUT seed=3 SHA256=3da162e1184fa53c4088c8fec11d14496417454e9598b9ec5e36285577b252ab out/paper_mechanisms/sd_grid_seeded_v1/set/L4096/sdgrid_seeded_v1_set_b25_L4096_exact_b3_seed3.csv
+% ROW INPUT seed=4 SHA256=2fe1311ec581b3872d991391b822d4e0d58385b99d567bf49db53bba3816de5a out/paper_mechanisms/sd_grid_seeded_v1/set/L4096/sdgrid_seeded_v1_set_b25_L4096_exact_b3_seed4.csv
 4096/3 & b25 & $931.4\pm8.6$ & $[920.7,942.1]$ & 2.587 \\
-% ROW INPUT seed=0 SHA256=1204fa85923f15535392e5ff1bbaa75eb8821adfc3f8e607ad9545caa31b9146 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L4096/sdgrid_seeded_v1_set_b50_L4096_exact_b3_seed0.csv
-% ROW INPUT seed=1 SHA256=402a860997c3047ce9924d1507ec0632e3171afa21eb706b4aa4c2ebdfc804d4 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L4096/sdgrid_seeded_v1_set_b50_L4096_exact_b3_seed1.csv
-% ROW INPUT seed=2 SHA256=08d3140d0a80647a3a166f9ced31d2b80486dab92b0387664b171d8ff0917804 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L4096/sdgrid_seeded_v1_set_b50_L4096_exact_b3_seed2.csv
-% ROW INPUT seed=3 SHA256=a17ac3e15e01b4fc74735674bdfb58a65f77c01f96ca6a5e9e902bdad79622a3 /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L4096/sdgrid_seeded_v1_set_b50_L4096_exact_b3_seed3.csv
-% ROW INPUT seed=4 SHA256=7ec527c006fa95ff2d1a4bb53df17491cb44f98a15e687ffbddc430f05ac4a4e /home/iarroyof/set-attention/out/paper_mechanisms/sd_grid_seeded_v1/set/L4096/sdgrid_seeded_v1_set_b50_L4096_exact_b3_seed4.csv
+% ROW INPUT seed=0 SHA256=1204fa85923f15535392e5ff1bbaa75eb8821adfc3f8e607ad9545caa31b9146 out/paper_mechanisms/sd_grid_seeded_v1/set/L4096/sdgrid_seeded_v1_set_b50_L4096_exact_b3_seed0.csv
+% ROW INPUT seed=1 SHA256=402a860997c3047ce9924d1507ec0632e3171afa21eb706b4aa4c2ebdfc804d4 out/paper_mechanisms/sd_grid_seeded_v1/set/L4096/sdgrid_seeded_v1_set_b50_L4096_exact_b3_seed1.csv
+% ROW INPUT seed=2 SHA256=08d3140d0a80647a3a166f9ced31d2b80486dab92b0387664b171d8ff0917804 out/paper_mechanisms/sd_grid_seeded_v1/set/L4096/sdgrid_seeded_v1_set_b50_L4096_exact_b3_seed2.csv
+% ROW INPUT seed=3 SHA256=a17ac3e15e01b4fc74735674bdfb58a65f77c01f96ca6a5e9e902bdad79622a3 out/paper_mechanisms/sd_grid_seeded_v1/set/L4096/sdgrid_seeded_v1_set_b50_L4096_exact_b3_seed3.csv
+% ROW INPUT seed=4 SHA256=7ec527c006fa95ff2d1a4bb53df17491cb44f98a15e687ffbddc430f05ac4a4e out/paper_mechanisms/sd_grid_seeded_v1/set/L4096/sdgrid_seeded_v1_set_b50_L4096_exact_b3_seed4.csv
 4096/3 & b50 & $907.0\pm8.7$ & $[896.1,917.8]$ & 2.519 \\
 \end{longtable}
 \endgroup
@@ -318,7 +319,7 @@ all its entries are missing. Separate training-step, validation, prefill and
 autoregressive decoding durations are not recorded in the inspected evidence
 (Table~\ref{tab:timing-availability}). Consequently, no isolated training mean,
 inference mean, tokens-per-second estimate or diagnostic-overhead correction
-can be reconstructed. The logged PPL-per-second ratio is not inference throughput.
+can be reconstructed. Logged epoch duration does not establish inference throughput.
 
 \begin{table}[htbp]
 \centering

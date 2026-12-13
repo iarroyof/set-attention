@@ -2,10 +2,10 @@
 \centering
 \caption{Quadratic coefficient of measured peak VRAM relative to the matched
 token-attention row, from three-parameter least-squares fits $c+aL+bL^2$ over the
-registered context lengths of each batch workload (B4: $L\in\{512,1024,2048,
-3584\}$, plus $4096$ for b50--b100; B3: $L\in\{512,\ldots,4096\}$), compared
+evaluated context lengths of each batch workload (B4: $L\in\{512,1024,2048,
+3584\}$, plus $4096$ for \texttt{b50}--\texttt{b100}; B3: $L\in\{512,\ldots,4096\}$), compared
 with the coefficient $1-3\rho/4$ of Proposition~\ref{thm:main-exact-dense-memory-coefficient}.
-Peak VRAM is seed-invariant ($n=1$ per cell; no confidence interval applies).}
+Peak VRAM varies by $\le 0.03\%$ across seeds; fits use five-seed means.}
 \label{tab:vram-quadratic-law}
 \footnotesize
 \resizebox{\textwidth}{!}{%
